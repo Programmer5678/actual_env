@@ -58,13 +58,12 @@ def run_query_update_row_db(cur, changed_cols, relevant_values, cur_id):
     print("ran query!")
 
 
-def get_what_column_value_pairs_are_updated(original_row, row, df_columns,removed ):
+def get_what_column_value_pairs_are_updated(original_row, row, df_columns):
 
     cur_id = row['id']
 
     f = lambda col: (col != 'id' 
-    and (original_row.empty or (row[col] != original_row[col].values[0])) #theses need update of course
-    and (cur_id, col) not in removed ) 
+    and (original_row.empty or (row[col] != original_row[col].values[0]))) #theses need update of course   
     # but what about the ones with current empty value. as in deleted
 
     # col == 'id' --> irrelevant we don't need to set it.
@@ -77,7 +76,7 @@ def get_what_column_value_pairs_are_updated(original_row, row, df_columns,remove
 
 
 # update based on df. every changed column is updated
-def update_based_on_df(original_db_df, df, cur, removed, which_ids_newly_created_table):
+def update_based_on_df(original_db_df, df, cur):
 
     print("This is the dataframe we are supposed to be updating based on:\n ", df)
 
@@ -85,51 +84,27 @@ def update_based_on_df(original_db_df, df, cur, removed, which_ids_newly_created
         cur_id = row['id']
         print("cur_id = ", cur_id)
         original_row = original_db_df.loc[original_db_df['id'] == cur_id]  # get row from original_db_df with id = cur_id
-        (changed_cols, relevant_values) = get_what_column_value_pairs_are_updated(original_row, row, df.columns, removed)
+        (changed_cols, relevant_values) = get_what_column_value_pairs_are_updated(original_row, row, df.columns)
         # which column value pairs are UPDATED not RESURRECTED- previously (in) removed now coming back as same/diff value
 
-        if cur_id not in which_ids_newly_created_table: #if id is newly created no need to check - its the first change anyways
+        #check for each of the changed_cols if it is a double change and if so say fuck it.
+        for c,v in zip(changed_cols, relevant_values):
+            cur.execute(sql.SQL("select {col_name} from mytb where id = %s").format(col_name=sql.Identifier(c)) , (cur_id,))
 
-            #check for each of the changed_cols if it is a double change and if so say fuck it.
-            for c,v in zip(changed_cols, relevant_values):
-                cur.execute(sql.SQL("select {col_name} from mytb where id = %s").format(col_name=sql.Identifier(c)) , (cur_id,))
+            current_val_before_change = cur.fetchone()[0]
+            original_val = original_row[c].values[0] #what if there is no orginal value and completely new FIX THIS b ug
 
-                current_val_before_change = cur.fetchone()[0]
-
-                #if there is an original_val it is ok to set to because a cell with original_val is not a real update
-                #but otherwise and difference is disaster
-                if (original_row.empty or c not in original_row.columns):
-                    if( v != current_val_before_change) : 
-                        raise Exception(f"""double new value! setting id= {cur_id}, column {c} to
-                        both "{v}" and "{current_val_before_change}" """) 
-                    break
-
-                original_val = original_row[c].values[0] #what if there is no orginal value and completely new FIX THIS b ug 
-
-                if v != current_val_before_change and v != original_val and current_val_before_change != original_val:
-                    raise Exception(f"""double change! changing id= {cur_id}, column {c} from "{original_val}" to
-                    both "{v}" and "{current_val_before_change}" """)
-
-        resurrections = [x for x in removed if x[0] == cur_id and x[1] in df.columns ]   
-        c2 = [ x[1] for x in resurrections ]
-        r2 = list(row.loc[c2])
-
-        removed = removed - set(resurrections)
-
-        print(f"extra columns that should be resurrected for id {cur_id}: {c2}, values {r2}: ")
-        # print('col11' in changed_cols)
+            if v != current_val_before_change and v != original_val and current_val_before_change != original_val:
+                raise Exception(f"""double change! changing id= {cur_id}, column {c} from "{original_val}" to
+                both "{v}" and "{current_val_before_change}" """)
 
 
         if not changed_cols:
             continue
 
-        print("changed_cols: ", changed_cols, ", c2: ", c2, ", relevant_values: ", relevant_values, ", r2: ", r2)
-        run_query_update_row_db(cur, changed_cols+c2, relevant_values+r2, cur_id) #runs query to actual set the changed_cols to relevant_rows
-
-    print("removed by the end: ", removed)
+        run_query_update_row_db(cur, changed_cols, relevant_values, cur_id) #runs query to actual set the changed_cols to relevant_rows
 
 
-    return removed
 
 
 # create row with just id filled in db
@@ -179,8 +154,6 @@ def remove_from_table_nonshared(cur, df, ids_in_excel, view_name):
     res = set()
 
     print(ids_in_excel, view_name)
-    ids_getting_removed = get_ids_getting_removed(cur, ids_in_excel, view_name)
-    print("getting removed: ", ids_getting_removed)
 
     #T.B.C = id + removed column --> remove
 
@@ -201,18 +174,13 @@ def remove_from_table_nonshared(cur, df, ids_in_excel, view_name):
     return res
 
 
-def update_database_based_on_dataframe(original_db_df, cur, view_name, df, removed):
+def update_database_based_on_dataframe(original_db_df, cur, view_name, df):
     # print("shared fr? ", is_shared_info(5, 'col13', cur))
 
     # Extract columns
     view_columns = get_view_columns(cur, 'my_view')
     excel_columns = set(df.columns)
 
-    # Validate
-    #validate_excel_superset(excel_columns, table_columns)
-
-    # Create table
-    # create_table(cur, 'mytb', df2.columns)
 
 
     print("ids: ", list(df['id']), 'over')
@@ -222,89 +190,34 @@ def update_database_based_on_dataframe(original_db_df, cur, view_name, df, remov
     # example changed excel1 --> change information on table --> change excel2 based on that info by using view to gen it
 
     ids_in_view_based_on_excel =  list(df['id']) #get the ids based on id column of excel
-    
-    # this is the set of all col_name , id pairs which were removed from the db completely
-    # but they may return of course because other table now stored em 
-    removed |= remove_from_table_nonshared(cur, df, ids_in_view_based_on_excel, view_name) #delete cells from mytb itself if they arent shared! Of course this is not an update
-    # to track to make sure no 2 updates for cell. rather it is a delete...
-    #T.B.C = remove completely row from table(table! not view!) if it is empty 
 
-    print("removed after update_database_based_on_dataframe", removed)
-
-    change_ids(cur, ids_in_view_based_on_excel , view_name) #update view - just the ids not the col_names
-
-    #what if row with new id is in excel? then we have to insert into table.
-    # just the id leave the rest balnk and fill it out with the rest of shit
-    which_ids_newly_created_table = create_new_rows_table_if_id_doesnt_exist(cur, ids_in_view_based_on_excel)
-
-    # gonna change the information based on the excel.
-    # update table set col1=val1, col2=val2 etc. etc. for each value(dont even need change 
-    # ---> just the values becuase performance is not a consideration. )
-    removed = update_based_on_df(original_db_df, df, cur, removed, which_ids_newly_created_table)
-
-    #for v in views: if view has the same (id, col_name) combo  --> then shared
-
-    #other stuff. deleted rows are an issue. if a row is deleted, we must remove everything NOT SHARED - so view specific.
-    # col_name(exampe score) and id is only part of this view for this --> clear it in table. 
-    # otherwise --> do nothing except remove from view
-    # anyways --> remove from view
-    # new rows --> change view for more ids. 
-
-
-    # views table
-    # should be able to remove a row from a certain table(  )
-
-
-    # view = select colname1, colname2 ,.... from table where id in (id1, id2 ....)
-    # view = columns and ids 
-    # modify view --> change the columns and ids AND change the view in sql table
+        # gonna change the information based on the excel.
+    # update table set col1=val1, col2=val2 etc. etc. for each value(dont even need change
+    removed = update_based_on_df(original_db_df, df, cur)
 
 
 
 
-
-    # update mytb
-    #     set col11 = val11,
-    #         col12 = val12,
-    #         col13 = val13
-    #     where id = ...
-
-
-    # Next step:
-
-    # simulate with views now. so we talking one view one excel. so we should already have stored which the correspondence of views 
-    # and excel tables. but wait. that later.
-
-    # lets say one view is just columns id col11 col12 col13. the other view is id col11 col 12 col14 col15.  
-    # the excel is the data for the first view. 
-    # viewnames: view1 and view2. again this is just a sim. 
-
-    return removed
-
-
-
-def update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name, removed):
+def update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name):
 
     excel_file_name = file_name + ".xlsx"
 
     # Load the Excel file into a DataFrame
     df = reformat_df(pd.read_excel(excel_file_name, sheet_name=view_name, dtype=str))
     validate_excel_legal(df)
+    #MORE VALIDATION. MAKE SURE MATCHING COLS AND IDS
 
-    removed = update_database_based_on_dataframe(original_db_df, cur, view_name,  df, removed)
+    update_database_based_on_dataframe(original_db_df, cur, view_name,  df)
 
-    return removed
+ 
 
 
 def update_database_based_on_excel(original_db_df, cur, view_infos):
 
-    removed = set()
-
     for view_name, file_name in view_infos:
         # print(view_name)
-        removed = update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name, removed)
+        update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name)
 
-    print("removed: ", removed)
 
 
 
@@ -326,7 +239,6 @@ update_database_based_on_excel(original_db_df, cur, view_infos)
 
 print("SUCCCCCCCCCCCCCCCCCCCCCCCEEEEEEEEEEEEEEEEEEESSSSSSSSSSSSSSSSSSSSSFUL FINISH")
 cur.execute("select * from mytb")
-print([desc[0] for desc in cur.description])
-print(cur.fetchall())
+print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
 # finish_db(conn, cur)
 
