@@ -6,6 +6,8 @@ from db_lifecycle import *
 from handle_views import change_ids
 from reformat import *
 from openpyxl import load_workbook
+import subprocess
+
 
 #as name says, reorder the df columns so that id column is first
 def reorder_df_so_id_is_first(df):
@@ -43,9 +45,9 @@ def get_views_of_file(cur, file_name):
 
 
 # dump a db into a file by looping through views of file and converting to excel using an excelwriter transaction
-def dump_db_to_file(cur, file_name):
-    excel_file_name = file_name + ".xlsx"
-    view_names = get_views_of_file(cur, file_name)
+def dump_db_to_file(cur, input_file_name, output_file_name):
+    excel_file_name = output_file_name + ".xlsx"
+    view_names = get_views_of_file(cur, input_file_name)
 
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
         for view_name in view_names:
@@ -62,7 +64,11 @@ def dump_all_views_and_table(cur, view_infos):
     file_names = set([ v[1] for v in view_infos ])
 
     for file_name in file_names:
-        dump_db_to_file(cur, file_name) #dump each db to file
+        print("file_version_dir\\" + file_name.split("\\")[-1])
+        dump_db_to_file(cur, file_name, "file_version_dir\\" + file_name.split("\\")[-1]) # this is the file controlled by the program and git. used for version control
+        dump_db_to_file(cur, file_name, file_name) #these are the user excels. these are the excels users can see change etc.
+
+    subprocess.run(["git", "commit","-a", "-m", "whats up! commit message!"],cwd="file_version_dir" , check=True)
 
     # print(file_names)
 

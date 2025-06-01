@@ -233,12 +233,10 @@ update_database_based_on_excel(original_db_df, cur, view_infos)
 # s = "select col13 from mytb where id = 3"
 # cur.execute(s)
 
-
-# dump_all_views_and_table(cur, view_infos)
-
-
 print("SUCCCCCCCCCCCCCCCCCCCCCCCEEEEEEEEEEEEEEEEEEESSSSSSSSSSSSSSSSSSSSSFUL FINISH")
 cur.execute("select * from mytb")
 print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
-# finish_db(conn, cur)
+
+dump_all_views_and_table(cur, view_infos)
+finish_db(conn, cur)
 
