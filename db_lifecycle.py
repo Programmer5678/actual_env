@@ -1,5 +1,9 @@
 import psycopg2
 from psycopg2 import sql
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
 
 def open_db():
 
@@ -8,7 +12,7 @@ def open_db():
         host="localhost",
         database="cdb",
         user="codya",
-        password="030103"
+        password=os.getenv("DB_PASSWORD")
     )
 
     # Create a cursor to execute SQL

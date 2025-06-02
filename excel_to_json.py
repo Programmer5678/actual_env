@@ -1,11 +1,13 @@
 import pandas as pd
 import psycopg2
 from psycopg2 import sql
-from legal_excel import validate_excel_legal
+from legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_matches_sheet_perfectly
 from db_lifecycle import *
 from handle_views import *
 from reformat import *
 from dump_views_to_excel import *
+from domain_errors import *
+from fn_to_excel_fn import file_name_to_excel_file_name
 
 
 def validate_excel_superset(excel_columns, table_columns):
@@ -62,8 +64,7 @@ def get_what_column_value_pairs_are_updated(original_row, row, df_columns):
 
     cur_id = row['id']
 
-    f = lambda col: (col != 'id' 
-    and (original_row.empty or (row[col] != original_row[col].values[0]))) #theses need update of course   
+    f = lambda col: (col != 'id' and row[col] != original_row[col].values[0]) #theses need update of course   
     # but what about the ones with current empty value. as in deleted
 
     # col == 'id' --> irrelevant we don't need to set it.
@@ -74,6 +75,15 @@ def get_what_column_value_pairs_are_updated(original_row, row, df_columns):
 
     return (changed_cols, relevant_values)
 
+def get_original_row(cur_id, original_db_df):
+
+    # Usage inside your function:
+    original_row = original_db_df.loc[original_db_df['id'] == cur_id]
+
+    if original_row.empty:
+        raise IdNotFoundInTableError(f"id '{cur_id}' exists in Excel but not in the database table.")
+
+    return original_row
 
 # update based on df. every changed column is updated
 def update_based_on_df(original_db_df, df, cur):
@@ -83,7 +93,10 @@ def update_based_on_df(original_db_df, df, cur):
     for _, row in df.iterrows():
         cur_id = row['id']
         print("cur_id = ", cur_id)
-        original_row = original_db_df.loc[original_db_df['id'] == cur_id]  # get row from original_db_df with id = cur_id
+
+        # Usage inside your function:
+        original_row = get_original_row(cur_id, original_db_df)
+        
         (changed_cols, relevant_values) = get_what_column_value_pairs_are_updated(original_row, row, df.columns)
         # which column value pairs are UPDATED not RESURRECTED- previously (in) removed now coming back as same/diff value
 
@@ -94,9 +107,12 @@ def update_based_on_df(original_db_df, df, cur):
             current_val_before_change = cur.fetchone()[0]
             original_val = original_row[c].values[0] #what if there is no orginal value and completely new FIX THIS b ug
 
+            
             if v != current_val_before_change and v != original_val and current_val_before_change != original_val:
-                raise Exception(f"""double change! changing id= {cur_id}, column {c} from "{original_val}" to
-                both "{v}" and "{current_val_before_change}" """)
+                raise DoubleChangeError(
+                    f"""Double change detected for id={cur_id}, column={c}: 
+                    original value='{original_val}', conflicting changes to '{v}' and '{current_val_before_change}'."""
+                )
 
 
         if not changed_cols:
@@ -117,6 +133,8 @@ def create_new_rows_table_if_id_doesnt_exist(cur, ids):
         if cur.fetchone() == None: #if id doesnt exist in table...
             cur.execute("insert into mytb(id) values(%s)", [id])
             res.add(id)
+    
+    print(res)
 
     return res
 
@@ -175,36 +193,56 @@ def remove_from_table_nonshared(cur, df, ids_in_excel, view_name):
 
 
 def update_database_based_on_dataframe(original_db_df, cur, view_name, df):
-    # print("shared fr? ", is_shared_info(5, 'col13', cur))
 
-    # Extract columns
-    view_columns = get_view_columns(cur, 'my_view')
-    excel_columns = set(df.columns)
+    # # Extract columns
+    # view_columns = get_view_columns(cur, 'my_viewsssssss')
+    # excel_columns = set(df.columns)
 
+    # print("ids: ", list(df['id']), 'over')
 
+    # # why do we need views
+    # # --> to generate the excels. the excels must be dynamic. they change based on the information of table
+    # # example changed excel1 --> change information on table --> change excel2 based on that info by using view to gen it
 
-    print("ids: ", list(df['id']), 'over')
+    # ids_in_view_based_on_excel =  list(df['id']) #get the ids based on id column of excel
 
-    # why do we need views
-    # --> to generate the excels. the excels must be dynamic. they change based on the information of table
-    # example changed excel1 --> change information on table --> change excel2 based on that info by using view to gen it
-
-    ids_in_view_based_on_excel =  list(df['id']) #get the ids based on id column of excel
-
-        # gonna change the information based on the excel.
-    # update table set col1=val1, col2=val2 etc. etc. for each value(dont even need change
-    removed = update_based_on_df(original_db_df, df, cur)
+    # gonna change the information based on the excel.
+    # update table set col1=val1, col2=val2 etc. etc. for each value(dont even need change)
+    update_based_on_df(original_db_df, df, cur)
 
 
+def read_excel_with_errors(excel_file_name, sheet_name, dtype):
+
+    try:
+        return pd.read_excel(excel_file_name, sheet_name=sheet_name, dtype=dtype)
+    
+    except FileNotFoundError:
+        raise SheetNotFoundError(f"Excel file '{excel_file_name}' not found.")
+    except ValueError as e:
+        if "Worksheet named" in str(e):
+            raise SheetNotFoundError(f"Sheet '{view_name}' not found.")
+        else:
+            raise InvalidExcelFormatError("Excel format invalid or corrupted.")
+    except Exception as e:
+        raise InvalidExcelFormatError(f"Could not read Excel file: {e}")
 
 
 def update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name):
 
-    excel_file_name = file_name + ".xlsx"
+    excel_file_name =  file_name_to_excel_file_name( file_name )  
 
     # Load the Excel file into a DataFrame
-    df = reformat_df(pd.read_excel(excel_file_name, sheet_name=view_name, dtype=str))
+    df = reformat_df(
+        read_excel_with_errors(excel_file_name, sheet_name=view_name, dtype=str)
+    )
+
     validate_excel_legal(df)
+
+    validate_view_matches_sheet_perfectly(cur, view_name, df)
+    
+    # view_columns = get_view_columns(cur, 'view1')
+
+
     #MORE VALIDATION. MAKE SURE MATCHING COLS AND IDS
 
     update_database_based_on_dataframe(original_db_df, cur, view_name,  df)
@@ -212,31 +250,37 @@ def update_database_based_on_excel_one_view(original_db_df, cur, view_name, file
  
 
 
-def update_database_based_on_excel(original_db_df, cur, view_infos):
+def update_database_based_on_all_excels(original_db_df, cur, view_infos):
+
 
     for view_name, file_name in view_infos:
+
         # print(view_name)
         update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name)
 
 
+def update_database():
+
+    (conn, cur) = open_db()
+
+    cur.execute("select * from mytb") 
+    original_db_df = get_view_from_db(cur, "mytb")
+    print("original dataframe: \n", original_db_df)
+
+    cur.execute("SELECT file_name FROM views;")
+    file_names = set([row[0] for row in cur.fetchall()])  # extract from tuples
+
+    validate_files(file_names)
+    validate_sheets(cur, file_names)  
+
+    view_infos =  get_all_views_from_views_table(cur)
+    update_database_based_on_all_excels(original_db_df, cur, view_infos)
+
+    # cur.execute("select * from mytb")
+    # print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
+
+    dump_all_views_and_table(cur, view_infos)
+    finish_db(conn, cur)
 
 
-(conn, cur) = open_db()
-
-cur.execute("select * from mytb") 
-original_db_df = get_view_from_db(cur, "mytb")
-print("original dataframe: \n", original_db_df)
-
-view_infos =  get_all_views_from_views_table(cur)
-update_database_based_on_excel(original_db_df, cur, view_infos)
-
-# s = "select col13 from mytb where id = 3"
-# cur.execute(s)
-
-print("SUCCCCCCCCCCCCCCCCCCCCCCCEEEEEEEEEEEEEEEEEEESSSSSSSSSSSSSSSSSSSSSFUL FINISH")
-cur.execute("select * from mytb")
-print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
-
-dump_all_views_and_table(cur, view_infos)
-finish_db(conn, cur)
-
+update_database()

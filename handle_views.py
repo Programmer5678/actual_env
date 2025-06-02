@@ -2,8 +2,19 @@ from db_lifecycle import *
 import psycopg2.extras
 
 
+def get_ids_from_view(cur, view_name):
+    cur.execute("select ids from views where name = %s", (view_name,))
+    return cur.fetchone()[0]
+
+#make sure not adding duplicate ids...
+def validate_dup_ids(ids, view_name):
+    if len(ids) > len(set(ids)):
+        raise DuplicateIdsError(f"Duplicate ids in the updated ids {ids} of view {view_name}")
+
 # this function updates the views and the table storing the filters(columns, ids-->where id = ...) in the views
-def change_ids(cur, ids, view_name):
+def change_ids_of_view(cur, ids, view_name):
+
+    validate_dup_ids(ids, view_name) 
 
     table_views_are_based_on_name = "mytb"
 

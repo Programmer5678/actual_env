@@ -1,6 +1,6 @@
 
 import pandas as pd
-
+from domain_errors import *
 
 def replace_nan_with_empty(dataframe):
     return dataframe.map(lambda x : '' if pd.isna(x) else x)  # update df ---> now '' as empty not NaN
@@ -19,8 +19,11 @@ def reformat_spaces_df(dataframe):
 # convert column callled id to integer column. 
 # Very important for sql queries as well see later
 def convert_id_column_to_int(df):
-    df['id'] = pd.to_numeric(df['id']).astype('int64')
-    return df
+    try:
+        df['id'] = pd.to_numeric(df['id'], errors='raise').astype('int64')
+        return df
+    except Exception as e:
+        raise InvalidIdColumnError(f"Failed to convert 'id' column to int: {e}")
 
 # inplace convert datatype of columns to string
 def convert_column_names_to_str(df):
