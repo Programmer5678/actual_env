@@ -1,6 +1,8 @@
 from db_lifecycle import *
 import psycopg2.extras
 
+from domain_errors import *
+
 
 def get_ids_from_view(cur, view_name):
     cur.execute("select ids from views where name = %s", (view_name,))

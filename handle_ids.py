@@ -54,12 +54,16 @@ def change_ids_excel_table(cur, w):
     file_name = cur.fetchone()[0]
 
     return {
-        "msg": f"updated ids to {w['ids']} in view {w['view_name']}!\n",
+        "msg": f"updated ids to {w['ids']} in view {w['view_name']} (file: { file_name }) !\n",
+        # "ids" : w['ids'], 
         "file_name": file_name
     }
 
 
 def change_ids_in_excel(cur, what_to_change):
+
+    print("what_to_change", what_to_change)
+    # exit(0)
     """
     For each view in the list, update the IDs in the database and then dump the updated data to
     corresponding Excel files, finally committing the changes to Git.
@@ -76,17 +80,20 @@ def change_ids_in_excel(cur, what_to_change):
         - Commits the changes via Git with an aggregated commit message.
     """
     file_names_that_changed = set()
-    commit_msg = "this is a commit message reserved for updating ids. \n"
+
+    changes_str = ""
 
     for w in what_to_change:
         res = change_ids_excel_table(cur, w)
-        commit_msg += res["msg"]
+        changes_str += res["msg"]
         file_names_that_changed.add(res["file_name"])
 
     for file_name in file_names_that_changed:
         dump_db_to_file(cur, file_name, file_name)
 
-    git_commit(commit_msg)
+    git_commit( "this is a commit message reserved for updating ids. \n" + changes_str)
+
+    return changes_str
 
 
 def add_ids_in_excel(cur, what_to_add, allow_dups_in_input=False):
@@ -132,7 +139,7 @@ def add_ids_in_excel_allow_dups_in_input(cur, what_to_add):
     return add_ids_in_excel(cur, what_to_add, True)
 
 
-def change_ids_in_excel_allow_dups(cur, what_to_change):
+def change_ids_in_excel_allow_dups_in_input(cur, what_to_change):
     """
     Wrapper to clean duplicates from input before calling change_ids_in_excel.
 
@@ -166,19 +173,20 @@ def remove_ids_in_excel(cur, what_to_remove):
 
 
 
-# Usage example:
+def mucking_around():
+    # Usage example:
 
-(conn, cur) = open_db()
+    (conn, cur) = open_db()
 
-# Example call to add IDs, allowing duplicates in input but removing them before DB update
-# add_ids_in_excel_allow_dups_in_input(cur, [
-#     {"ids": [1, 66, 101, 666, 111], "view_name": "viewtest"},
-#     {"ids": [6666, 66666, 666666], "view_name": "view1"}
-# ])
+    # Example call to add IDs, allowing duplicates in input but removing them before DB update
+    # add_ids_in_excel_allow_dups_in_input(cur, [
+    #     {"ids": [1, 66, 101, 666, 111], "view_name": "viewtest"},
+    #     {"ids": [6666, 66666, 666666], "view_name": "view1"}
+    # ])
 
-remove_ids_in_excel(cur, [
-    {"ids": [66, 666], "view_name": "viewtest"},
-    {"ids": [6666, 66666, 666666], "view_name": "view1"}
-])
+    remove_ids_in_excel(cur, [
+        {"ids": [66, 666], "view_name": "viewtest"},
+        {"ids": [6666, 66666, 666666], "view_name": "view1"}
+    ])
 
-finish_db(conn, cur)
+    finish_db(conn, cur)

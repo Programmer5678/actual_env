@@ -220,7 +220,7 @@ def read_excel_with_errors(excel_file_name, sheet_name, dtype):
         raise SheetNotFoundError(f"Excel file '{excel_file_name}' not found.")
     except ValueError as e:
         if "Worksheet named" in str(e):
-            raise SheetNotFoundError(f"Sheet '{view_name}' not found.")
+            raise SheetNotFoundError(f"Sheet '{sheet_name}' not found.")
         else:
             raise InvalidExcelFormatError("Excel format invalid or corrupted.")
     except Exception as e:
@@ -258,14 +258,11 @@ def update_database_based_on_all_excels(original_db_df, cur, view_infos):
         # print(view_name)
         update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name)
 
-
-def update_database():
-
-    (conn, cur) = open_db()
-
+def update_database_inner(cur):
     cur.execute("select * from mytb") 
     original_db_df = get_view_from_db(cur, "mytb")
     print("original dataframe: \n", original_db_df)
+
 
     cur.execute("SELECT file_name FROM views;")
     file_names = set([row[0] for row in cur.fetchall()])  # extract from tuples
@@ -280,7 +277,9 @@ def update_database():
     # print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
 
     dump_all_views_and_table(cur, view_infos)
-    finish_db(conn, cur)
+
+def update_database():
+    execute_func_that_accesses_db( update_database_inner )
 
 
-update_database()
+# update_database()

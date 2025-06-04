@@ -31,3 +31,10 @@ def finish_db(conn, cur):
     # Clean up
     cur.close()
     conn.close()
+
+def execute_func_that_accesses_db( func ):
+    (conn, cur) = open_db()
+    res = func(cur)
+    finish_db(conn, cur)
+    return res
+
