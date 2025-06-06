@@ -230,22 +230,20 @@ def update_database_inner(cur, file_version_dir):
     original_db_df = get_view_from_db(cur, "mytb")
     print("original dataframe: \n", original_db_df)
 
-
-    # cur.execute("SELECT file_name FROM views;")
-    # file_names = set([row[0] for row in cur.fetchall()])  # extract from tuples
-
-    # validate_files(file_names, file_version_dir)
-    # validate_sheets(cur, file_names, file_version_dir)  
-
     view_infos =  get_all_views_from_views_table(cur, file_version_dir ) # we need EVERYTHING from the views table anyways because we gotta validate..
+    
+    file_names = set([view_info.file_name for view_info in view_infos])
+    validate_files(file_names, file_version_dir)
+    validate_sheets(cur, file_names, file_version_dir)  
+
     update_database_based_on_all_excels(original_db_df, cur, view_infos)
 
     # cur.execute("select * from mytb")
     # print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
 
-    # dump_all_views_and_table(cur, view_infos, file_version_dir)
+    dump_all_views_and_table(cur, file_names, file_version_dir)
 
-def update_database(file_version_dir):
+def update_database(file_version_dir):  
     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir) )
 
 

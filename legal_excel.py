@@ -5,6 +5,7 @@ from fn_to_excel_fn import file_name_to_excel_file_name
 
 import pandas as pd
 
+from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 
 def reformat_spaces_string(s): 
 #convert whitespaces to single space for consistent formatting, and of course remove from start and end
@@ -27,6 +28,28 @@ def validate_excel_legal(df):
         raise InvalidColumnOrderError(f"First column should be 'id', not '{df.columns[0]}'")
 
 
+def validate_sheets_of_file(cur, file_name, file_version_dir):
+    # Get the full path to the Excel file
+    excel_file_path = file_name_to_excel_file_name(file_name, file_version_dir)
+
+    try:
+        # Try to read the Excel file to get sheet names
+        # If the file is missing or corrupted, let it fail silently (handled elsewhere)
+        sheet_names = pd.ExcelFile(excel_file_path).sheet_names
+    except:
+        # If reading fails, skip this file — it's assumed to be handled separately
+        return  # or 'continue' if inside a loop
+
+    # Get view names that are expected to exist in the Excel file, based on the DB
+    view_names = get_view_names_of_file_from_views_table(cur, file_name)
+
+    # Compare sheet names from the file with view names from the DB
+    if sorted(sheet_names) != sorted(view_names):
+        raise SheetViewMismatchError(
+            f"Mismatch in file '{file_name}': sheets={sheet_names}, views={view_names}"
+        )
+
+
 def validate_sheets(cur, file_names, file_version_dir):
     """
     For each file_name in file_names:
@@ -37,26 +60,8 @@ def validate_sheets(cur, file_names, file_version_dir):
     """
 
     for file_name in file_names:
-        # Get the full path to the Excel file
-        excel_file_path = file_name_to_excel_file_name(file_name, file_version_dir )
+        validate_sheets_of_file(cur, file_name, file_version_dir)
 
-        try:
-            # Try to read the Excel file to get sheet names
-            # If the file is missing or corrupted, let it fail silently (handled elsewhere)
-            sheet_names = pd.ExcelFile(excel_file_path).sheet_names
-        except:
-            # If reading fails, skip this file — it's assumed to be handled separately
-            continue
-
-        # Get view names that are expected to exist in the Excel file, based on the DB
-        cur.execute("SELECT name FROM views WHERE file_name = %s;", (file_name,))
-        view_names = [row[0] for row in cur.fetchall()]  # extract from tuples
-
-        # Compare sheet names from the file with view names from the DB
-        if sorted(sheet_names) != sorted(view_names):
-            raise SheetViewMismatchError(
-                f"Mismatch in file '{file_name}': sheets={sheet_names}, views={view_names}"
-            )
 
 def validate_files(file_names, file_version_dir):
     """

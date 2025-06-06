@@ -74,5 +74,3 @@ def get_all_views_from_views_table(cur, file_version_dir):
     return [ f(row) for row in cur.fetchall() ]
 
 
-    # return list(cur.fetchall())
-    # return list(map(lambda x: x[0], cur.fetchall()))
