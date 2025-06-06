@@ -60,7 +60,7 @@ def change_ids_excel_table(cur, w):
     }
 
 
-def change_ids_in_excel(cur, what_to_change):
+def change_ids_in_excel(cur, what_to_change, file_version_dir):
 
     print("what_to_change", what_to_change)
 
@@ -89,14 +89,14 @@ def change_ids_in_excel(cur, what_to_change):
         file_names_that_changed.add(res["file_name"])
 
     for file_name in file_names_that_changed:
-        dump_db_to_file(cur, file_name, file_name)
+        dump_db_to_file(cur, file_name, file_version_dir)
 
-    git_commit( "this is a commit message reserved for updating ids. \n" + changes_str)
+    git_commit( "this is a commit message reserved for updating ids. \n" + changes_str, file_version_dir)
 
     return changes_str
 
 
-def add_ids_in_excel(cur, what_to_add, allow_dups_in_input=False):
+def add_ids_in_excel(cur, what_to_add, file_version_dir, *, allow_dups_in_input=False):
     """
     Add new IDs to views, appending them to existing IDs, and update the database accordingly.
 
@@ -122,10 +122,10 @@ def add_ids_in_excel(cur, what_to_add, allow_dups_in_input=False):
 
     # If input may contain duplicates, clean them before updating DB
     final_data = remove_dups(what_to_change) if allow_dups_in_input else what_to_change
-    change_ids_in_excel(cur, final_data)
+    change_ids_in_excel(cur, final_data, file_version_dir)
 
 
-def add_ids_in_excel_allow_dups_in_input(cur, what_to_add):
+def add_ids_in_excel_allow_dups_in_input(cur, what_to_add, file_version_dir):
     """
     Convenience wrapper around add_ids_in_excel to allow duplicates in the input.
 
@@ -136,10 +136,10 @@ def add_ids_in_excel_allow_dups_in_input(cur, what_to_add):
     Returns:
         Result of add_ids_in_excel with allow_dups_in_input=True.
     """
-    return add_ids_in_excel(cur, what_to_add, True)
+    return add_ids_in_excel(cur, what_to_add, file_version_dir, allow_dups_in_input=True)
 
 
-def change_ids_in_excel_allow_dups_in_input(cur, what_to_change):
+def change_ids_in_excel_allow_dups_in_input(cur, what_to_change, file_version_dir):
     """
     Wrapper to clean duplicates from input before calling change_ids_in_excel.
 
@@ -155,7 +155,7 @@ def change_ids_in_excel_allow_dups_in_input(cur, what_to_change):
 
 # remove ids from views (by subtracting given ids from current ones)
 # then updates the views, updates the table (mytb), and dumps changes to the relevant excel files
-def remove_ids_in_excel(cur, what_to_remove):
+def remove_ids_in_excel(cur, what_to_remove, id, file_version_dir):
 
     # for each view: get current ids, remove any ids listed in w["ids"]
     what_to_change = [
@@ -169,7 +169,7 @@ def remove_ids_in_excel(cur, what_to_remove):
     ]
 
     # apply the changes (updates views, table, excel files, and commits)
-    change_ids_in_excel(cur, what_to_change)
+    change_ids_in_excel(cur, what_to_change, file_version_dir)
 
 
 

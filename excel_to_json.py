@@ -221,7 +221,6 @@ def update_database_based_on_all_excels(original_db_df, cur, view_infos):
 
 
     for view_info in view_infos:
-
         # print(view_name)
         update_database_based_on_excel_one_view(original_db_df, cur, view_info)
 
@@ -247,4 +246,4 @@ def update_database(file_version_dir):
     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir) )
 
 
-update_database("file_version_dir")
+# update_database("file_version_dir")

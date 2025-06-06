@@ -33,13 +33,14 @@ def change_ids_of_view(cur, ids, view_name):
         view=sql.Identifier(view_name)
     ))
 
-    query = sql.SQL("CREATE OR REPLACE VIEW {view} AS SELECT {cols} FROM {table} WHERE id = ANY(%s)").format(
+    query = sql.SQL("CREATE OR REPLACE VIEW {view} AS SELECT {cols} FROM {table} WHERE id = ANY(ARRAY[{ids}])").format(
         view=sql.Identifier(view_name),
         cols=sql.SQL(', ').join(map(sql.Identifier, col_names)),
-        table=sql.Identifier(table_views_are_based_on_name)
+        table=sql.Identifier(table_views_are_based_on_name),
+        ids=sql.SQL(",").join(sql.Literal(id) for id in ids)
     )
-    cur.execute(query, (ids,)) #change the view itself
 
+    cur.execute(query) #change the view itself
 
 # CREATE OR REPLACE VIEW {view_name} AS
 # SELECT {col1, col2 ,....} --> from views.col_names
