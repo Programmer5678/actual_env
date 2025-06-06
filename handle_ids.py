@@ -63,7 +63,7 @@ def change_ids_excel_table(cur, w):
 def change_ids_in_excel(cur, what_to_change):
 
     print("what_to_change", what_to_change)
-    # exit(0)
+
     """
     For each view in the list, update the IDs in the database and then dump the updated data to
     corresponding Excel files, finally committing the changes to Git.

@@ -1,7 +1,10 @@
-from domain_errors import *
 import os
+
+from domain_errors import *
 from fn_to_excel_fn import file_name_to_excel_file_name
-from handle_views import get_ids_from_view, get_view_columns
+
+import pandas as pd
+
 
 def reformat_spaces_string(s): 
 #convert whitespaces to single space for consistent formatting, and of course remove from start and end
@@ -24,7 +27,7 @@ def validate_excel_legal(df):
         raise InvalidColumnOrderError(f"First column should be 'id', not '{df.columns[0]}'")
 
 
-def validate_sheets(cur, file_names):
+def validate_sheets(cur, file_names, file_version_dir):
     """
     For each file_name in file_names:
     - Load the Excel file.
@@ -35,7 +38,7 @@ def validate_sheets(cur, file_names):
 
     for file_name in file_names:
         # Get the full path to the Excel file
-        excel_file_path = file_name_to_excel_file_name(file_name)
+        excel_file_path = file_name_to_excel_file_name(file_name, file_version_dir )
 
         try:
             # Try to read the Excel file to get sheet names
@@ -55,14 +58,14 @@ def validate_sheets(cur, file_names):
                 f"Mismatch in file '{file_name}': sheets={sheet_names}, views={view_names}"
             )
 
-def validate_files(file_names):
+def validate_files(file_names, file_version_dir):
     """
     Check if the directory contains exactly:
     - All expected Excel files (based on file_names),
     - Plus .git and mytb.xlsx.
     """
 
-    folder = 'file_version_dir'
+    folder = file_version_dir
 
     # Get all actual files in the directory
     files_in_dir = os.listdir(folder)
@@ -79,20 +82,36 @@ def validate_files(file_names):
         )
 
 
-def validate_view_matches_sheet_perfectly(cur, view_name, df):
+def validate_view_matches_sheet_perfectly(cur, view_info):
 
-    if set(get_ids_from_view(cur, view_name)) != set(df["id"]):
+
+    if set(view_info.ids) != set(view_info.excel_df["id"]):
         raise IdMismatchError(
-            f"ID mismatch for view '{view_name}': "
-            f"DB IDs = {get_ids_from_view(cur, view_name)}, "
-            f"Excel IDs = {set(df['id'])}"
+            f"ID mismatch for view '{view_info.name}': "
+            f"DB IDs = {get_ids_from_view(cur, view_info.name)}, "
+            f"Excel IDs = {set(view_info.excel_df['id'])}"
         )
 
-    print("siuuu ", get_view_columns(cur, view_name), df.columns)
+    # print("siuuu ", get_view_columns(cur, view_name), df.columns)
 
-    if set(get_view_columns(cur, view_name)) != set(df.columns):
+    if set(view_info.col_names) != set(view_info.excel_df.columns):
         raise ColumnMismatchError(
-            f"Column mismatch for view '{view_name}': "
-            f"DB columns = {get_view_columns(cur, view_name)}, "
-            f"Excel columns = {set(df.columns)}"
+            f"Column mismatch for view '{view_info.name}': "
+            f"DB columns = {get_view_columns(cur, view_info.name)}, "
+            f"Excel columns = {set(view_info.excel_df.columns)}"
         )
+
+def read_excel_with_errors(excel_file_name, sheet_name, dtype):
+
+    try:
+        return pd.read_excel(excel_file_name, sheet_name=sheet_name, dtype=dtype)
+    
+    except FileNotFoundError:
+        raise SheetNotFoundError(f"Excel file '{excel_file_name}' not found.")
+    except ValueError as e:
+        if "Worksheet named" in str(e):
+            raise SheetNotFoundError(f"Sheet '{sheet_name}' not found.")
+        else:
+            raise InvalidExcelFormatError("Excel format invalid or corrupted.")
+    except Exception as e:
+        raise InvalidExcelFormatError(f"Could not read Excel file: {e}")

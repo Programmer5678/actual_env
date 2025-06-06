@@ -1,6 +1,7 @@
 import pandas as pd
-import psycopg2
-from psycopg2 import sql
+from pandas import DataFrame
+import psycopg
+from psycopg import sql
 from legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_matches_sheet_perfectly
 from db_lifecycle import *
 from handle_views import *
@@ -8,7 +9,7 @@ from reformat import *
 from dump_views_to_excel import *
 from domain_errors import *
 from fn_to_excel_fn import file_name_to_excel_file_name
-
+from typing import List, Optional, Any
 
 def validate_excel_superset(excel_columns, table_columns):
     if not table_columns <= excel_columns:
@@ -86,7 +87,7 @@ def get_original_row(cur_id, original_db_df):
     return original_row
 
 # update based on df. every changed column is updated
-def update_based_on_df(original_db_df, df, cur):
+def update_database_based_on_df(original_db_df, df, cur):
 
     print("This is the dataframe we are supposed to be updating based on:\n ", df)
 
@@ -192,94 +193,60 @@ def remove_from_table_nonshared(cur, df, ids_in_excel, view_name):
     return res
 
 
-def update_database_based_on_dataframe(original_db_df, cur, view_name, df):
+# def update_database_based_on_dataframe(original_db_df, cur, view_name, df):
 
-    # # Extract columns
-    # view_columns = get_view_columns(cur, 'my_viewsssssss')
-    # excel_columns = set(df.columns)
+#     # # Extract columns
+#     # view_columns = get_view_columns(cur, 'my_viewsssssss')
+#     # excel_columns = set(df.columns)
 
-    # print("ids: ", list(df['id']), 'over')
+#     # print("ids: ", list(df['id']), 'over')
 
-    # # why do we need views
-    # # --> to generate the excels. the excels must be dynamic. they change based on the information of table
-    # # example changed excel1 --> change information on table --> change excel2 based on that info by using view to gen it
+#     # # why do we need views
+#     # # --> to generate the excels. the excels must be dynamic. they change based on the information of table
+#     # # example changed excel1 --> change information on table --> change excel2 based on that info by using view to gen it
 
-    # ids_in_view_based_on_excel =  list(df['id']) #get the ids based on id column of excel
+#     # ids_in_view_based_on_excel =  list(df['id']) #get the ids based on id column of excel
 
-    # gonna change the information based on the excel.
-    # update table set col1=val1, col2=val2 etc. etc. for each value(dont even need change)
-    update_based_on_df(original_db_df, df, cur)
+#     # gonna change the information based on the excel.
+#     # update table set col1=val1, col2=val2 etc. etc. for each value(dont even need change)
+#     update_based_on_df(original_db_df, df, cur)
 
+def update_database_based_on_excel_one_view(original_db_df, cur, view_info):
 
-def read_excel_with_errors(excel_file_name, sheet_name, dtype):
-
-    try:
-        return pd.read_excel(excel_file_name, sheet_name=sheet_name, dtype=dtype)
-    
-    except FileNotFoundError:
-        raise SheetNotFoundError(f"Excel file '{excel_file_name}' not found.")
-    except ValueError as e:
-        if "Worksheet named" in str(e):
-            raise SheetNotFoundError(f"Sheet '{sheet_name}' not found.")
-        else:
-            raise InvalidExcelFormatError("Excel format invalid or corrupted.")
-    except Exception as e:
-        raise InvalidExcelFormatError(f"Could not read Excel file: {e}")
-
-
-def update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name):
-
-    excel_file_name =  file_name_to_excel_file_name( file_name )  
-
-    # Load the Excel file into a DataFrame
-    df = reformat_df(
-        read_excel_with_errors(excel_file_name, sheet_name=view_name, dtype=str)
-    )
-
-    validate_excel_legal(df)
-
-    validate_view_matches_sheet_perfectly(cur, view_name, df)
-    
-    # view_columns = get_view_columns(cur, 'view1')
-
-
-    #MORE VALIDATION. MAKE SURE MATCHING COLS AND IDS
-
-    update_database_based_on_dataframe(original_db_df, cur, view_name,  df)
-
- 
+    view_info.extract_df_from_excel_then_validate(cur)
+    update_database_based_on_df(original_db_df, view_info.excel_df, cur)
 
 
 def update_database_based_on_all_excels(original_db_df, cur, view_infos):
 
 
-    for view_name, file_name in view_infos:
+    for view_info in view_infos:
 
         # print(view_name)
-        update_database_based_on_excel_one_view(original_db_df, cur, view_name, file_name)
+        update_database_based_on_excel_one_view(original_db_df, cur, view_info)
 
-def update_database_inner(cur):
+def update_database_inner(cur, file_version_dir):
     cur.execute("select * from mytb") 
     original_db_df = get_view_from_db(cur, "mytb")
     print("original dataframe: \n", original_db_df)
 
 
-    cur.execute("SELECT file_name FROM views;")
-    file_names = set([row[0] for row in cur.fetchall()])  # extract from tuples
+    # cur.execute("SELECT file_name FROM views;")
+    # file_names = set([row[0] for row in cur.fetchall()])  # extract from tuples
 
-    validate_files(file_names)
-    validate_sheets(cur, file_names)  
+    # validate_files(file_names, file_version_dir)
+    # validate_sheets(cur, file_names, file_version_dir)  
 
-    view_infos =  get_all_views_from_views_table(cur)
+    view_infos =  get_all_views_from_views_table(cur, file_version_dir ) # we need EVERYTHING from the views table anyways because we gotta validate..
     update_database_based_on_all_excels(original_db_df, cur, view_infos)
 
     # cur.execute("select * from mytb")
     # print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
 
-    dump_all_views_and_table(cur, view_infos)
+    # dump_all_views_and_table(cur, view_infos, file_version_dir)
 
-def update_database():
-    execute_func_that_accesses_db( update_database_inner )
+def update_database(file_version_dir):
+    execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir) )
 
 
-# update_database()
+update_database("file_version_dir")

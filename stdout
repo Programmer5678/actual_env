@@ -1,0 +1,28 @@
+0000	69 6d 70 6f 72 74 20 70  79 74 65 73 74 0d 0a 66   import pytest..f
+0010	72 6f 6d 20 61 70 69 2e  6d 61 69 6e 20 69 6d 70   rom api.main imp
+0020	6f 72 74 20 61 70 70 0d  0a 66 72 6f 6d 20 66 61   ort app..from fa
+0030	73 74 61 70 69 2e 74 65  73 74 63 6c 69 65 6e 74   stapi.testclient
+0040	20 69 6d 70 6f 72 74 20  54 65 73 74 43 6c 69 65    import TestClie
+0050	6e 74 0d 0a 66 72 6f 6d  20 67 65 74 5f 66 69 6c   nt..from get_fil
+0060	65 5f 76 65 72 73 69 6f  6e 5f 64 69 72 20 69 6d   e_version_dir im
+0070	70 6f 72 74 20 67 65 74  5f 66 69 6c 65 5f 76 65   port get_file_ve
+0080	72 73 69 6f 6e 5f 64 69  72 0d 0a 0d 0a 0d 0a 64   rsion_dir......d
+0090	65 66 20 6f 76 65 72 72  69 64 65 5f 67 65 74 5f   ef override_get_
+00a0	66 69 6c 65 5f 76 65 72  73 69 6f 6e 5f 64 69 72   file_version_dir
+00b0	28 29 3a 0d 0a 20 20 20  20 72 65 74 75 72 6e 20   ():..    return 
+00c0	22 2f 6a 75 64 65 22 0d  0a 0d 0a 23 20 61 70 70   "/jude"....# app
+00d0	2e 64 65 70 65 6e 64 65  6e 63 79 5f 6f 76 65 72   .dependency_over
+00e0	72 69 64 65 73 5b 67 65  74 5f 66 69 6c 65 5f 76   rides[get_file_v
+00f0	65 72 73 69 6f 6e 5f 64  69 72 5d 20 3d 20 6f 76   ersion_dir] = ov
+0100	65 72 72 69 64 65 5f 67  65 74 5f 66 69 6c 65 5f   erride_get_file_
+0110	76 65 72 73 69 6f 6e 5f  64 69 72 0d 0a 0d 0a 40   version_dir....@
+0120	70 79 74 65 73 74 2e 66  69 78 74 75 72 65 0d 0a   pytest.fixture..
+0130	64 65 66 20 63 6c 69 65  6e 74 28 29 3a 0d 0a 20   def client():.. 
+0140	20 20 20 72 65 74 75 72  6e 20 54 65 73 74 43 6c      return TestCl
+0150	69 65 6e 74 28 61 70 70  29 0d 0a 0d 0a 0d 0a 64   ient(app)......d
+0160	65 66 20 74 65 73 74 5f  6f 6e 65 28 29 3a 0d 0a   ef test_one():..
+0170	20 20 20 20 61 73 73 65  72 74 20 35 20 3d 3d 20       assert 5 == 
+0180	35 0d 0a 23 20 64 65 66  20 74 65 73 74 5f 68 69   5..# def test_hi
+0190	28 63 6c 69 65 6e 74 29  3a 0d 0a 23 20 20 20 20   (client):..#    
+01a0	20 63 6c 69 65 6e 74 2e  70 75 74 28 22 2f 75 70    client.put("/up
+01b0	64 61 74 65 5f 64 62 22  29                        date_db")

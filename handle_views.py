@@ -1,7 +1,6 @@
 from db_lifecycle import *
-import psycopg2.extras
-
 from domain_errors import *
+from view_info import ViewInfo, WhatToFill
 
 
 def get_ids_from_view(cur, view_name):
@@ -57,13 +56,23 @@ def is_shared_info(id, col_name, cur):
     return len( cur.fetchmany(size=2) ) == 2 # at least 2 rows share this information
 
 
-def get_view_columns(cursor, view_name):
-    cursor.execute(sql.SQL("SELECT column_name FROM information_schema.columns WHERE table_name = {view}")
-                   .format(view=sql.Literal(view_name)))
-    return set(col[0] for col in cursor.fetchall())
+def get_all_views_from_views_table(cur, file_version_dir):
+
+    cur.execute("select * from views")
+
+    def f( row ):
+
+        res = ViewInfo(row.name, WhatToFill(col_names=False, ids=False, file_name=False))
+
+        for k, v in row._asdict().items():
+            setattr(res, k, v)
+
+        res.set_file_version_dir(file_version_dir)
+
+        return res
+
+    return [ f(row) for row in cur.fetchall() ]
 
 
-def get_all_views_from_views_table(cur):
-    cur.execute("select name, file_name from views")
-    return list(cur.fetchall())
+    # return list(cur.fetchall())
     # return list(map(lambda x: x[0], cur.fetchall()))
