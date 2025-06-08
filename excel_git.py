@@ -8,3 +8,7 @@ def git_commit(msg, file_version_dir):
             print("nothing to commit")
         else:
             raise Exception(f"Git commit failed: {e}")
+
+def git_commit_based_on_dependencies(msg, dependencies):
+    if dependencies.git_commit:
+        git_commit( msg, dependencies.file_version_dir )

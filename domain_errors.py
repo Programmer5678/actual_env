@@ -32,7 +32,7 @@ class DoubleChangeError(Exception):
     """Raised when a value is changed more than once inconsistently for the same cell."""
     pass
 
-class DuplicateIdsError(Exception):
+class DuplicateIdsInInputError(Exception):
     """Raised when duplicate IDs are found in the input for a given view."""
     pass
 

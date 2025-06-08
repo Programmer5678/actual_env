@@ -11,6 +11,8 @@ from domain_errors import *
 from fn_to_excel_fn import file_name_to_excel_file_name
 from typing import List, Optional, Any
 
+from api.dependencies import Dependencies
+
 def validate_excel_superset(excel_columns, table_columns):
     if not table_columns <= excel_columns:
         print("Excel columns:", excel_columns)
@@ -121,9 +123,6 @@ def update_database_based_on_df(original_db_df, df, cur):
 
         run_query_update_row_db(cur, changed_cols, relevant_values, cur_id) #runs query to actual set the changed_cols to relevant_rows
 
-
-
-
 # create row with just id filled in db
 def create_new_rows_table_if_id_doesnt_exist(cur, ids):
 
@@ -193,24 +192,6 @@ def remove_from_table_nonshared(cur, df, ids_in_excel, view_name):
     return res
 
 
-# def update_database_based_on_dataframe(original_db_df, cur, view_name, df):
-
-#     # # Extract columns
-#     # view_columns = get_view_columns(cur, 'my_viewsssssss')
-#     # excel_columns = set(df.columns)
-
-#     # print("ids: ", list(df['id']), 'over')
-
-#     # # why do we need views
-#     # # --> to generate the excels. the excels must be dynamic. they change based on the information of table
-#     # # example changed excel1 --> change information on table --> change excel2 based on that info by using view to gen it
-
-#     # ids_in_view_based_on_excel =  list(df['id']) #get the ids based on id column of excel
-
-#     # gonna change the information based on the excel.
-#     # update table set col1=val1, col2=val2 etc. etc. for each value(dont even need change)
-#     update_based_on_df(original_db_df, df, cur)
-
 def update_database_based_on_excel_one_view(original_db_df, cur, view_info):
 
     view_info.extract_df_from_excel_then_validate(cur)
@@ -224,26 +205,29 @@ def update_database_based_on_all_excels(original_db_df, cur, view_infos):
         # print(view_name)
         update_database_based_on_excel_one_view(original_db_df, cur, view_info)
 
-def update_database_inner(cur, file_version_dir):
-    cur.execute("select * from mytb") 
-    original_db_df = get_view_from_db(cur, "mytb")
+
+
+def update_database(dependencies : Dependencies):
+    dependencies.cur.execute("select * from mytb") 
+    original_db_df = get_view_from_db(dependencies.cur, "mytb")
     print("original dataframe: \n", original_db_df)
 
-    view_infos =  get_all_views_from_views_table(cur, file_version_dir ) # we need EVERYTHING from the views table anyways because we gotta validate..
+    view_infos =  get_all_views_from_views_table(dependencies )
+    # we need EVERYTHING from the views table anyways because we gotta validate...
     
     file_names = set([view_info.file_name for view_info in view_infos])
-    validate_files(file_names, file_version_dir)
-    validate_sheets(cur, file_names, file_version_dir)  
+    validate_files(file_names, dependencies.file_version_dir)
+    validate_sheets(dependencies, file_names)  
 
-    update_database_based_on_all_excels(original_db_df, cur, view_infos)
+    update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
 
     # cur.execute("select * from mytb")
     # print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
 
-    dump_all_views_and_table(cur, file_names, file_version_dir)
+    dump_all_views_and_table(dependencies, file_names)
 
-def update_database(file_version_dir):  
-    execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir) )
+# def update_database(dependencies : Dependencies):  
+#     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir), dependencies.db_name)
 
 
 # update_database("file_version_dir")

@@ -7,7 +7,7 @@ from handle_views import change_ids_of_view
 from reformat import *
 from openpyxl import load_workbook
 import excel_git
-from excel_git import git_commit
+from excel_git import git_commit_based_on_dependencies
 from fn_to_excel_fn import file_name_to_excel_file_name
 
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
@@ -34,10 +34,10 @@ def get_view_from_db(cur, view_name):
     return reorder_df_so_id_is_first(pd.DataFrame(cur.fetchall(), columns=[desc[0] for desc in cur.description]))
 
 # dump any view(including the entire table intself into a file with name = view_name.xlsx)
-def dump_view_to_file(cur, view_name, file_name, file_version_dir):
-    excel_file_name = file_name_to_excel_file_name(file_name, file_version_dir)
+def dump_view_to_file(dependencies, view_name, file_name):
+    excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
 
-    df = get_view_from_db(cur, view_name)
+    df = get_view_from_db(dependencies.cur, view_name)
     df.to_excel(excel_file_name, index=False)
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
@@ -47,25 +47,25 @@ def dump_views_with_pd_excel_writer(cur, view_names, writer):
         df.to_excel(writer, sheet_name=view_name, index=False)
 
 # dump a db into a file by looping through views of file and converting to excel using an excelwriter transaction
-def dump_db_to_file(cur, file_name, file_version_dir):
-    excel_file_name = file_name_to_excel_file_name(file_name, file_version_dir) 
-    view_names = get_view_names_of_file_from_views_table(cur, file_name)
+def dump_db_to_file(dependencies, file_name):
+    excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir) 
+    view_names = get_view_names_of_file_from_views_table(dependencies.cur, file_name)
 
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
-        dump_views_with_pd_excel_writer(cur, view_names, writer)
+        dump_views_with_pd_excel_writer(dependencies.cur, view_names, writer)
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
 #loop through files and dump the file from db(a.k.a all the view relavent to file as sheets in file )
 # +++ the table itself as a file
-def dump_all_views_and_table(cur, file_names, file_version_dir):
+def dump_all_views_and_table(dependencies, file_names):
 
 
     for file_name in file_names:
-        dump_db_to_file(cur, file_name, file_version_dir) #these are the user excels. these are the excels users can see change etc.
+        dump_db_to_file(dependencies, file_name) #these are the user excels. these are the excels users can see change etc.
 
-    dump_view_to_file(cur, "mytb",  "mytb", file_version_dir )
+    dump_view_to_file(dependencies, "mytb",  "mytb" )
 
-    git_commit("whats up! commit message!", file_version_dir)
+    git_commit_based_on_dependencies("whats up! commit message!", dependencies)
 
 

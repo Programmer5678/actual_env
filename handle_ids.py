@@ -2,7 +2,7 @@ from excel_to_json import create_new_rows_table_if_id_doesnt_exist
 from db_lifecycle import *
 from handle_views import change_ids_of_view, get_ids_from_view
 from dump_views_to_excel import dump_db_to_file
-from excel_git import git_commit
+from excel_git import git_commit_based_on_dependencies
 
 
 def remove_dups(what_to):
@@ -60,9 +60,9 @@ def change_ids_excel_table(cur, w):
     }
 
 
-def change_ids_in_excel(cur, what_to_change, file_version_dir):
+def change_ids_in_excel(dependencies, what_to_change):
 
-    print("what_to_change", what_to_change)
+    print("what_to_change  booya", what_to_change)
 
     """
     For each view in the list, update the IDs in the database and then dump the updated data to
@@ -84,19 +84,19 @@ def change_ids_in_excel(cur, what_to_change, file_version_dir):
     changes_str = ""
 
     for w in what_to_change:
-        res = change_ids_excel_table(cur, w)
+        res = change_ids_excel_table(dependencies.cur, w)
         changes_str += res["msg"]
         file_names_that_changed.add(res["file_name"])
 
     for file_name in file_names_that_changed:
-        dump_db_to_file(cur, file_name, file_version_dir)
+        dump_db_to_file(dependencies, file_name)
 
-    git_commit( "this is a commit message reserved for updating ids. \n" + changes_str, file_version_dir)
+    git_commit_based_on_dependencies( "this is a commit message reserved for updating ids. \n" + changes_str, dependencies)
 
     return changes_str
 
 
-def add_ids_in_excel(cur, what_to_add, file_version_dir, *, allow_dups_in_input=False):
+def add_ids_in_excel(dependencies, what_to_add, *, allow_dups_in_input=False):
     """
     Add new IDs to views, appending them to existing IDs, and update the database accordingly.
 
@@ -114,18 +114,23 @@ def add_ids_in_excel(cur, what_to_add, file_version_dir, *, allow_dups_in_input=
         - Optionally removes duplicates from the combined list before updating.
         - Updates the views and dumps changes via change_ids_in_excel.
     """
+
+    cur.execute("select * from views where name = 'view1'")
+    print(cur.fetchall())
+    print(what_to_add)
     def f(w):
-        old_ids = get_ids_from_view( cur, w["view_name"] )
+        old_ids = get_ids_from_view( dependencies.cur, w["view_name"] )
         return {"ids": old_ids + w["ids"], "view_name": w["view_name"]}
 
-    what_to_change = [f(w) for w in what_to_add]
 
+    what_to_change = [f(w) for w in what_to_add]    
     # If input may contain duplicates, clean them before updating DB
     final_data = remove_dups(what_to_change) if allow_dups_in_input else what_to_change
-    change_ids_in_excel(cur, final_data, file_version_dir)
+
+    return change_ids_in_excel(dependencies, final_data)
 
 
-def add_ids_in_excel_allow_dups_in_input(cur, what_to_add, file_version_dir):
+def add_ids_in_excel_allow_dups_in_input(dependencies, what_to_add):
     """
     Convenience wrapper around add_ids_in_excel to allow duplicates in the input.
 
@@ -136,10 +141,10 @@ def add_ids_in_excel_allow_dups_in_input(cur, what_to_add, file_version_dir):
     Returns:
         Result of add_ids_in_excel with allow_dups_in_input=True.
     """
-    return add_ids_in_excel(cur, what_to_add, file_version_dir, allow_dups_in_input=True)
+    return add_ids_in_excel(dependencies, what_to_add, allow_dups_in_input=True)
 
 
-def change_ids_in_excel_allow_dups_in_input(cur, what_to_change, file_version_dir):
+def change_ids_in_excel_allow_dups_in_input(dependencies, what_to_change):
     """
     Wrapper to clean duplicates from input before calling change_ids_in_excel.
 
@@ -150,18 +155,18 @@ def change_ids_in_excel_allow_dups_in_input(cur, what_to_change, file_version_di
     Behavior:
         Removes duplicates before applying the changes.
     """
-    change_ids_in_excel(cur, remove_dups(what_to_change))
+    return change_ids_in_excel(dependencies, remove_dups(what_to_change), )
 
 
 # remove ids from views (by subtracting given ids from current ones)
 # then updates the views, updates the table (mytb), and dumps changes to the relevant excel files
-def remove_ids_in_excel(cur, what_to_remove, id, file_version_dir):
+def remove_ids_in_excel(dependencies, what_to_remove):
 
     # for each view: get current ids, remove any ids listed in w["ids"]
     what_to_change = [
         {
             "ids": list(dict.fromkeys(
-                id_ for id_ in get_ids_from_view(cur, w["view_name"]) if id_ not in w["ids"]
+                id_ for id_ in get_ids_from_view(dependencies.cur, w["view_name"]) if id_ not in w["ids"]
             )),
             "view_name": w["view_name"]
         }
@@ -169,7 +174,7 @@ def remove_ids_in_excel(cur, what_to_remove, id, file_version_dir):
     ]
 
     # apply the changes (updates views, table, excel files, and commits)
-    change_ids_in_excel(cur, what_to_change, file_version_dir)
+    return change_ids_in_excel(dependencies, what_to_change)
 
 
 

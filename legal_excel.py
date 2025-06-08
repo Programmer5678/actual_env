@@ -28,9 +28,9 @@ def validate_excel_legal(df):
         raise InvalidColumnOrderError(f"First column should be 'id', not '{df.columns[0]}'")
 
 
-def validate_sheets_of_file(cur, file_name, file_version_dir):
+def validate_sheets_of_file(dependencies, file_name):
     # Get the full path to the Excel file
-    excel_file_path = file_name_to_excel_file_name(file_name, file_version_dir)
+    excel_file_path = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
 
     try:
         # Try to read the Excel file to get sheet names
@@ -41,7 +41,7 @@ def validate_sheets_of_file(cur, file_name, file_version_dir):
         return  # or 'continue' if inside a loop
 
     # Get view names that are expected to exist in the Excel file, based on the DB
-    view_names = get_view_names_of_file_from_views_table(cur, file_name)
+    view_names = get_view_names_of_file_from_views_table(dependencies.cur, file_name)
 
     # Compare sheet names from the file with view names from the DB
     if sorted(sheet_names) != sorted(view_names):
@@ -50,7 +50,7 @@ def validate_sheets_of_file(cur, file_name, file_version_dir):
         )
 
 
-def validate_sheets(cur, file_names, file_version_dir):
+def validate_sheets(dependencies, file_names):
     """
     For each file_name in file_names:
     - Load the Excel file.
@@ -60,7 +60,7 @@ def validate_sheets(cur, file_names, file_version_dir):
     """
 
     for file_name in file_names:
-        validate_sheets_of_file(cur, file_name, file_version_dir)
+        validate_sheets_of_file(dependencies, file_name)
 
 
 def validate_files(file_names, file_version_dir):
@@ -93,7 +93,7 @@ def validate_view_matches_sheet_perfectly(cur, view_info):
     if set(view_info.ids) != set(view_info.excel_df["id"]):
         raise IdMismatchError(
             f"ID mismatch for view '{view_info.name}': "
-            f"DB IDs = {get_ids_from_view(cur, view_info.name)}, "
+            f"DB IDs = {view_info.ids}, "
             f"Excel IDs = {set(view_info.excel_df['id'])}"
         )
 
@@ -102,7 +102,7 @@ def validate_view_matches_sheet_perfectly(cur, view_info):
     if set(view_info.col_names) != set(view_info.excel_df.columns):
         raise ColumnMismatchError(
             f"Column mismatch for view '{view_info.name}': "
-            f"DB columns = {get_view_columns(cur, view_info.name)}, "
+            f"DB columns = {view_info.col_names}, "
             f"Excel columns = {set(view_info.excel_df.columns)}"
         )
 

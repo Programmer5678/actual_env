@@ -1,7 +1,7 @@
 # api/routes/ids.py
 from fastapi import APIRouter, status, Depends
 from typing import List
-from api.models.schemas import ChangeIdsSheet
+from api.models.schemas import ChangeIdsSheet, HandleIdsResponse
 from db_lifecycle import execute_func_that_accesses_db
 from handle_ids import (
     change_ids_in_excel,
@@ -11,11 +11,11 @@ from handle_ids import (
     add_ids_in_excel_allow_dups_in_input,
 )
 
-from get_file_version_dir import get_file_version_dir
+from dependencies import get_dependencies, Dependencies
 
 router = APIRouter(prefix="", tags=["ID Operations"])
 
-def process_id_changes( what_to_change, file_version_dir, func):
+def process_id_changes( what_to_change, dependencies, func ):
     """
     General handler to apply changes to IDs in Excel files,
     calling the provided 'func' with a DB cursor, the list of changes,
@@ -31,32 +31,33 @@ def process_id_changes( what_to_change, file_version_dir, func):
         A dict with the details of the changes made (usually a status message).
     """
     # Convert ChangeIdsSheet objects to dictionaries for processing
-    changes_str = execute_func_that_accesses_db(
-        lambda cur: func(cur, [obj.dict() for obj in what_to_change], file_version_dir)
-    )
+    changes_str = func(dependencies, [obj.model_dump() for obj in what_to_change] )
+
     return {"detail": changes_str}
 
 
-@router.put("/change_ids")
-def change_ids(what_to_change: List[ChangeIdsSheet], file_version_dir=Depends(get_file_version_dir)):
-    return process_id_changes(what_to_change, file_version_dir, change_ids_in_excel)
+@router.put("/change_ids", response_model = HandleIdsResponse )
+def change_ids(what_to_change: List[ChangeIdsSheet],  dependencies: Dependencies = Depends(get_dependencies) ):
+    return process_id_changes(what_to_change , dependencies, change_ids_in_excel)
 
 
-@router.post("/add_ids")
-def add_ids(what_to_change: List[ChangeIdsSheet], file_version_dir=Depends(get_file_version_dir)):
-    return process_id_changes(what_to_change, file_version_dir, add_ids_in_excel)
+@router.post("/add_ids", response_model = HandleIdsResponse )
+def add_ids(what_to_change: List[ChangeIdsSheet],  dependencies: Dependencies = Depends(get_dependencies) ):
+    # print("say ma nam sassda")
+    return process_id_changes(what_to_change, dependencies, add_ids_in_excel)
 
 
-@router.put("/remove_ids")
-def remove_ids(what_to_change: List[ChangeIdsSheet], file_version_dir=Depends(get_file_version_dir)):
-    return process_id_changes( what_to_change, file_version_dir, remove_ids_in_excel)
+@router.put("/remove_ids", response_model = HandleIdsResponse )
+def remove_ids(what_to_change: List[ChangeIdsSheet], dependencies: Dependencies = Depends(get_dependencies)):
+    return process_id_changes( what_to_change, dependencies, remove_ids_in_excel)
 
 
-@router.put("/change_ids_allow_dups_in_input")
-def change_ids_dups(what_to_change: List[ChangeIdsSheet], file_version_dir=Depends(get_file_version_dir)):
-    return process_id_changes(what_to_change, file_version_dir, change_ids_in_excel_allow_dups_in_input)
+@router.put("/change_ids_allow_dups_in_input", response_model = HandleIdsResponse )
+def change_ids_dups(what_to_change: List[ChangeIdsSheet],  dependencies: Dependencies = Depends(get_dependencies)):
+    return process_id_changes(what_to_change, dependencies, change_ids_in_excel_allow_dups_in_input)
 
 
-@router.put("/add_ids_allow_dups_in_input")
-def add_ids_dups(what_to_change: List[ChangeIdsSheet], file_version_dir=Depends(get_file_version_dir)):
-    return process_id_changes(what_to_change, file_version_dir, add_ids_in_excel_allow_dups_in_input)
+@router.put("/add_ids_allow_dups_in_input", response_model = HandleIdsResponse )
+def add_ids_dups(what_to_change: List[ChangeIdsSheet], dependencies: Dependencies = Depends(get_dependencies)):
+    return process_id_changes(what_to_change, dependencies, add_ids_in_excel_allow_dups_in_input)
+

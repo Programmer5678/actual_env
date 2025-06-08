@@ -1,17 +1,15 @@
 import pytest
 from api.main import app
 from fastapi.testclient import TestClient
-from get_file_version_dir import get_file_version_dir
+from api.dependencies import Dependencies, get_dependencies
 
+def override_get_dependencies():
+    return Dependencies(file_version_dir="file_version_dir_test", db_name="cdb_test")
 
-def override_get_file_version_dir():
-    return "/jude"
-
-# app.dependency_overrides[get_file_version_dir] = override_get_file_version_dir
+app.dependency_overrides[get_dependencies] = override_get_dependencies
 
 @pytest.fixture
 def client():
-    print("Hey! override: " , app.dependency_overrides)
     return TestClient(app)
 
 

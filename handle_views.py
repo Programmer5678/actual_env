@@ -10,7 +10,7 @@ def get_ids_from_view(cur, view_name):
 #make sure not adding duplicate ids...
 def validate_dup_ids(ids, view_name):
     if len(ids) > len(set(ids)):
-        raise DuplicateIdsError(f"Duplicate ids in the updated ids {ids} of view {view_name}")
+        raise DuplicateIdsInInputError(f"Duplicate ids in the updated ids {ids} of view {view_name}")
 
 # this function updates the views and the table storing the filters(columns, ids-->where id = ...) in the views
 def change_ids_of_view(cur, ids, view_name):
@@ -57,9 +57,9 @@ def is_shared_info(id, col_name, cur):
     return len( cur.fetchmany(size=2) ) == 2 # at least 2 rows share this information
 
 
-def get_all_views_from_views_table(cur, file_version_dir):
+def get_all_views_from_views_table(dependencies):
 
-    cur.execute("select * from views")
+    dependencies.cur.execute("select * from views")
 
     def f( row ):
 
@@ -68,10 +68,10 @@ def get_all_views_from_views_table(cur, file_version_dir):
         for k, v in row._asdict().items():
             setattr(res, k, v)
 
-        res.set_file_version_dir(file_version_dir)
+        res.set_file_version_dir(dependencies.file_version_dir)
 
         return res
 
-    return [ f(row) for row in cur.fetchall() ]
+    return [ f(row) for row in dependencies.cur.fetchall() ]
 
 
