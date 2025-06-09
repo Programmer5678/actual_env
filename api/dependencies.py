@@ -19,12 +19,5 @@ def get_db():
     finally:
         finish_db(conn, cur)
 
-
-# def get_dependencies( cursor = Depends(get_db) ):
-#     return ["hi", cursor]
-
 def get_dependencies( cursor : PsycopgCursor = Depends(get_db) ):
     return Dependencies(file_version_dir="file_version_dir", cur=cursor, git_commit=True)
-
-# because we use depends with the context amnager of get_dependencies the cur dependency 
-# doesnt just define the cursor, rather also the cursor behaviour. 

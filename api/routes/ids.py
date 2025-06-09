@@ -11,7 +11,7 @@ from handle_ids import (
     add_ids_in_excel_allow_dups_in_input,
 )
 
-from dependencies import get_dependencies, Dependencies
+from api.dependencies import get_dependencies, Dependencies
 
 router = APIRouter(prefix="", tags=["ID Operations"])
 

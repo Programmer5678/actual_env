@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, status, Depends
 from excel_to_json import update_database
-from dependencies import get_dependencies, Dependencies
+from api.dependencies import get_dependencies, Dependencies
 
 router = APIRouter(tags=["Update"])
 

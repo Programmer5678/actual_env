@@ -1,12 +1,15 @@
 from fastapi import status
 import pytest
 
-
-def test_baby(client):
-    pass
-
 # def test_update_db(client):
 #     assert client.put("/update_db").status_code == status.HTTP_204_NO_CONTENT
+
+
+def test_read_file(created_excel_file_path):
+    import subprocess
+    subprocess.run(["python", "myprint.py", created_excel_file_path], check=True)
+    pass
+        
 
 # @pytest.mark.parametrize("payload", [ 
 #     ([{
