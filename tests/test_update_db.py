@@ -1,15 +1,9 @@
 from fastapi import status
 import pytest
+import subprocess
 
 # def test_update_db(client):
 #     assert client.put("/update_db").status_code == status.HTTP_204_NO_CONTENT
-
-
-# def test_read_file(created_excel_file_path):
-#     import subprocess
-#     subprocess.run(["python", "myprint.py", created_excel_file_path], check=True)
-#     pass
-
 
 
 # def test_created_view(cursor_with_all_views):
@@ -25,8 +19,20 @@ import pytest
 #     print(cursor_with_all_views.fetchall())
 
 
-def test_blah(view1_df):
-    print("\n", view1_df )
+# def test_read_files(created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3):
+#     subprocess.run(["python", "myprint.py", created_excel_file_path_file1], check=True)
+#     subprocess.run(["python", "myprint.py", created_excel_file_path_file2], check=True)
+#     subprocess.run(["python", "myprint.py", created_excel_file_path_file3], check=True)
+
+# def test_read_files_v2(created_perfect_excel_files):
+#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"], check=True)
+#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file2.xlsx"], check=True)
+#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file3.xlsx"], check=True)
+
+
+def test_perfect_files(client, cursor_with_all_views, created_perfect_excel_files):
+    assert client.put("/update_db").status_code == status.HTTP_204_NO_CONTENT
+
 
 # def test_created_table(cursor_with_created_mytb):
 #     cursor_with_created_mytb.execute("""
