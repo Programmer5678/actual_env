@@ -52,3 +52,15 @@ def register_exception_handlers(app: FastAPI):
     @app.exception_handler(ColumnMismatchError)
     def column_mismatch_error_handler(request: Request, exc: ColumnMismatchError):
         return JSONResponse(status_code=424, content={"detail": "The column names in Excel do not match the database view."})
+
+    @app.exception_handler(EmptyRowError)
+    def empty_row_handler(request: Request, exc: EmptyRowError):
+        return JSONResponse(status_code=422, content={"detail": "An Excel row is completely empty."})
+
+    @app.exception_handler(EmptyColumnError)
+    def empty_column_handler(request: Request, exc: EmptyColumnError):
+        return JSONResponse(status_code=422, content={"detail": "An Excel column is empty or unnamed."})
+
+    @app.exception_handler(InvalidColumnOrderError)
+    def invalid_column_order_handler(request: Request, exc: InvalidColumnOrderError):
+        return JSONResponse(status_code=422, content={"detail": "The first column in the Excel file must be 'id'."})

@@ -3,11 +3,15 @@ from psycopg2.extensions import cursor as PsycopgCursor
 from fastapi import Depends
 from db_lifecycle import open_db, finish_db
 
+# Class to inject dependencies into the app during testing or runtime
+# file_version_dir: path to the directory used for versioning files
+# cur: PostgreSQL cursor to interact with the DB
+# git_commit: flag indicating whether git commits should be performed (False for testing)
 @dataclass
 class Dependencies:
     file_version_dir: str
     cur: PsycopgCursor
-    git_commit : bool # should i commit?
+    git_commit: bool  # Should be False during tests to avoid unintended commits
 
 def get_db():
     conn = cur =None

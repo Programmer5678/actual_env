@@ -6,73 +6,239 @@ import os
 import pandas as pd
 from contextlib import contextmanager
 
-FILE_VERSION_DIR_TESTS="file_version_dir_tests"
+from handle_views import create_view
+from view_info import ViewInfo
 
+import psycopg
+from psycopg import sql
+
+
+# Directory used specifically for storing test-related file versions
+FILE_VERSION_DIR_TESTS = "file_version_dir_tests"
+
+# Fixture to provide a database cursor for use in tests
 @pytest.fixture
 def cursor():
     conn = cur = None
-    
-    try:
-        (conn, cur) = open_db("cdb")
-        yield cur #no commit! no real changes to test db!
-    finally:
-        finish_db(conn, cur)  
 
+    try:
+        # Open a connection to the "cdb_test" test database and get the cursor
+        (conn, cur) = open_db("cdb_test")
+        yield cur  # Yield the cursor to the test, without committing changes
+    finally:
+        # Always close the connection and cursor after the test completes
+        finish_db(conn, cur)
+
+# Fixture to provide a FastAPI test client with overridden dependencies
 @pytest.fixture
 def client(cursor):
     def override_get_dependencies():
-        yield Dependencies(file_version_dir=FILE_VERSION_DIR_TESTS, cur=cursor , git_commit=False)
+        # Override app dependencies with test values:
+        # - file version dir for tests
+        # - test database cursor
+        # - disable git commit behavior
+        yield Dependencies(file_version_dir=FILE_VERSION_DIR_TESTS, cur=cursor, git_commit=False)
 
+    # Apply the override
     app.dependency_overrides[get_dependencies] = override_get_dependencies
     try:
-        yield TestClient(app)
+        yield TestClient(app)  # Provide the test client with the overridden deps
     finally:
+        # Clean up by clearing the dependency overrides after the test
         app.dependency_overrides.clear()
 
+# Context manager to safely create a temporary file for testing
 @contextmanager
 def create_file(file_name):
-
-    fileObject  = None
+    fileObject = None
     file_path = FILE_VERSION_DIR_TESTS + "/" + file_name
 
-    if(os.path.exists(file_path)):
+    # Prevent accidental overwrite of existing test files
+    if os.path.exists(file_path):
         raise Exception("pytest - trying to create file that already exists")
 
     try:
+        # Open file for writing (even if empty) and yield its path
         fileObject = open(file_path, "w")
-        # fileObject.write("this is the contents of file! hi!")
-        fileObject.close()
+        fileObject.close()  # Immediately close it to allow external write (e.g., by pandas)
         yield file_path
-
     finally:
+        # Ensure the file is closed before cleanup
         if fileObject and not fileObject.closed:
             fileObject.close()
 
-        # if os.path.exists(file_path):
-        #     os.remove(file_path)
+        # Remove the file after the test
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
 
 
 @pytest.fixture
-def created_excel_file_path():
+def sample_mytb_df():
 
-    with create_file(file_name = "example.xlsx") as file_path:
+    cols = [ ('col' + str(i) ) for i in range(1,9) ]
+    ids = [ ('id' + str(i) ) for i in range(1,9) ]
 
+    sample_mytb_df_data = [
+         [id_num] + [ cols[col_num-1] + ids[id_num-1] 
+         for col_num in range(1,9) ] 
+         for id_num in range(1,9) ]
+    sample_mytb_df_data[3][5] = '' #id3 , col5
+    sample_mytb_df_columns = ['id'] + cols  
+    sample_mytb_df = pd.DataFrame(sample_mytb_df_data, columns = sample_mytb_df_columns)
+
+    return sample_mytb_df
+
+def create_mytb_table(cursor, col_names):
+    """
+    Creates the table 'mytb' with columns id (PK) and col1 to col8 as VARCHAR(100).
+    """
+
+    # Create SQL fragment: "col_name" VARCHAR(100) for each non-primary-key column
+    varchar_columns_sql = sql.SQL(", ").join(
+        sql.Identifier(col_name) + sql.SQL(" VARCHAR(100)")
+        for col_name in col_names[1:]  # Skip the primary key
+    )
+
+    # Build full CREATE TABLE query with dynamic columns
+    create_table_sql = sql.SQL("""
+        CREATE TABLE mytb (
+            {primary_key} INT PRIMARY KEY,
+            {other_columns}
+        )
+    """).format(
+        primary_key=sql.Identifier(col_names[0]),
+        other_columns=varchar_columns_sql
+    )
+
+    cursor.execute(create_table_sql)
+
+
+def insert_sample_data_into_mytb(cursor, sample_mytb_df):
+    """
+    Inserts 8 rows into 'mytb'.
+    Each column col1 to col8 gets a string like 'colX id N' where N is the row id.
+    """
+    for row_id in range(8):
+
+        # values = sql.SQL(",").join( sample_mytb_df.iloc[row_id] )
+
+        cursor.execute(
+            sql.SQL(
+            """
+            INSERT INTO mytb
+            VALUES ( %s, %s, %s, %s, %s, %s, %s, %s, %s )
+            """),
+
+            list(sample_mytb_df.iloc[ row_id ])
+        )
+
+@pytest.fixture
+def cursor_with_created_mytb(cursor, sample_mytb_df):
+    """
+    Pytest fixture that:
+    - Creates the 'mytb' table,
+    - Inserts sample data,
+    - Clears col5 for row with id=4,
+    then yields the cursor for tests.
+    """
+    create_mytb_table(cursor, list(sample_mytb_df.columns) )
+    insert_sample_data_into_mytb(cursor, sample_mytb_df)
+    yield cursor
+
+@pytest.fixture
+def view1():
+    # view1 = ids = 6, 1, 4 in this order cols = 5, 1, 2 → file_name = file1
+    return ViewInfo.create(
+        name="view1",
+        file_name="file1",
+        ids=[6, 1, 4],
+        col_names=["col5", "col1", "col2"]
+    )
+
+@pytest.fixture
+def view2():
+    # view2 = ids = 1, 6, 7 in this order cols = 1, 2, 3 → file_name = file1
+    return ViewInfo.create(
+        name="view2",
+        file_name="file1",
+        ids=[1, 6, 7],
+        col_names=["col1", "col2", "col3"]
+    )
+
+@pytest.fixture
+def view3():
+    # View3 =  ids 1, 4, 8  cols = 1, 2, 5, 8 → file_name = file2
+    return ViewInfo.create(
+        name="view2",
+        file_name="file1",
+        ids=[1, 6, 7],
+        col_names=["col1", "col2", "col3"]
+    )
+
+@pytest.fixture
+def view4():
+    # View4 = ids = None cols = 1 → file_name = file3
+    return ViewInfo.create(
+        name="view4",
+        file_name="file3",
+        ids=[],
+        col_names=["col1"]
+    )
+
+
+@pytest.fixture
+def view1_df(view1, sample_mytb_df):
+    return sample_mytb_df[sample_mytb_df['id'].isin(view1.ids)][view1.col_names]
+
+# Fixture to create an Excel file with dummy data and return its path
+@pytest.fixture
+def created_excel_file_path_file1(view1_df):
+
+
+
+    with create_file(file_name= "file1" + ".xlsx") as file_path:
+        # Create a small DataFrame and write it to the Excel file
         data = [
-            [1, "id=1, col 1",  "id=1, col 2"],
-            [2, "id=2, col 1",  "id=2, col 2"],
-            [3, "id=3, col 1",  "id=3, col 2"]
-        ] 
+            [1, "id=1, col 1", "id=1, col 2"],
+            [2, "id=2, col 1", "id=2, col 2"],
+            [3, "id=3, col 1", "id=3, col 2"]
+        ]
         df = pd.DataFrame(data, columns=["id", "col1", "col2"])
         df.to_excel(file_path, sheet_name="sheet1", index=False)
 
+        # Provide the path to the created Excel file for the test
         yield file_path
 
+@pytest.fixture
+def cursor_with_created_view1(cursor_with_created_mytb, view1):
+    create_view(cursor_with_created_mytb, view1)
+    yield cursor_with_created_mytb
+
+@pytest.fixture
+def cursor_with_created_view2(cursor_with_created_mytb, view2):
+    create_view(cursor_with_created_mytb, view2)
+    yield cursor_with_created_mytb
+
+@pytest.fixture
+def cursor_with_created_view3(cursor_with_created_mytb, view3):
+    create_view(cursor_with_created_mytb, view3)
+    yield cursor_with_created_mytb
+
+@pytest.fixture
+def cursor_with_created_view4(cursor_with_created_mytb, view4):
+    create_view(cursor_with_created_mytb, view4)
+    yield cursor_with_created_mytb
+
+
+@pytest.fixture
+def cursor_with_all_views(cursor, cursor_with_created_view1, cursor_with_created_view2, cursor_with_created_view3 , cursor_with_created_view4):
+    yield cursor
+
+
+
+# @pytest.fixture
+# def cursor_with_created_view1(cursor):
 
         
-
-
-
-
-
-
 

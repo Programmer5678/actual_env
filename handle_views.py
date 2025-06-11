@@ -22,33 +22,16 @@ def validate_unique_ids(ids, view_name):
 def validate_unique_column_names(col_names, view_name):
     validate_no_duplicates(col_names, "column names", view_name)
 
-
-# this function updates the views and the table storing the filters(columns, ids-->where id = ...) in the views
-def change_col_names_of_view(cur, ids, view_name):
-
-    validate_unique_ids(ids, view_name) 
-
-    table_views_are_based_on_name = "mytb"
-
-    print("ids ", ids)
-    cur.execute("update views set ids = %s where name = %s ", (ids, view_name)) #changes the table storing the view
-    
-    cur.execute("select col_names from views where name = %s", (view_name,))
-    col_names = cur.fetchone()[0]
-
-    print("colNames: ", col_names)
-    print("ids: ", ids)
-    print("view_name: ", view_name)
+def recreate_view(cur, view_info):
 
     cur.execute(sql.SQL("drop view {view}").format(
-        view=sql.Identifier(view_name)
+        view=sql.Identifier(view_info.name)
     ))
 
-    query = sql.SQL("CREATE OR REPLACE VIEW {view} AS SELECT {cols} FROM {table} WHERE id = ANY(ARRAY[{ids}])").format(
-        view=sql.Identifier(view_name),
-        cols=sql.SQL(', ').join(map(sql.Identifier, col_names)),
-        table=sql.Identifier(table_views_are_based_on_name),
-        ids=sql.SQL(",").join(sql.Literal(id) for id in ids)
+    query = sql.SQL("CREATE VIEW {view} AS SELECT {cols} FROM mytb WHERE id = ANY(ARRAY[{ids}]::integer[])").format(
+        view=sql.Identifier(view_info.name),
+        cols=sql.SQL(', ').join(map(sql.Identifier, view_info.col_names)),
+        ids=sql.SQL(",").join(sql.Literal(id) for id in view_info.ids)
     )
 
     cur.execute(query) #change the view itself
@@ -57,31 +40,54 @@ def change_col_names_of_view(cur, ids, view_name):
 def change_ids_of_view(cur, ids, view_name):
 
     validate_unique_ids(ids, view_name) 
-
-    table_views_are_based_on_name = "mytb"
-
-    print("ids ", ids)
     cur.execute("update views set ids = %s where name = %s ", (ids, view_name)) #changes the table storing the view
     
-    cur.execute("select col_names from views where name = %s", (view_name,))
-    col_names = cur.fetchone()[0]
+    view_info =  ViewInfo(view_name, WhatToFill(col_names = True), cur)
+    view_info.ids = ids
 
-    print("colNames: ", col_names)
+    print("colNames: ", view_info.col_names)
     print("ids: ", ids)
     print("view_name: ", view_name)
 
-    cur.execute(sql.SQL("drop view {view}").format(
-        view=sql.Identifier(view_name)
-    ))
+    recreate_view(cur, view_info )
 
-    query = sql.SQL("CREATE OR REPLACE VIEW {view} AS SELECT {cols} FROM {table} WHERE id = ANY(ARRAY[{ids}])").format(
-        view=sql.Identifier(view_name),
-        cols=sql.SQL(', ').join(map(sql.Identifier, col_names)),
-        table=sql.Identifier(table_views_are_based_on_name),
-        ids=sql.SQL(",").join(sql.Literal(id) for id in ids)
+
+# this function updates the views and the table storing the filters(columns, ids-->where id = ...) in the views
+def change_col_names_of_view(cur, col_names, view_name):
+
+    validate_unique_column_names(col_names, view_name) 
+
+    print("col_names and view_name: ", col_names, view_name)
+    cur.execute("update views set col_names = %s where name = %s ", (col_names, view_name)) #changes the table storing the view
+    
+    view_info =  ViewInfo(view_name, WhatToFill(ids = True), cur)
+    view_info.col_names = col_names
+
+    recreate_view(cur, view_info )
+
+#no rows - just file_name and view name
+def create_empty_view(cur, view_info):
+    # Create an empty view: no rows, just structure
+    cur.execute(
+        sql.SQL("CREATE VIEW {view} AS SELECT FROM mytb WHERE false").format(
+            view=sql.Identifier(view_info.name), 
+        )
     )
 
-    cur.execute(query) #change the view itself
+    # Update the 'views' table with empty arrays and a file name
+    cur.execute(
+        """
+        insert into views
+        values(%s, ARRAY[]::varchar[], ARRAY[]::int[], %s)
+        """,
+        (view_info.name, view_info.file_name)
+    )
+
+def create_view(cur, view_info):
+    create_empty_view(cur, view_info)
+    change_ids_of_view(cur, view_info.ids, view_info.name)
+    change_col_names_of_view(cur, view_info.col_names, view_info.name)
+
 
 # CREATE OR REPLACE VIEW {view_name} AS
 # SELECT {col1, col2 ,....} --> from views.col_names

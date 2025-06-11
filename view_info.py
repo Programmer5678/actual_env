@@ -12,7 +12,7 @@ class WhatToFill:
     ids: bool
     file_name: bool
 
-    def __init__(self, col_names, ids, file_name):
+    def __init__(self, col_names=False, ids=False, file_name=False):
         self.col_names = col_names
         self.ids = ids
         self.file_name = file_name
@@ -32,10 +32,29 @@ class ViewInfo:
     excel_file_name: str
     excel_df: DataFrame
 
-    def __init__(self, name: str, what_to_fill: 'WhatToFill', cur: Optional[Any] = None, file_version_dir: Optional[str] = None):
+    @classmethod
+    def create(
+        cls,
+        name: str,
+        col_names: Optional[List[str]] = None,
+        ids: Optional[List[int]] = None,
+        file_name: Optional[str] = None,
+        file_version_dir: Optional[str] = None,
+    ) -> "ViewInfo":  #alternative when i just want to set stuff. no fill in this constructor 
+
+        obj = cls(name=name)
+        obj.col_names = col_names or []
+        obj.ids = ids or []
+        obj.file_name = file_name or ""
+        obj.file_version_dir = file_version_dir or ""
+        return obj
+
+    def __init__(self, name: str, what_to_fill: 'WhatToFill' = None, cur: Optional[Any] = None, file_version_dir: Optional[str] = None):
         self.name = name
 
         if cur is not None:
+            if what_to_fill == None:
+                raise Exception("You passed in cursor meaning you want to fill something. so what_to_fill cant be null")
             self.fill(cur, what_to_fill)
 
         if file_version_dir is not None:
