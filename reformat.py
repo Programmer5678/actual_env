@@ -19,6 +19,9 @@ def reformat_spaces_df(dataframe):
 # convert column callled id to integer column. 
 # Very important for sql queries as well see later
 def convert_id_column_to_int(df):
+
+    # print("df['id']: ", df['id'])
+
     try:
         df['id'] = pd.to_numeric(df['id'], errors='raise').astype('int64')
         return df

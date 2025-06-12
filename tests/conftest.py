@@ -15,7 +15,9 @@ from psycopg import sql
 from pandas import DataFrame 
 
 # Directory used specifically for storing test-related file versions
-FILE_VERSION_DIR_TESTS = "file_version_dir_tests"
+@pytest.fixture
+def file_version_dir_tests():
+    return "file_version_dir_tests"
 
 # Fixture to provide a database cursor for use in tests
 @pytest.fixture
@@ -32,13 +34,14 @@ def cursor():
 
 # Fixture to provide a FastAPI test client with overridden dependencies
 @pytest.fixture
-def client(cursor):
+def client(cursor,file_version_dir_tests ):
+
     def override_get_dependencies():
         # Override app dependencies with test values:
         # - file version dir for tests
         # - test database cursor
         # - disable git commit behavior
-        yield Dependencies(file_version_dir=FILE_VERSION_DIR_TESTS, cur=cursor, git_commit=False)
+        yield Dependencies(file_version_dir=file_version_dir_tests, cur=cursor, git_commit=False)
 
     # Apply the override
     app.dependency_overrides[get_dependencies] = override_get_dependencies
@@ -50,9 +53,9 @@ def client(cursor):
 
 # Context manager to safely create a temporary file for testing
 @contextmanager
-def create_file(file_name):
+def create_file(file_name, file_version_dir_tests):
     fileObject = None
-    file_path = FILE_VERSION_DIR_TESTS + "/" + file_name
+    file_path = file_version_dir_tests + "/" + file_name
 
     # Prevent accidental overwrite of existing test files
     if os.path.exists(file_path):
@@ -69,8 +72,8 @@ def create_file(file_name):
             fileObject.close()
 
         # Remove the file after the test
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        # if os.path.exists(file_path):
+        #     os.remove(file_path)
 
 
 
@@ -89,6 +92,8 @@ def sample_mytb_df():
     sample_mytb_df = pd.DataFrame(sample_mytb_df_data, columns = sample_mytb_df_columns)
 
     return sample_mytb_df
+
+
 
 def create_mytb_table(cursor, col_names):
     """
@@ -154,7 +159,7 @@ def view1():
         name="view1",
         file_name="file1",
         ids=[6, 1, 4],
-        col_names=["col5", "col1", "col2"]
+        col_names=["id", "col5", "col1", "col2"]
     )
 
 @pytest.fixture
@@ -164,7 +169,7 @@ def view2():
         name="view2",
         file_name="file1",
         ids=[1, 6, 7],
-        col_names=["col1", "col2", "col3"]
+        col_names=["id", "col1", "col2", "col3"]
     )
 
 @pytest.fixture
@@ -174,7 +179,7 @@ def view3():
         name="view3",
         file_name="file2",
         ids=[1, 4, 8],
-        col_names=["col1", "col2", "col5", "col8"]
+        col_names=["id", "col1", "col2", "col5", "col8"]
     )
 
 @pytest.fixture
@@ -184,12 +189,12 @@ def view4():
         name="view4",
         file_name="file3",
         ids=[],
-        col_names=["col1"]
+        col_names=["id", "col1"]
     )
 
 
 def extract_view_df_from_table_df(view : ViewInfo, table_df : DataFrame):
-    return table_df[table_df['id'].isin(view.ids)][view.col_names]
+    return table_df[table_df['id'].isin(view.ids)][ view.col_names]
 
 @pytest.fixture
 def view1_df(view1, sample_mytb_df):
@@ -207,16 +212,32 @@ def view3_df(view3, sample_mytb_df):
 def view4_df(view4, sample_mytb_df):
     return extract_view_df_from_table_df(view = view4, table_df = sample_mytb_df)
 
+# @pytest.fixture
+# def view4_df(view4, sample_mytb_df):
+
+#     mytb_as_viewinfo
+#     return extract_view_df_from_table_df(view = view4, table_df = sample_mytb_df)
 
 @pytest.fixture
-def created_excel_file_path_file1(view1_df, view2_df):
+def created_mytb_excel_file(sample_mytb_df, file_version_dir_tests):
+
+    FNAME = "mytb"
+
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=FNAME+".xlsx") as file_path:
+        sample_mytb_df.to_excel(file_path, index=False )
+
+
+@pytest.fixture
+def created_excel_file_path_file1(view1_df, view2_df, file_version_dir_tests):
     """
     Creates an Excel file with two sheets ('view1' and 'view2') from the given DataFrames.
     Yields the path to the created file.
     """
 
+    FNAME = "file1"
+
     # Create a temporary file with the name 'file1.xlsx'
-    with create_file(file_name="file1.xlsx") as file_path:
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=FNAME+".xlsx") as file_path:
 
         # Open an Excel writer using the specified file path
         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
@@ -227,28 +248,32 @@ def created_excel_file_path_file1(view1_df, view2_df):
             view2_df.to_excel(writer, sheet_name="view2", index=False)
 
         # Yield the path to the created Excel file (useful in tests)
-        yield file_path
+        yield FNAME
 
 @pytest.fixture 
-def created_excel_file_path_file2(view3_df):
+def created_excel_file_path_file2(view3_df, file_version_dir_tests):
 
-    with create_file(file_name="file2.xlsx") as file_path:
+    FNAME = "file2"
+
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name= FNAME + ".xlsx") as file_path:
         view3_df.to_excel(file_path, sheet_name="view3", index=False )
         
-        yield file_path
+        yield FNAME
 
 @pytest.fixture 
-def created_excel_file_path_file3(view4_df):
+def created_excel_file_path_file3(view4_df, file_version_dir_tests):
 
-    with create_file(file_name="file3.xlsx") as file_path:
+    FNAME = "file3"
+
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=FNAME+".xlsx") as file_path:
         view4_df.to_excel(file_path, sheet_name="view4", index=False )
         
-        yield file_path
+        yield FNAME
 
 
 @pytest.fixture 
 def created_perfect_excel_files(created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3):
-    return
+    yield [created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3]
 
 @pytest.fixture
 def cursor_with_created_view1(cursor_with_created_mytb, view1):

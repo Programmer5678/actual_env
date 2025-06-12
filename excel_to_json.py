@@ -208,11 +208,13 @@ def update_database_based_on_all_excels(original_db_df, cur, view_infos):
 
 
 def update_database(dependencies : Dependencies):
+
     dependencies.cur.execute("select * from mytb") 
     original_db_df = get_view_from_db(dependencies.cur, "mytb")
     print("original dataframe: \n", original_db_df)
 
     view_infos =  get_all_views_from_views_table(dependencies )
+    print( [vi.__dict__ for vi in view_infos] )
     # we need EVERYTHING from the views table anyways because we gotta validate...
     
     file_names = set([view_info.file_name for view_info in view_infos])

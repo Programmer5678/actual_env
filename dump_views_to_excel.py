@@ -39,6 +39,7 @@ def dump_view_to_file(dependencies, view_name, file_name):
 
     df = get_view_from_db(dependencies.cur, view_name)
     df.to_excel(excel_file_name, index=False)
+
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
 def dump_views_with_pd_excel_writer(cur, view_names, writer):

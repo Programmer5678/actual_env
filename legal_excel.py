@@ -7,6 +7,8 @@ import pandas as pd
 
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 
+import subprocess
+
 def reformat_spaces_string(s): 
 #convert whitespaces to single space for consistent formatting, and of course remove from start and end
     return " ".join( filter(lambda x : x != '', s.split() ) ) #split => get array of words and empty strings
@@ -63,6 +65,25 @@ def validate_sheets(dependencies, file_names):
         validate_sheets_of_file(dependencies, file_name)
 
 
+def does_dir_contain_files_as_expected(file_names, file_version_dir):
+    
+
+    # Get all actual files in the directory
+    files_in_dir = os.listdir(file_version_dir)
+
+    # Compute what files we expect to be in the folder
+    expected_f_in_dir = {fn + ".xlsx" for fn in file_names} | {'.git', 'mytb.xlsx'}
+
+    r = {"result" : True, "files_in_dir" : files_in_dir, "expected_f_in_dir" : expected_f_in_dir}
+
+    # print("files_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir)
+
+    # Raise error if the sets do not match exactly
+    if set(files_in_dir) != expected_f_in_dir:
+        r["result"] = False
+    return r
+
+
 def validate_files(file_names, file_version_dir):
     """
     Check if the directory contains exactly:
@@ -70,22 +91,46 @@ def validate_files(file_names, file_version_dir):
     - Plus .git and mytb.xlsx.
     """
 
-    folder = file_version_dir
+    r = does_dir_contain_files_as_expected(file_names, file_version_dir)
 
-    # Get all actual files in the directory
-    files_in_dir = os.listdir(folder)
+    if not r["result"]:
 
-    # Compute what files we expect to be in the folder
-    expected_f_in_dir = {fn + ".xlsx" for fn in file_names} | {'.git', 'mytb.xlsx'}
+        print(f"Mismatch between files in {file_version_dir} and expected files from DB.\n"
+            f"Found: {r["files_in_dir"]}\n"
+            f"Expected: {r["expected_f_in_dir"]}")
 
-    # Raise error if the sets do not match exactly
-    if set(files_in_dir) != expected_f_in_dir:
         raise FileMismatchError(
-            f"Mismatch between files in {folder} and expected files from DB.\n"
-            f"Found: {files_in_dir}\n"
-            f"Expected: {expected_f_in_dir}"
-        )
+            f"Mismatch between files in {file_version_dir} and expected files from DB.\n"
+            f"Found: {r["files_in_dir"]}\n"
+            f"Expected: {r["expected_f_in_dir"]}"
+        )  
 
+# def validate_files(file_names, file_version_dir):
+#     """
+#     Check if the directory contains exactly:
+#     - All expected Excel files (based on file_names),
+#     - Plus .git and mytb.xlsx.
+#     """
+
+#     folder = file_version_dir
+
+#     # Get all actual files in the directory
+#     files_in_dir = os.listdir(folder)
+
+#     # Compute what files we expect to be in the folder
+#     expected_f_in_dir = {fn + ".xlsx" for fn in file_names} | {'.git', 'mytb.xlsx'}
+
+#     print("files_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir)
+
+#     # Raise error if the sets do not match exactly
+#     if set(files_in_dir) != expected_f_in_dir:
+
+#         raise FileMismatchError(
+#             f"Mismatch between files in {folder} and expected files from DB.\n"
+#             f"Found: {files_in_dir}\n"
+#             f"Expected: {expected_f_in_dir}"
+#         )    
+    
 
 def validate_view_matches_sheet_perfectly(cur, view_info):
 
@@ -107,6 +152,9 @@ def validate_view_matches_sheet_perfectly(cur, view_info):
         )
 
 def read_excel_with_errors(excel_file_name, sheet_name, dtype):
+
+    # print("HOLA")
+    # subprocess.run(["python", "myprint.py", excel_file_name], check=True)
 
     try:
         return pd.read_excel(excel_file_name, sheet_name=sheet_name, dtype=dtype)
