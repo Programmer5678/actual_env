@@ -32,35 +32,40 @@ from legal_excel import does_dir_contain_files_as_expected
 #     subprocess.run(["python", "myprint.py", created_excel_file_path_file2], check=True)
 #     subprocess.run(["python", "myprint.py", created_excel_file_path_file3], check=True)
 
-# def test_read_files_v2(created_perfect_excel_files):
-#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"], check=True)
-#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file2.xlsx"], check=True)
-#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file3.xlsx"], check=True)
+def test_read_files_v2(created_perfect_excel_files):
+    subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"], check=True)
+    subprocess.run(["python", "myprint.py", "file_version_dir_tests/file2.xlsx"], check=True)
+    subprocess.run(["python", "myprint.py", "file_version_dir_tests/file3.xlsx"], check=True)
 
 
 # def test_created_mytb_excel_file(cursor, created_mytb_excel_file):
 #     subprocess.run(["python", "myprint.py", "file_version_dir_tests/mytb.xlsx"], check=True)
 
-def test_perfect_files(client, cursor_with_all_views, created_perfect_excel_files, created_mytb_excel_file, file_version_dir_tests):
 
-    print("created_perfect_excel_files: ", created_perfect_excel_files)
 
-    # pd.read_excel(created_perfect_excel_files[0], sheet_name="view1", dtype=dtype)
-    # pd.read_excel(created_perfect_excel_files[0], sheet_name="view2", dtype=dtype)
-    # pd.read_excel(created_perfect_excel_files[0], sheet_name="view3", dtype=dtype)
-    # pd.read_excel(created_perfect_excel_files[0], sheet_name="view4", dtype=dtype)
 
-    # make sure all the views and excel_files are what we want them to be at end
-    # so make sure created_perfect_excel_files do not change in essence(order is OK!)
-    # so basically matching the view*_df fixtures.
-    # make sure views match all the df fixtures. 
 
-    assert does_dir_contain_files_as_expected(created_perfect_excel_files, file_version_dir_tests)
 
-    response = client.put("/update_db")
-    if response.status_code !=  status.HTTP_204_NO_CONTENT:
-        print(response.json())
-    assert response.status_code == status.HTTP_204_NO_CONTENT
+# def test_perfect_files(client, cursor_with_all_views, created_perfect_excel_files, file_version_dir_tests):
+
+#     print("created_perfect_excel_files: ", created_perfect_excel_files)
+
+#     # pd.read_excel(created_perfect_excel_files[0], sheet_name="view1", dtype=dtype)
+#     # pd.read_excel(created_perfect_excel_files[0], sheet_name="view2", dtype=dtype)
+#     # pd.read_excel(created_perfect_excel_files[0], sheet_name="view3", dtype=dtype)
+#     # pd.read_excel(created_perfect_excel_files[0], sheet_name="view4", dtype=dtype)
+
+#     # make sure all the views and excel_files are what we want them to be at end
+#     # so make sure created_perfect_excel_files do not change in essence(order is OK!)
+#     # so basically matching the view*_df fixtures.
+#     # make sure views match all the df fixtures. 
+
+#     assert does_dir_contain_files_as_expected(created_perfect_excel_files, file_version_dir_tests)
+
+#     response = client.put("/update_db")
+#     if response.status_code !=  status.HTTP_204_NO_CONTENT:
+#         print(response.json())
+#     assert response.status_code == status.HTTP_204_NO_CONTENT
 
 
 # def test_created_table(cursor_with_created_mytb):

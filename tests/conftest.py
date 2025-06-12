@@ -196,21 +196,56 @@ def view4():
 def extract_view_df_from_table_df(view : ViewInfo, table_df : DataFrame):
     return table_df[table_df['id'].isin(view.ids)][ view.col_names]
 
-@pytest.fixture
-def view1_df(view1, sample_mytb_df):
-    return extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df)
+
+class ViewInfoAndDFromTable:
+    def __init__(self, view_info, table_df):
+        self.view_info = view_info
+        self.view_df_from_table = extract_view_df_from_table_df(view = view_info, table_df = table_df)
+
+# @pytest.fixture
+# def view1_with_df(view1, sample_mytb_df):
+#     return {"df" : extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df), "view_info" : view1 }
+
+# @pytest.fixture
+# def view2_with_df(view2, sample_mytb_df):
+#     return {"df" : extract_view_df_from_table_df(view = view2, table_df = sample_mytb_df), "view_info" : view1 }
+
+# @pytest.fixture
+# def view3_with_df(view3, sample_mytb_df):
+#     return {"df" : extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df), "view_info" : view1 }
+
+# @pytest.fixture
+# def view4_with_df(view4, sample_mytb_df):
+#     return {"df" : extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df), "view_info" : view1 }
 
 @pytest.fixture
-def view2_df(view2, sample_mytb_df):
-    return extract_view_df_from_table_df(view = view2, table_df = sample_mytb_df)
+def view1_with_df(view1, sample_mytb_df):
+    return ViewInfoAndDFromTable(view1, sample_mytb_df)
 
 @pytest.fixture
-def view3_df(view3, sample_mytb_df):
-    return extract_view_df_from_table_df(view = view3, table_df = sample_mytb_df)
+def view2_with_df(view2, sample_mytb_df):
+    return ViewInfoAndDFromTable(view2, sample_mytb_df)
 
 @pytest.fixture
-def view4_df(view4, sample_mytb_df):
-    return extract_view_df_from_table_df(view = view4, table_df = sample_mytb_df)
+def view3_with_df(view3, sample_mytb_df):
+    return ViewInfoAndDFromTable(view3, sample_mytb_df)
+
+@pytest.fixture
+def view4_with_df(view4, sample_mytb_df):
+    return ViewInfoAndDFromTable(view4, sample_mytb_df)
+
+# @pytest.fixture
+# def view2_with_df(view2, sample_mytb_df):
+#     return {"df" : extract_view_df_from_table_df(view = view2, table_df = sample_mytb_df), "view_info" : view1 }
+
+# @pytest.fixture
+# def view3_with_df(view3, sample_mytb_df):
+#     return {"df" : extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df), "view_info" : view1 }
+
+# @pytest.fixture
+# def view4_with_df(view4, sample_mytb_df):
+#     return {"df" : extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df), "view_info" : view1 }
+
 
 # @pytest.fixture
 # def view4_df(view4, sample_mytb_df):
@@ -218,7 +253,7 @@ def view4_df(view4, sample_mytb_df):
 #     mytb_as_viewinfo
 #     return extract_view_df_from_table_df(view = view4, table_df = sample_mytb_df)
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def created_mytb_excel_file(sample_mytb_df, file_version_dir_tests):
 
     FNAME = "mytb"
@@ -228,7 +263,7 @@ def created_mytb_excel_file(sample_mytb_df, file_version_dir_tests):
 
 
 @pytest.fixture
-def created_excel_file_path_file1(view1_df, view2_df, file_version_dir_tests):
+def created_excel_file_path_file1(view1_with_df, view2_with_df, file_version_dir_tests):
     """
     Creates an Excel file with two sheets ('view1' and 'view2') from the given DataFrames.
     Yields the path to the created file.
@@ -242,34 +277,33 @@ def created_excel_file_path_file1(view1_df, view2_df, file_version_dir_tests):
         # Open an Excel writer using the specified file path
         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
             # Write view1_df to the 'view1' sheet
-            view1_df.to_excel(writer, sheet_name="view1", index=False)
+            view1_with_df.view_df_from_table.to_excel(writer, sheet_name=view1_with_df.view_info.name , index=False)
 
             # Write view2_df to the 'view2' sheet
-            view2_df.to_excel(writer, sheet_name="view2", index=False)
+            view2_with_df.view_df_from_table.to_excel(writer, sheet_name=view2_with_df.view_info.name, index=False)
 
         # Yield the path to the created Excel file (useful in tests)
         yield FNAME
 
 @pytest.fixture 
-def created_excel_file_path_file2(view3_df, file_version_dir_tests):
+def created_excel_file_path_file2(view3_with_df, file_version_dir_tests):
 
     FNAME = "file2"
 
     with create_file(file_version_dir_tests=file_version_dir_tests, file_name= FNAME + ".xlsx") as file_path:
-        view3_df.to_excel(file_path, sheet_name="view3", index=False )
+        view3_with_df.view_df_from_table.to_excel(file_path, sheet_name=view3_with_df.view_info.name, index=False )
         
         yield FNAME
 
 @pytest.fixture 
-def created_excel_file_path_file3(view4_df, file_version_dir_tests):
+def created_excel_file_path_file2(view3_with_df, file_version_dir_tests):
 
     FNAME = "file3"
 
-    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=FNAME+".xlsx") as file_path:
-        view4_df.to_excel(file_path, sheet_name="view4", index=False )
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name= FNAME + ".xlsx") as file_path:
+        view4_with_df.view_df_from_table.to_excel(file_path, sheet_name=view4_with_df.view_info.name, index=False )
         
         yield FNAME
-
 
 @pytest.fixture 
 def created_perfect_excel_files(created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3):
