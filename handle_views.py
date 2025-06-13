@@ -60,10 +60,17 @@ def change_col_names_of_view(cur, col_names, view_name):
     print("col_names and view_name: ", col_names, view_name)
     cur.execute("update views set col_names = %s where name = %s ", (col_names, view_name)) #changes the table storing the view
     
+
     view_info =  ViewInfo(view_name, WhatToFill(ids = True), cur)
     view_info.col_names = col_names
 
     recreate_view(cur, view_info )
+
+    cur.execute(
+        sql.SQL("select * from {view}").format(
+            view=sql.Identifier(view_name), 
+        )
+    )
 
 #no rows - just file_name and view name
 def create_empty_view(cur, view_info):

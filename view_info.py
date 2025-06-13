@@ -81,13 +81,13 @@ class ViewInfo:
         self.file_version_dir = file_version_dir
         self.excel_file_name = file_name_to_excel_file_name(self.file_name, file_version_dir)
 
-    def extract_df_from_excel_then_validate(self, cur):
+    def extract_df_from_excel_then_validate(self):
         
         self.excel_df = reformat_df(
             read_excel_with_errors(self.excel_file_name, sheet_name=self.name, dtype=str)
         )
         validate_excel_legal(self.excel_df)
-        validate_view_matches_sheet_perfectly(cur, self)
+        validate_view_matches_sheet_perfectly(self)
 
 
 

@@ -29,7 +29,7 @@ def validate_excel_legal(df):
     if df.columns[0] != 'id':
         raise InvalidColumnOrderError(f"First column should be 'id', not '{df.columns[0]}'")
 
-
+#make sure sheets of view and file match
 def validate_sheets_of_file(dependencies, file_name):
     # Get the full path to the Excel file
     excel_file_path = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
@@ -76,11 +76,12 @@ def does_dir_contain_files_as_expected(file_names, file_version_dir):
 
     r = {"result" : True, "files_in_dir" : files_in_dir, "expected_f_in_dir" : expected_f_in_dir}
 
-    # print("files_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir)
+    # print("\n\nfiles_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir, "\n\n")
 
     # Raise error if the sets do not match exactly
     if set(files_in_dir) != expected_f_in_dir:
         r["result"] = False
+
     return r
 
 
@@ -132,7 +133,7 @@ def validate_files(file_names, file_version_dir):
 #         )    
     
 
-def validate_view_matches_sheet_perfectly(cur, view_info):
+def validate_view_matches_sheet_perfectly(view_info):
 
 
     if set(view_info.ids) != set(view_info.excel_df["id"]):
@@ -141,8 +142,6 @@ def validate_view_matches_sheet_perfectly(cur, view_info):
             f"DB IDs = {view_info.ids}, "
             f"Excel IDs = {set(view_info.excel_df['id'])}"
         )
-
-    # print("siuuu ", get_view_columns(cur, view_name), df.columns)
 
     if set(view_info.col_names) != set(view_info.excel_df.columns):
         raise ColumnMismatchError(

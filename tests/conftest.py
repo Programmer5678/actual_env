@@ -14,6 +14,9 @@ from psycopg import sql
 
 from pandas import DataFrame 
 
+import copy
+
+
 # Directory used specifically for storing test-related file versions
 @pytest.fixture
 def file_version_dir_tests():
@@ -234,24 +237,47 @@ def view3_with_df(view3, sample_mytb_df):
 def view4_with_df(view4, sample_mytb_df):
     return ViewInfoAndDFromTable(view4, sample_mytb_df)
 
-# @pytest.fixture
-# def view2_with_df(view2, sample_mytb_df):
-#     return {"df" : extract_view_df_from_table_df(view = view2, table_df = sample_mytb_df), "view_info" : view1 }
 
-# @pytest.fixture
-# def view3_with_df(view3, sample_mytb_df):
-#     return {"df" : extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df), "view_info" : view1 }
+@pytest.fixture 
+def file1_name():
+    return "file1"
 
-# @pytest.fixture
-# def view4_with_df(view4, sample_mytb_df):
-#     return {"df" : extract_view_df_from_table_df(view = view1, table_df = sample_mytb_df), "view_info" : view1 }
+@pytest.fixture 
+def file2_name():
+    return "file2"
+
+@pytest.fixture 
+def file3_name():
+    return "file3"
+
+#function used to "attach" fixtures like view*_with_df to a file 
+def attach_file_to(obj : ViewInfoAndDFromTable, file_name):
+    res = copy.deepcopy(obj)
+    res.view_info.file_name = file_name
+    return res
 
 
-# @pytest.fixture
-# def view4_df(view4, sample_mytb_df):
 
-#     mytb_as_viewinfo
-#     return extract_view_df_from_table_df(view = view4, table_df = sample_mytb_df)
+#fixture for view1 with file1 attached to be used by fixture creating file1
+@pytest.fixture
+def view1_with_df_attached_to_file1(view1_with_df, file1_name):
+    return attach_file_to(view1_with_df, file1_name)
+
+@pytest.fixture
+def view2_with_df_attached_to_file1(view2_with_df, file1_name):
+    return attach_file_to(view2_with_df, file1_name)
+
+@pytest.fixture
+def view3_with_df_attached_to_file2(view3_with_df, file2_name):
+    return attach_file_to(view3_with_df, file2_name)
+
+@pytest.fixture
+def view4_with_df_attached_to_file3(view4_with_df, file3_name):
+    return attach_file_to(view4_with_df, file3_name)
+
+
+
+
 
 @pytest.fixture(autouse=True)
 def created_mytb_excel_file(sample_mytb_df, file_version_dir_tests):
@@ -263,51 +289,51 @@ def created_mytb_excel_file(sample_mytb_df, file_version_dir_tests):
 
 
 @pytest.fixture
-def created_excel_file_path_file1(view1_with_df, view2_with_df, file_version_dir_tests):
+def created_excel_file_path_file1(view1_with_df_attached_to_file1, view2_with_df_attached_to_file1
+, file_version_dir_tests, file1_name):
     """
     Creates an Excel file with two sheets ('view1' and 'view2') from the given DataFrames.
     Yields the path to the created file.
     """
 
-    FNAME = "file1"
-
     # Create a temporary file with the name 'file1.xlsx'
-    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=FNAME+".xlsx") as file_path:
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file1_name+".xlsx") as file_path:
 
         # Open an Excel writer using the specified file path
         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
             # Write view1_df to the 'view1' sheet
-            view1_with_df.view_df_from_table.to_excel(writer, sheet_name=view1_with_df.view_info.name , index=False)
-
+            view1_with_df_attached_to_file1.view_df_from_table.to_excel(writer, sheet_name=view1_with_df_attached_to_file1.view_info.name , index=False)
             # Write view2_df to the 'view2' sheet
-            view2_with_df.view_df_from_table.to_excel(writer, sheet_name=view2_with_df.view_info.name, index=False)
+            view2_with_df_attached_to_file1.view_df_from_table.to_excel(writer, sheet_name=view2_with_df_attached_to_file1.view_info.name, index=False)
 
-        # Yield the path to the created Excel file (useful in tests)
-        yield FNAME
+        yield { file1_name : [ view1_with_df_attached_to_file1, view2_with_df_attached_to_file1 ] }
+
 
 @pytest.fixture 
-def created_excel_file_path_file2(view3_with_df, file_version_dir_tests):
+def created_excel_file_path_file2(view3_with_df_attached_to_file2, file_version_dir_tests, file2_name):
 
-    FNAME = "file2"
 
-    with create_file(file_version_dir_tests=file_version_dir_tests, file_name= FNAME + ".xlsx") as file_path:
-        view3_with_df.view_df_from_table.to_excel(file_path, sheet_name=view3_with_df.view_info.name, index=False )
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file2_name + ".xlsx") as file_path:
+        view3_with_df_attached_to_file2.view_df_from_table.to_excel(file_path, sheet_name=view3_with_df_attached_to_file2.view_info.name, index=False )
         
-        yield FNAME
+        yield { file2_name : [view3_with_df_attached_to_file2] }
 
 @pytest.fixture 
-def created_excel_file_path_file2(view3_with_df, file_version_dir_tests):
+def created_excel_file_path_file3(view4_with_df_attached_to_file3, file_version_dir_tests, file3_name):
 
-    FNAME = "file3"
 
-    with create_file(file_version_dir_tests=file_version_dir_tests, file_name= FNAME + ".xlsx") as file_path:
-        view4_with_df.view_df_from_table.to_excel(file_path, sheet_name=view4_with_df.view_info.name, index=False )
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file3_name + ".xlsx") as file_path:
+        view4_with_df_attached_to_file3.view_df_from_table.to_excel(file_path, sheet_name=view4_with_df_attached_to_file3.view_info.name, index=False )
         
-        yield FNAME
+        yield { file3_name : [ view4_with_df_attached_to_file3 ] }
+
+
 
 @pytest.fixture 
-def created_perfect_excel_files(created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3):
-    yield [created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3]
+def perfect_excel_files(created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3):
+    yield created_excel_file_path_file1 | created_excel_file_path_file2 | created_excel_file_path_file3
+
+
 
 @pytest.fixture
 def cursor_with_created_view1(cursor_with_created_mytb, view1):

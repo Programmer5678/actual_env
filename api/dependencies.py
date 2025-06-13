@@ -11,7 +11,7 @@ from db_lifecycle import open_db, finish_db
 class Dependencies:
     file_version_dir: str
     cur: PsycopgCursor
-    git_commit: bool  # Should be False during tests to avoid unintended commits
+    git_commit: bool = False # Should be False during tests to avoid unintended commits
 
 def get_db():
     conn = cur =None

@@ -12,6 +12,8 @@ from fn_to_excel_fn import file_name_to_excel_file_name
 
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 
+from utils import get_df_from_cursor
+
 
 #as name says, reorder the df columns so that id column is first
 def reorder_df_so_id_is_first(df):
@@ -31,7 +33,7 @@ def change_excel_file_from_ltr_to_rtl(excel_file_name):
 #get a dataframe representing a view by querying "select * from view" :)
 def get_view_from_db(cur, view_name):
     cur.execute( sql.SQL("select * from {view}").format(view=sql.Identifier(view_name)) ) 
-    return reorder_df_so_id_is_first(pd.DataFrame(cur.fetchall(), columns=[desc[0] for desc in cur.description]))
+    return reorder_df_so_id_is_first( get_df_from_cursor(cur) )
 
 # dump any view(including the entire table intself into a file with name = view_name.xlsx)
 def dump_view_to_file(dependencies, view_name, file_name):

@@ -194,7 +194,7 @@ def remove_from_table_nonshared(cur, df, ids_in_excel, view_name):
 
 def update_database_based_on_excel_one_view(original_db_df, cur, view_info):
 
-    view_info.extract_df_from_excel_then_validate(cur)
+    view_info.extract_df_from_excel_then_validate()
     update_database_based_on_df(original_db_df, view_info.excel_df, cur)
 
 
@@ -224,7 +224,6 @@ def update_database(dependencies : Dependencies):
     update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
 
     # cur.execute("select * from mytb")
-    # print( pd.DataFrame(cur.fetchall(), columns= [desc[0] for desc in cur.description]) )
 
     dump_all_views_and_table(dependencies, file_names)
 
