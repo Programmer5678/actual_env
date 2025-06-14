@@ -13,20 +13,11 @@ import psycopg
 from psycopg import sql
 
 from pandas import DataFrame 
-from psycopg2 import sql
-
 
 import copy
-
+import subprocess
 
 from typing import List
-
-#this class stores viewinfo + DF extracted from a table. Although the ViewInfo object itself can also hold df 
-#- it is logically reserved for excel_df which is different. 
-class ViewInfoAndDFromTable:
-    def __init__(self, view_info, table_df):
-        self.view_info = view_info
-        self.view_df_from_table = extract_view_df_from_table_df(view = view_info, table_df = table_df)
 
 # Fixture to provide a database cursor for use in tests
 @pytest.fixture
@@ -61,30 +52,6 @@ def client(cursor,file_version_dir_tests ):
         app.dependency_overrides.clear()
 
 # Context manager to safely create a temporary file for testing
-@contextmanager
-def create_file(file_name, file_version_dir_tests):
-    fileObject = None
-    file_path = file_version_dir_tests + "/" + file_name
-
-    # Prevent accidental overwrite of existing test files
-    if os.path.exists(file_path):
-        raise Exception("pytest - trying to create file that already exists")
-
-    try:
-        # Open file for writing (even if empty) and yield its path
-        fileObject = open(file_path, "w")
-        fileObject.close()  # Immediately close it to allow external write (e.g., by pandas)
-        yield file_path
-    finally:
-        # Ensure the file is closed before cleanup
-        if fileObject and not fileObject.closed:
-            fileObject.close()
-
-        # Remove the file after the test
-        # if os.path.exists(file_path):
-        #     os.remove(file_path)
-
-
 
 
 
@@ -93,8 +60,6 @@ def create_file(file_name, file_version_dir_tests):
 @pytest.fixture
 def file_version_dir_tests():
     return "file_version_dir_tests"
-
-
 
 
 #mytb_df for tests
@@ -116,66 +81,6 @@ def mytb_df():
     mytb_df = pd.DataFrame(mytb_df_data, columns = mytb_df_columns) # create dataframe from this list of lists
 
     return mytb_df
-
-
-
-def create_mytb_table(cursor, col_names):
-    """
-    Creates the table 'mytb' with columns id (PK) and col1 to col8 as VARCHAR(100).
-    """
-
-    # Create SQL fragment: "col_name" VARCHAR(100) for each non-primary-key column
-    varchar_columns_sql = sql.SQL(", ").join(
-        sql.Identifier(col_name) + sql.SQL(" VARCHAR(100)")
-        for col_name in col_names[1:]  # Skip the primary key
-    )
-
-    # Build full CREATE TABLE query with dynamic columns
-    create_table_sql = sql.SQL("""
-        CREATE TABLE mytb (
-            {primary_key} INT PRIMARY KEY,
-            {other_columns}
-        )
-    """).format(
-        primary_key=sql.Identifier(col_names[0]),
-        other_columns=varchar_columns_sql
-    )
-
-    cursor.execute(create_table_sql)
-
-
-def insert_mytb_df_contents_into_db(cursor, mytb_df):
-    """
-    Inserts 8 rows into 'mytb'.
-    Each column col1 to col8 gets a string from mytb_df( usually 'colXidN', check in mytb_df) where N is the row id.
-    """
-    for row_id in range(8):
-
-        # values = sql.SQL(",").join( mytb_df.iloc[row_id] )
-
-        cursor.execute(
-            sql.SQL(
-            """
-            INSERT INTO mytb
-            VALUES ( %s, %s, %s, %s, %s, %s, %s, %s, %s )
-            """),
-
-            list(mytb_df.iloc[ row_id ])
-        )
-
-@pytest.fixture
-def cursor_with_created_mytb(cursor, mytb_df):
-    """
-    Pytest fixture that:
-    - Creates the 'mytb' table,
-    - Inserts sample data,
-    then yields the cursor for tests.
-    """
-    create_mytb_table(cursor, list(mytb_df.columns) )
-    insert_mytb_df_contents_into_db(cursor, mytb_df)
-    yield cursor
-
-
 
 
 @pytest.fixture 
@@ -233,6 +138,82 @@ def view4(file3_name):
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def create_mytb_table(cursor, col_names):
+    """
+    Creates the table 'mytb' with columns id (PK) and col1 to col8 as VARCHAR(100).
+    """
+
+    # Create SQL fragment: "col_name" VARCHAR(100) for each non-primary-key column
+    varchar_columns_sql = sql.SQL(", ").join(
+        sql.Identifier(col_name) + sql.SQL(" VARCHAR(100)")
+        for col_name in col_names[1:]  # Skip the primary key
+    )
+
+    # Build full CREATE TABLE query with dynamic columns
+    create_table_sql = sql.SQL("""
+        CREATE TABLE mytb (
+            {primary_key} INT PRIMARY KEY,
+            {other_columns}
+        )
+    """).format(
+        primary_key=sql.Identifier(col_names[0]),
+        other_columns=varchar_columns_sql
+    )
+
+    cursor.execute(create_table_sql)
+
+def insert_sample_data_into_mytb(cursor, mytb_df):
+    """
+    Inserts 8 rows into 'mytb'.
+    Each column col1 to col8 gets a string like 'colX id N' where N is the row id.
+    """
+    for row_id in range(8):
+
+        # values = sql.SQL(",").join( mytb_df.iloc[row_id] )
+
+        cursor.execute(
+            sql.SQL(
+            """
+            INSERT INTO mytb
+            VALUES ( %s, %s, %s, %s, %s, %s, %s, %s, %s )
+            """),
+
+            list(mytb_df.iloc[ row_id ])
+        )
+
+@pytest.fixture
+def cursor_with_created_mytb(cursor, mytb_df):
+    """
+    Pytest fixture that:
+    - Creates the 'mytb' table,
+    - Inserts sample data,
+    - Clears col5 for row with id=4,
+    then yields the cursor for tests.
+    """
+    create_mytb_table(cursor, list(mytb_df.columns) )
+    insert_sample_data_into_mytb(cursor, mytb_df)
+    yield cursor
+
+
+
 @pytest.fixture
 def cursor_with_created_view1(cursor_with_created_mytb, view1):
     create_view(cursor_with_created_mytb, view1)
@@ -254,9 +235,26 @@ def cursor_with_created_view4(cursor_with_created_mytb, view4):
     yield cursor_with_created_mytb
 
 
+
 @pytest.fixture
 def cursor_with_all_views(cursor, cursor_with_created_view1, cursor_with_created_view2, cursor_with_created_view3 , cursor_with_created_view4):
     yield cursor
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -278,58 +276,91 @@ def extract_view_df_from_table_df(view : ViewInfo, table_df : DataFrame):
     return table_df[table_df['id'].isin(view.ids)][ view.col_names]
 
 
+
+class Sheet:
+
+    # def get_sheet_belongs_to_file():
+    #     res = self.view_info.file_name
+    #     if not res:
+    #         raise Exception("sheet {self.view_info.name} doesnt belong to file! use set_sheet_belongs_to_file!")
+    #     return res
+
+    #set the file which sheet belongs to 
+    def set_sheet_belongs_to_file(self, file_name):
+        self.view_info.file_name = file_name
+
+    def __init__(self, view_info, table_df):
+        self.view_info = view_info
+        self.sheet_df = extract_view_df_from_table_df(view = view_info, table_df = table_df)
+
+
 #the foollowing fixtures contian not just the view infos according to viewX fixtures but also the dfs
 # according to the mytb fixture, making changes in mytb visible immediately here
 #these views with df are meant to be 'perfect' as they rely on the mytb_df so the fixtures match 1 to 1 with the table...
-#if we want evils - we need evil_view1_with_df not to rely on mytb_df for example. OR to rely on view with df AND then 'sin'
+#if we want evils - we need evil_sheet_view1_no_file_attached not to rely on mytb_df for example. OR to rely on view with df AND then 'sin'
 # and change the view with df thus the fixtures no longer correspond to table and we can make changes and even evil changes hehe :)
 @pytest.fixture
-def view1_with_df(view1, mytb_df):
-    return ViewInfoAndDFromTable(view1, mytb_df)
+def sheet_view1_no_file_attached(view1, mytb_df):
+    return Sheet(view1, mytb_df)
 
 @pytest.fixture
-def view2_with_df(view2, mytb_df):
-    return ViewInfoAndDFromTable(view2, mytb_df)
+def sheet_view2_no_file_attached(view2, mytb_df):
+    return Sheet(view2, mytb_df)
 
 @pytest.fixture
-def view3_with_df(view3, mytb_df):
-    return ViewInfoAndDFromTable(view3, mytb_df)
+def sheet_view3_no_file_attached(view3, mytb_df):
+    return Sheet(view3, mytb_df)
 
 @pytest.fixture
-def view4_with_df(view4, mytb_df):
-    return ViewInfoAndDFromTable(view4, mytb_df)
-
-
-
-
+def sheet_view4_no_file_attached(view4, mytb_df):
+    return Sheet(view4, mytb_df)
 
 
 #function used to "attach" fixtures like view*_with_df to a file 
 # this makes the fixtures super modular so we can attach and view to any any df --> view_with_df then attach to any file 
 # view with df attached to file!
-def attach_file_to(obj : ViewInfoAndDFromTable, file_name):
+def attach_file_to_sheet(obj : Sheet, file_name):
     res = copy.deepcopy(obj)
-    res.view_info.file_name = file_name
+    res.set_sheet_belongs_to_file(file_name)
     return res
-
 
 
 #fixture for view1 with file1 attached to be used by fixture creating file1
 @pytest.fixture
-def view1_with_df_attached_to_file1(view1_with_df, file1_name):
-    return attach_file_to(view1_with_df, file1_name)
+def sheet_view1_file1(sheet_view1_no_file_attached, file1_name):
+    return attach_file_to_sheet(sheet_view1_no_file_attached, file1_name)
 
 @pytest.fixture
-def view2_with_df_attached_to_file1(view2_with_df, file1_name):
-    return attach_file_to(view2_with_df, file1_name)
+def sheet_view2_file1(sheet_view2_no_file_attached, file1_name):
+    return attach_file_to_sheet(sheet_view2_no_file_attached, file1_name)
 
 @pytest.fixture
-def view3_with_df_attached_to_file2(view3_with_df, file2_name):
-    return attach_file_to(view3_with_df, file2_name)
+def sheet_view3_file2(sheet_view3_no_file_attached, file2_name):
+    return attach_file_to_sheet(sheet_view3_no_file_attached, file2_name)
 
 @pytest.fixture
-def view4_with_df_attached_to_file3(view4_with_df, file3_name):
-    return attach_file_to(view4_with_df, file3_name)
+def sheet_view4_file3(sheet_view4_no_file_attached, file3_name):
+    return attach_file_to_sheet(sheet_view4_no_file_attached, file3_name)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -348,87 +379,49 @@ def created_mytb_excel_file(mytb_df, file_version_dir_tests):
 
 
 
-
-
 @contextmanager
-def create_excel_based_on_sheets( sheets : List[ViewInfoAndDFromTable], 
+def create_excel_based_on_sheets( sheets : List[Sheet], 
  file_name, file_version_dir_tests):
 
     # Create a temporary file with the name file_name + '.xlsx'
     with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name+".xlsx") as file_path:
         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
             for s in sheets:
-                s.view_df_from_table.to_excel(writer, sheet_name=s.view_info.name , index=False)
+                s.sheet_df.to_excel(writer, sheet_name=s.view_info.name , index=False)
 
-            yield { file_name : sheets }
+        yield { file_name : sheets }
 
 
 @pytest.fixture
-def created_excel_file_path_file1(view1_with_df_attached_to_file1, view2_with_df_attached_to_file1
+def created_excel_file_path_file1(sheet_view1_file1, sheet_view2_file1
 , file_version_dir_tests, file1_name):
 
-    with create_excel_based_on_sheets( [view1_with_df_attached_to_file1, view2_with_df_attached_to_file1],
+    with create_excel_based_on_sheets( [sheet_view1_file1, sheet_view2_file1],
     file1_name, file_version_dir_tests) as f:
+        # subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"], check=True)
         yield f
 
 @pytest.fixture
-def created_excel_file_path_file2(view3_with_df_attached_to_file2
+def created_excel_file_path_file2(sheet_view3_file2
 , file_version_dir_tests, file2_name):
 
-    with create_excel_based_on_sheets( [view3_with_df_attached_to_file2],
+    with create_excel_based_on_sheets( [sheet_view3_file2],
     file2_name, file_version_dir_tests) as f:
         yield f
 
 @pytest.fixture
-def created_excel_file_path_file3(view4_with_df_attached_to_file3, file_version_dir_tests, file3_name):
-    with create_excel_based_on_sheets( [view4_with_df_attached_to_file3], 
+def created_excel_file_path_file3(sheet_view4_file3, file_version_dir_tests, file3_name):
+    with create_excel_based_on_sheets( [sheet_view4_file3], 
     file3_name, file_version_dir_tests) as f:
         yield f
 
-# @pytest.fixture
-# def created_excel_file_path_file1(view1_with_df_attached_to_file1, view2_with_df_attached_to_file1
-# , file_version_dir_tests, file1_name):
-#     """
-#     Creates an Excel file with two sheets ('view1' and 'view2') from the given DataFrames.
-#     Yields the path to the created file.
-#     """
 
-#     # Create a temporary file with the name 'file1.xlsx'
-#     with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file1_name+".xlsx") as file_path:
-
-#         # Open an Excel writer using the specified file path
-#         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
-#             # Write view1_df to the 'view1' sheet
-#             view1_with_df_attached_to_file1.view_df_from_table.to_excel(writer, sheet_name=view1_with_df_attached_to_file1.view_info.name , index=False)
-#             # Write view2_df to the 'view2' sheet
-#             view2_with_df_attached_to_file1.view_df_from_table.to_excel(writer, sheet_name=view2_with_df_attached_to_file1.view_info.name, index=False)
-
-#         yield { file1_name : [ view1_with_df_attached_to_file1, view2_with_df_attached_to_file1 ] }
-
-
-# @pytest.fixture 
-# def created_excel_file_path_file2(view3_with_df_attached_to_file2, file_version_dir_tests, file2_name):
-
-
-#     with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file2_name + ".xlsx") as file_path:
-#         view3_with_df_attached_to_file2.view_df_from_table.to_excel(file_path, sheet_name=view3_with_df_attached_to_file2.view_info.name, index=False )
-        
-#         yield { file2_name : [view3_with_df_attached_to_file2] }
-
-# @pytest.fixture 
-# def created_excel_file_path_file3(view4_with_df_attached_to_file3, file_version_dir_tests, file3_name):
-
-
-#     with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file3_name + ".xlsx") as file_path:
-#         view4_with_df_attached_to_file3.view_df_from_table.to_excel(file_path, sheet_name=view4_with_df_attached_to_file3.view_info.name, index=False )
-        
-#         yield { file3_name : [ view4_with_df_attached_to_file3 ] }
-
-
-# this is the fixture with 'perfect' excel files as these excels match the db one-to-one  
 @pytest.fixture 
 def perfect_excel_files(created_excel_file_path_file1, created_excel_file_path_file2, created_excel_file_path_file3):
     yield created_excel_file_path_file1 | created_excel_file_path_file2 | created_excel_file_path_file3
 
 
+
+
+        
 

@@ -15,9 +15,9 @@ from view_info import ViewInfo
 import pandas as pd
 cols = [ ('col' + str(i) ) for i in range(1,9) ]
 ids = [ ('id' + str(i) ) for i in range(1,9) ]
-sample_mytb_df_data = [ [id_num] + [ cols[col_num-1] + ids[id_num-1] for col_num in range(1,9) ] for id_num in range(1,9) ]
-sample_mytb_df_data[3] [4] = ''
-sample_mytb_df_columns = ['id'] + cols  
-sample_mytb_df = pd.DataFrame(sample_mytb_df_data, columns = sample_mytb_df_columns)
+mytb_df_data = [ [id_num] + [ cols[col_num-1] + ids[id_num-1] for col_num in range(1,9) ] for id_num in range(1,9) ]
+mytb_df_data[3] [4] = ''
+mytb_df_columns = ['id'] + cols  
+mytb_df = pd.DataFrame(mytb_df_data, columns = mytb_df_columns)
 
 print(df)

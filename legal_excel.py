@@ -164,6 +164,9 @@ def read_excel_with_errors(excel_file_name, sheet_name, dtype):
         if "Worksheet named" in str(e):
             raise SheetNotFoundError(f"Sheet '{sheet_name}' not found.")
         else:
-            raise InvalidExcelFormatError("Excel format invalid or corrupted.")
+            print( f"""Excel format invalid or corrupted when reading file {excel_file_name}
+             (sheet {sheet_name})"""  )
+            raise InvalidExcelFormatError(f"""Excel format invalid or corrupted when reading file {excel_file_name}
+             (sheet {sheet_name})""")
     except Exception as e:
         raise InvalidExcelFormatError(f"Could not read Excel file: {e}")

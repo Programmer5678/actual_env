@@ -40,7 +40,7 @@ def validate_fixture_dataframes_per_file(fixtures, file_version_dir_tests):
         #this line is super important! 
         
         excel_df = fixture.view_info.excel_df 
-        df_from_fixtures = fixture.view_df_from_table.reset_index(drop=True)
+        df_from_fixtures = fixture.sheet_df.reset_index(drop=True)
         
         assert excel_df.equals(df_from_fixtures), "DataFrames do not match!"
 
@@ -177,7 +177,7 @@ def get_view_df_from_db(cursor, view_name):
 def assert_match_df_fixture_db(cursor, fixture):
 
     df_from_db = get_view_df_from_db(cursor, fixture.view_info.name )
-    df_from_fixture = fixture.view_df_from_table
+    df_from_fixture = fixture.sheet_df
 
     assert df_from_db.equals(df_from_fixture.reset_index(drop=True))
 
@@ -216,7 +216,7 @@ def test_perfect_files(client, cursor_with_all_views, perfect_excel_files, file_
     response = client.put("/update_db")
 
     if response.status_code != status.HTTP_204_NO_CONTENT:
-        print(response.json())
+        print("\n\n\nresponse.json() = \n", response.json())
     assert response.status_code == status.HTTP_204_NO_CONTENT
 
     assert_db_consistent(cursor_with_all_views)
@@ -227,9 +227,16 @@ def test_perfect_files(client, cursor_with_all_views, perfect_excel_files, file_
 
 
 
+# def test_file_create_new(created_excel_file_path_file1_new ):
+
+#     print("mmm yummy new")
 
 
 
+
+# def test_file_create_old(created_excel_file_path_file1_old ):
+    
+#     print("mmm yummy old")
 
 
 
