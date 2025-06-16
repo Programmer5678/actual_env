@@ -19,6 +19,24 @@ def flatten_fixtures(fixtures_dict):
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+from contextlib import ExitStack, contextmanager
+from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
+from typing import List
+from .common_fixtures import create_file
+import pandas as pd
+import subprocess
+
 #this function:
 # assert resposne is succcessful - 204
 # makes sure db is consistent - the views in the views table exist as views
@@ -42,6 +60,86 @@ def flatten_fixtures(fixtures_dict):
 #     assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheet_fixtures) #all
 
 
+def test_perfect_files2(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
+
+    with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
+    
+        response = client.put("/update_db")
+
+        if response.status_code != status.HTTP_204_NO_CONTENT:
+            print("\n\n\nresponse.json() = \n", response.json())
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
+
+    #     assert_match_sheet_fixtures_files( sheet_fixture_dict , file_version_dir_tests) # do the sheet fixtures match the excels?
+
+
+        assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheets_fixture.get_all_sheets() )
+
+@contextmanager
+def create_excel_based_on_sheets2(sheets: List[Sheet], file_name, file_version_dir_tests):
+
+    # Create a temporary file with the name file_name + '.xlsx'
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name+".xlsx") as file_path:
+
+        with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
+            for s in sheets:
+                s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
+
+        # yield
+        yield {file_name: sheets}
+
+
+@contextmanager
+def create_excel_files_based_on_all_sheets(all_sheets : ExcelSheetBundle, file_version_dir_tests):
+
+    file_names = all_sheets.get_all_file_names()
+
+    with ExitStack() as stack:
+
+        for file_name in file_names:
+            sheets = all_sheets.get_sheets_of_file(file_name)
+            stack.enter_context(  create_excel_based_on_sheets2(sheets, file_name, file_version_dir_tests)  ) 
+
+        yield 
+
+
+
+
+# def test_another(all_sheets_fixture, file_version_dir_tests):
+#     with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests) as boobs:
+#         subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"])
+#         subprocess.run(["python", "myprint.py", "file_version_dir_tests/file2.xlsx"])
+#         subprocess.run(["python", "myprint.py", "file_version_dir_tests/file3.xlsx"])
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -49,55 +147,6 @@ def flatten_fixtures(fixtures_dict):
 # def test_new_f(all_sheets_fixture):
 #     print(all_sheets_fixture.files_dict, "\n\n\n", all_sheets_fixture.get_all_sheets(), "\n\n\n",  all_sheets_fixture.get_all_file_names() )
     
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # def test_update_db(client):
 #     assert client.put("/update_db").status_code == status.HTTP_204_NO_CONTENT
 

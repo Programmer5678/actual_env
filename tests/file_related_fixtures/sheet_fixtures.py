@@ -109,7 +109,13 @@ class ExcelSheetBundle:
         # Flatten all lists of Sheet objects into one big list
         return [item for sublist in self.files_dict.values() for item in sublist]
 
+    def get_sheets_of_file(self, file_name):
+        return self.files_dict[file_name]
+
 
 @pytest.fixture
 def all_sheets_fixture(sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3):
     return ExcelSheetBundle( [sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3] )
+
+
+
