@@ -2,7 +2,7 @@ from legal_excel import does_dir_contain_files_as_expected
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 from fn_to_excel_fn import file_name_to_excel_file_name
 import pandas as pd
-
+from .utils import compare_dataframes_sorted
 
 
 
@@ -10,10 +10,10 @@ import pandas as pd
 #assert the .excel_df --> the df from the excel = df from .sheet_df
 def assert_sheet_fixture_df_equals_excel_df(sheet_fixture):
 
-    excel_df = sheet_fixture.view_info.excel_df 
-    df_from_fixtures = sheet_fixture.sheet_df.reset_index(drop=True)
-        
-    assert excel_df.equals(df_from_fixtures), "DataFrames do not match!"
+    excel_df = sheet_fixture.view_info.excel_df.sort_values(by='id')
+    df_from_fixtures = sheet_fixture.sheet_df.sort_values(by='id')
+
+    assert compare_dataframes_sorted( excel_df, df_from_fixtures )
 
 
 def assert_sheet_fixtures_match_excels_content(sheet_fixtures, file_version_dir_tests):

@@ -15,7 +15,7 @@ from .common_fixtures import create_file
 import pandas as pd
 import subprocess
 
-
+import copy
 
 
 
@@ -112,7 +112,33 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
 def test_files_with_change(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
 
     sheet_df = all_sheets_fixture.get_sheet('file1', 'view1').sheet_df
-    sheet_df.loc[sheet_df.id == 1, 'col1'] = 'CHANGE :)'
+    sheet_df.loc[sheet_df.id == 1, 'col5'] = 'CHANGE'
+
+    # print("\nall_sheets_fixture sheets: \n")
+    # for s in all_sheets_fixture.get_all_sheets():
+    #     print(s.sheet_df)
+
+    expected_all_sheets = copy.deepcopy(all_sheets_fixture)
+    e_sheet_df = expected_all_sheets.get_sheet('file2', 'view3').sheet_df 
+    e_sheet_df.loc[e_sheet_df.id == 1, 'col5'] = 'CHANGE'
+
+    # print("\nexpected_all_sheets sheets: \n")
+    # for s in expected_all_sheets.get_all_sheets():
+    #     print(s.sheet_df)
+
+    with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
+    
+        response = client.put("/update_db")
+
+        if response.status_code != status.HTTP_204_NO_CONTENT:
+            print("\n\n\nresponse.json() = \n", response.json())
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
+
+        assert_match_sheet_fixtures_files( expected_all_sheets , file_version_dir_tests) # do the sheet fixtures match the excels?
+        assert_match_sheet_fixtures_db(cursor_with_all_views, expected_all_sheets.get_all_sheets() ) 
+
 
     print("sheet_df", sheet_df)
 

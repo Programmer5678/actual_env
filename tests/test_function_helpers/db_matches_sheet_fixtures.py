@@ -1,5 +1,6 @@
 from psycopg import sql
 from utils import get_df_from_cursor
+from .utils import compare_dataframes_sorted
 
 #make sure that view name , file_name in the fixture is the same as it is the db - views table
 def assert_match_sheet_fixture_file_name_and_db_file_name(cursor, view_info_fixture):
@@ -22,7 +23,7 @@ def assert_match_df_sheet_fixture_db(cursor, sheet_fixture):
     df_from_db = get_view_df_from_db(cursor, sheet_fixture.view_info.name )
     df_from_fixture = sheet_fixture.sheet_df
 
-    assert df_from_db.equals(df_from_fixture.reset_index(drop=True))
+    assert compare_dataframes_sorted(df_from_db, df_from_fixture )
 
 def assert_match_content_sheet_fixtures_db(cursor, all_sheet_fixtures):
 
