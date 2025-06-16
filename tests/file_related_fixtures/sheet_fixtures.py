@@ -2,7 +2,10 @@ import pytest
 from typing import List
 from pandas import DataFrame
 import copy
-from view_info import ViewInfo
+from view_info import ViewInfo 
+
+
+
 
 #takes in a ViewInfo(so name of view, ids, col_names) and a table df 
 #--> extract df of view(not from table sql from the table_df fixture!)
@@ -10,6 +13,8 @@ def extract_view_df_from_table_df(view: ViewInfo, table_df: DataFrame):
     return table_df[table_df['id'].isin(view.ids)][view.col_names]
 
 
+
+from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB, AllChangesFromDefaultExcels
 class Sheet:
     # 
     def get_file_sheet_belongs_to(self):
@@ -25,6 +30,13 @@ class Sheet:
     def __init__(self, view_info, table_df):
         self.view_info = view_info
         self.sheet_df = extract_view_df_from_table_df(view=view_info, table_df=table_df)
+
+    def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
+
+        for (id, col_name, cell_value) in changes.changes:
+            if col_name in self.sheet_df.columns:
+                self.sheet_df.loc[self.sheet_df['id'] == id, col_name] = cell_value
+
 
 
 #the following fixtures contain not just the view infos according to viewX fixtures but also the dfs
@@ -86,7 +98,7 @@ def sheet_view1_no_file_attached_change_1_5(sheet_view1_no_file_attached):
 
 
 from collections import defaultdict
-
+from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB
 
 class ExcelSheetBundle:
     # Maps file names (str) to a list of Sheet objects from that file
@@ -112,6 +124,22 @@ class ExcelSheetBundle:
     def get_sheets_of_file(self, file_name):
         return self.files_dict[file_name]
 
+    def get_sheet_(self, sheet_name):
+        # Filter sheets that match the given name
+        matching_sheets = [
+            sheet for sheet in self.get_all_sheets()
+            if sheet.view_info.name == sheet_name
+        ]
+
+        # Ensure exactly one match is found
+        if len(matching_sheets) != 1:
+            raise Exception(
+                f"There should be exactly one sheet named '{sheet_name}', "
+                f"but found {len(matching_sheets)}"
+            )
+
+        return matching_sheets[0]
+
     def get_sheet(self, file_name, sheet_name):
         """
         Returns the unique sheet with the given name from the specified file.
@@ -129,7 +157,7 @@ class ExcelSheetBundle:
 
         # Filter sheets in the given file to those matching the desired sheet name
         matching_sheets = [
-            sheet for sheet in self.files_dict[file_name]
+            sheet for sheet in self.get_sheets_of_file(file_name)
             if sheet.view_info.name == sheet_name
         ]
 
@@ -143,6 +171,19 @@ class ExcelSheetBundle:
         # Return the single matching sheet
         return matching_sheets[0]
 
+    def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
+        if changes.error:
+            raise Exception("should not pass into this function an object with errors!")
+
+        for sheet in self.get_all_sheets():
+            sheet.implement_changes( changes )
+
+    def implement_changes_from_default_excel(self, changes : AllChangesFromDefaultExcels):
+        for (id, col_name), sheet_name_and_cell_value_set in changes.items():
+            for (sheet_name, cell_value) in sheet_name_and_cell_value_set:
+                sheet_df = self.get_sheet_(sheet_name).sheet_df
+                sheet_df.loc[ sheet_df['id'] == id , col_name ] = cell_value
+ 
 
 
 @pytest.fixture

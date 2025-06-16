@@ -4,7 +4,6 @@ from legal_excel import does_dir_contain_files_as_expected  # Used in assert_dir
 from fn_to_excel_fn import file_name_to_excel_file_name     # Used indirectly via assertions down the call chain
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table  # Referenced (though commented out)
 
-
 from tests.test_function_helpers.db_consistent import assert_db_consistent
 from tests.test_function_helpers.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
 from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
@@ -16,6 +15,10 @@ import pandas as pd
 import subprocess
 
 import copy
+
+from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB, AllChangesFromDefaultExcels, ChangeFromDefaultExcel
+
+
 
 
 
@@ -80,6 +83,66 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
         yield
 
 
+
+# def test_fun(all_sheets_fixture):
+
+#     x = ExpectedChangesInExcelsAfterUpdateDB( AllChangesFromDefaultExcels( 
+#         { 
+#             ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+#             ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE2"),
+#         }
+#      ) )
+
+#     # remember to copy.deepcopy!
+#     all_sheets_fixture.implement_changes(x)
+#     print("\n")
+#     [print("name: ", sheet.view_info.name) or print(sheet.sheet_df) for sheet in all_sheets_fixture.get_all_sheets() ] 
+
+#     print( x.__dict__ )
+
+
+
+@pytest.mark.parametrize("changes_from_default",
+ [ 
+    ( AllChangesFromDefaultExcels(
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE2"),
+        }
+    ) )
+ ] 
+ )
+def test_files_with_change(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
+
+    all_sheets_after_implementing_changes = copy.deepcopy(all_sheets_fixture)
+    all_sheets_after_implementing_changes.implement_changes_from_default_excel(changes_from_default)
+
+    expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
+    expected_all_sheets_after_request.implement_changes( ExpectedChangesInExcelsAfterUpdateDB(changes_from_default) )
+
+
+    with create_excel_files_based_on_all_sheets(all_sheets_after_implementing_changes , file_version_dir_tests):
+    
+        response = client.put("/update_db")
+
+        if response.status_code != status.HTTP_204_NO_CONTENT:
+            print("\n\n\nresponse.json() = \n", response.json())
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert_db_consistent(cursor_with_all_views) # is the views table consistent with the actual views
+
+        assert_match_sheet_fixtures_files( expected_all_sheets_after_request , file_version_dir_tests) # do the sheet fixtures match the excels?
+        assert_match_sheet_fixtures_db(cursor_with_all_views, expected_all_sheets_after_request.get_all_sheets() ) 
+
+
+
+
+
+
+
+
+
+
 #this function:
 # assert resposne is succcessful - 204
 # makes sure db is consistent - the views in the views table exist as views
@@ -109,42 +172,9 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
 
 
 
-def test_files_with_change(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
-
-    sheet_df = all_sheets_fixture.get_sheet('file1', 'view1').sheet_df
-    sheet_df.loc[sheet_df.id == 1, 'col5'] = 'CHANGE'
-
-    # print("\nall_sheets_fixture sheets: \n")
-    # for s in all_sheets_fixture.get_all_sheets():
-    #     print(s.sheet_df)
-
-    expected_all_sheets = copy.deepcopy(all_sheets_fixture)
-    e_sheet_df = expected_all_sheets.get_sheet('file2', 'view3').sheet_df 
-    e_sheet_df.loc[e_sheet_df.id == 1, 'col5'] = 'CHANGE'
-
-    # print("\nexpected_all_sheets sheets: \n")
-    # for s in expected_all_sheets.get_all_sheets():
-    #     print(s.sheet_df)
-
-    with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
-    
-        response = client.put("/update_db")
-
-        if response.status_code != status.HTTP_204_NO_CONTENT:
-            print("\n\n\nresponse.json() = \n", response.json())
-
-        assert response.status_code == status.HTTP_204_NO_CONTENT
-        assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
-
-        assert_match_sheet_fixtures_files( expected_all_sheets , file_version_dir_tests) # do the sheet fixtures match the excels?
-        assert_match_sheet_fixtures_db(cursor_with_all_views, expected_all_sheets.get_all_sheets() ) 
 
 
-    print("sheet_df", sheet_df)
-
-
-
-
+# @pytest.mark.parametrize( "changes_from_default_excels, changes"
 
 
 
