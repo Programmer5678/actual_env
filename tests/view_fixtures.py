@@ -1,0 +1,42 @@
+import pytest
+from view_info import ViewInfo
+
+@pytest.fixture
+def view1(file1_name):
+    # view1 = ids = 6, 1, 4 in this order cols = 5, 1, 2 → file_name = file1
+    return ViewInfo.create(
+        name="view1",
+        file_name=file1_name,
+        ids=[6, 1, 4],
+        col_names=["id", "col5", "col1", "col2"]
+    )
+
+@pytest.fixture
+def view2(file1_name):
+    # view2 = ids = 1, 6, 7 in this order cols = 1, 2, 3 → file_name = file1
+    return ViewInfo.create(
+        name="view2",
+        file_name=file1_name,
+        ids=[1, 6, 7],
+        col_names=["id", "col1", "col2", "col3"]
+    )
+
+@pytest.fixture
+def view3(file2_name):
+    # View3 =  ids 1, 4, 8  cols = 1, 2, 5, 8 → file_name = file2
+    return ViewInfo.create(
+        name="view3",
+        file_name=file2_name,
+        ids=[1, 4, 8],
+        col_names=["id", "col1", "col2", "col5", "col8"]
+    )
+
+@pytest.fixture
+def view4(file3_name):
+    # View4 = ids = None cols = 1 → file_name = file3
+    return ViewInfo.create(
+        name="view4",
+        file_name=file3_name,
+        ids=[],
+        col_names=["id", "col1"]
+    )

@@ -1,0 +1,71 @@
+from legal_excel import does_dir_contain_files_as_expected
+from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
+from fn_to_excel_fn import file_name_to_excel_file_name
+import pandas as pd
+
+
+
+
+
+#assert the .excel_df --> the df from the excel = df from .sheet_df
+def assert_sheet_fixture_df_equals_excel_df(sheet_fixture):
+
+    excel_df = sheet_fixture.view_info.excel_df 
+    df_from_fixtures = sheet_fixture.sheet_df.reset_index(drop=True)
+        
+    assert excel_df.equals(df_from_fixtures), "DataFrames do not match!"
+
+
+def assert_sheet_fixtures_match_excels_content(sheet_fixtures, file_version_dir_tests):
+
+    """
+    For each fixture:
+    - Set file version directory
+    - Extract and validate dataframe from Excel
+    - Compare extracted dataframe with expected dataframe from DB
+    """
+    for sheet_fixture in sheet_fixtures:
+        sheet_fixture.view_info.set_file_version_dir(file_version_dir_tests) #this is so i can extract the df
+        sheet_fixture.view_info.extract_df_from_excel_then_validate() 
+        #this line is super important! 
+        
+        assert_sheet_fixture_df_equals_excel_df(sheet_fixture)
+
+
+def get_num_sheets_in_excel(file_name, dir):
+    return len(pd.ExcelFile(file_name_to_excel_file_name(file_name, dir)).sheet_names)
+
+def assert_num_sheets_in_file_is_consistent_in_both_excel_and_fixtures(sheet_fixture_list, file_name, file_version_dir_tests):
+    #check per file because it is suffiecent for n_fixture == n_excel_sheets as weve already
+    # checked we have same files,
+    #whats left to check is sheets of file match fixtures
+    n_sheet_fixture = len(sheet_fixture_list)
+    # n_db = len(get_view_names_of_file_from_views_table(cursor, file_name))
+    n_excel_sheets = get_num_sheets_in_excel(file_name, file_version_dir_tests)
+    assert n_sheet_fixture == n_excel_sheets
+
+# check:
+# sheet_names match view_names
+# sheet content matches view
+def assert_sheet_fixture_and_excel_content_match(sheet_fixture_dict, file_version_dir_tests):
+
+    for file_name, sheet_fixture_list in sheet_fixture_dict.items(): 
+
+        print("file_name: ", file_name)
+
+        assert_num_sheets_in_file_is_consistent_in_both_excel_and_fixtures(sheet_fixture_list, file_name, file_version_dir_tests)
+        assert_sheet_fixtures_match_excels_content(sheet_fixture_list, file_version_dir_tests) 
+
+def assert_directory_files_match(expected_files, directory_path):
+
+    """Helper to assert directory contains expected files."""
+    assert does_dir_contain_files_as_expected(expected_files, directory_path)["result"] 
+    #this function is also used in the backend
+
+#make sure both the file_names match the sheets fixtures AND the sheet fixture and excel content mathch
+def assert_match_sheet_fixtures_files(sheet_fixture_dict, file_version_dir_tests):
+
+    all_file_names_fixtures = sheet_fixture_dict.keys() #the keys of sheet fixture dict are all
+
+    assert_directory_files_match(expected_files = all_file_names_fixtures, directory_path = file_version_dir_tests)
+    assert_sheet_fixture_and_excel_content_match(sheet_fixture_dict, file_version_dir_tests)
