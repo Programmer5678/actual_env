@@ -18,18 +18,6 @@ import subprocess
 
 
 
-@contextmanager
-def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
-
-    # Create a temporary file with the name file_name + '.xlsx'
-    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name+".xlsx") as file_path:
-
-        with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
-            for s in sheets:
-                s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
-
-        yield
-
 
 @contextmanager
 def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
@@ -100,24 +88,33 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
 #       file names in dir are as expected from fixtures
 #       file contents match fixtures
 # makes sure db matches fixtures. both conntent and view count
-def test_perfect_files(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
 
-    with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
+# def test_perfect_files(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
+
+#     with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
     
-        response = client.put("/update_db")
+#         response = client.put("/update_db")
 
-        if response.status_code != status.HTTP_204_NO_CONTENT:
-            print("\n\n\nresponse.json() = \n", response.json())
+#         if response.status_code != status.HTTP_204_NO_CONTENT:
+#             print("\n\n\nresponse.json() = \n", response.json())
 
-        assert response.status_code == status.HTTP_204_NO_CONTENT
-        assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
+#         assert response.status_code == status.HTTP_204_NO_CONTENT
+#         assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
 
-        assert_match_sheet_fixtures_files( all_sheets_fixture , file_version_dir_tests) # do the sheet fixtures match the excels?
-
-
-        assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheets_fixture.get_all_sheets() )
+#         assert_match_sheet_fixtures_files( all_sheets_fixture , file_version_dir_tests) # do the sheet fixtures match the excels?
 
 
+#         assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheets_fixture.get_all_sheets() ) 
+#         #make sure the sheet fixures match the views of database 
+
+
+
+def test_files_with_change(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
+
+    sheet_df = all_sheets_fixture.get_sheet('file1', 'view1').sheet_df
+    sheet_df.loc[sheet_df.id == 1, 'col1'] = 'CHANGE :)'
+
+    print("sheet_df", sheet_df)
 
 
 

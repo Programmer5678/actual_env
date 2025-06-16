@@ -112,6 +112,38 @@ class ExcelSheetBundle:
     def get_sheets_of_file(self, file_name):
         return self.files_dict[file_name]
 
+    def get_sheet(self, file_name, sheet_name):
+        """
+        Returns the unique sheet with the given name from the specified file.
+
+        Args:
+            file_name (str): The name of the file to search within.
+            sheet_name (str): The name of the sheet to find.
+
+        Returns:
+            Sheet: The single matching Sheet object.
+
+        Raises:
+            Exception: If zero or multiple matching sheets are found.
+        """
+
+        # Filter sheets in the given file to those matching the desired sheet name
+        matching_sheets = [
+            sheet for sheet in self.files_dict[file_name]
+            if sheet.view_info.name == sheet_name
+        ]
+
+        # Ensure exactly one match is found
+        if len(matching_sheets) != 1:
+            raise Exception(
+                f"There should be exactly one sheet named '{sheet_name}' in file '{file_name}', "
+                f"but found {len(matching_sheets)}"
+            )
+
+        # Return the single matching sheet
+        return matching_sheets[0]
+
+
 
 @pytest.fixture
 def all_sheets_fixture(sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3):
