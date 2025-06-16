@@ -8,34 +8,89 @@ from get_view_names_of_file_from_views_table import get_view_names_of_file_from_
 from tests.test_function_helpers.db_consistent import assert_db_consistent
 from tests.test_function_helpers.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
 from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
-
-
-def flatten_fixtures(fixtures_dict):
-    """Flatten dict values (list of fixtures) into a single list."""
-    return [item for sublist in fixtures_dict.values() for item in sublist]
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 from contextlib import ExitStack, contextmanager
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from typing import List
 from .common_fixtures import create_file
 import pandas as pd
 import subprocess
+
+
+
+
+@contextmanager
+def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
+
+    # Create a temporary file with the name file_name + '.xlsx'
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name+".xlsx") as file_path:
+
+        with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
+            for s in sheets:
+                s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
+
+        yield
+
+
+@contextmanager
+def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
+    """
+    Context manager that creates a temporary Excel file containing multiple sheets.
+    
+    Args:
+        sheets (List[Sheet]): List of Sheet objects, each containing a DataFrame and view metadata.
+        file_name (str): Base name for the generated Excel file (without extension).
+        file_version_dir_tests: Directory path to create the file in (used by create_file()).
+
+    Yields:
+        Dict[str, List[Sheet]]: A dictionary mapping the file name to the list of sheets.
+                                Useful for test verification, though not required if unused.
+    """
+
+    # Create a temporary file with .xlsx extension in the specified directory
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name + ".xlsx") as file_path:
+
+        # Open a pandas ExcelWriter to write multiple sheets into the Excel file
+        with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
+            for s in sheets:
+                # Write each sheet's DataFrame to its corresponding sheet name in the Excel file
+                s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
+
+        # Yield the file-to-sheets mapping, in case the caller needs to inspect or test it
+        yield 
+
+
+@contextmanager
+def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_version_dir_tests):
+    """
+    Context manager that creates multiple Excel files from an ExcelSheetBundle.
+    
+    Uses ExitStack to dynamically manage multiple context managers for each file being created.
+
+    Args:
+        all_sheets (ExcelSheetBundle): Object that provides access to multiple files and their sheets.
+        file_version_dir_tests: Directory path to create the files in (used by create_file()).
+
+    Yields:
+        None: This context is for side effects only (file creation); does not yield any value.
+    """
+
+    # Get all unique file names from the ExcelSheetBundle
+    file_names = all_sheets.get_all_file_names()
+
+    # ExitStack allows dynamic entering and clean exit of multiple context managers
+    with ExitStack() as stack:
+        for file_name in file_names:
+            # Get all sheets belonging to the current file
+            sheets = all_sheets.get_sheets_of_file(file_name)
+
+            # Enter a context manager that creates the Excel file for this set of sheets
+            stack.enter_context(
+                create_excel_based_on_sheets(sheets, file_name, file_version_dir_tests)
+            )
+
+        # Yield control back to the caller (no value yielded, just managing the context)
+        yield
+
 
 #this function:
 # assert resposne is succcessful - 204
@@ -45,22 +100,7 @@ import subprocess
 #       file names in dir are as expected from fixtures
 #       file contents match fixtures
 # makes sure db matches fixtures. both conntent and view count
-# def test_perfect_files(client, cursor_with_all_views, sheet_fixture_dict , file_version_dir_tests):
-#     response = client.put("/update_db")
-
-#     if response.status_code != status.HTTP_204_NO_CONTENT:
-#         print("\n\n\nresponse.json() = \n", response.json())
-#     assert response.status_code == status.HTTP_204_NO_CONTENT
-
-#     assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
-
-#     assert_match_sheet_fixtures_files( sheet_fixture_dict , file_version_dir_tests) # do the sheet fixtures match the excels?
-
-#     all_sheet_fixtures = flatten_fixtures(sheet_fixture_dict) # all the sheet fixtures --> all the els of items in dict
-#     assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheet_fixtures) #all
-
-
-def test_perfect_files2(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
+def test_perfect_files(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
 
     with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
     
@@ -72,46 +112,13 @@ def test_perfect_files2(client, cursor_with_all_views, all_sheets_fixture, file_
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
 
-    #     assert_match_sheet_fixtures_files( sheet_fixture_dict , file_version_dir_tests) # do the sheet fixtures match the excels?
+        assert_match_sheet_fixtures_files( all_sheets_fixture , file_version_dir_tests) # do the sheet fixtures match the excels?
 
 
         assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheets_fixture.get_all_sheets() )
 
-@contextmanager
-def create_excel_based_on_sheets2(sheets: List[Sheet], file_name, file_version_dir_tests):
-
-    # Create a temporary file with the name file_name + '.xlsx'
-    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name+".xlsx") as file_path:
-
-        with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
-            for s in sheets:
-                s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
-
-        # yield
-        yield {file_name: sheets}
 
 
-@contextmanager
-def create_excel_files_based_on_all_sheets(all_sheets : ExcelSheetBundle, file_version_dir_tests):
-
-    file_names = all_sheets.get_all_file_names()
-
-    with ExitStack() as stack:
-
-        for file_name in file_names:
-            sheets = all_sheets.get_sheets_of_file(file_name)
-            stack.enter_context(  create_excel_based_on_sheets2(sheets, file_name, file_version_dir_tests)  ) 
-
-        yield 
-
-
-
-
-# def test_another(all_sheets_fixture, file_version_dir_tests):
-#     with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests) as boobs:
-#         subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"])
-#         subprocess.run(["python", "myprint.py", "file_version_dir_tests/file2.xlsx"])
-#         subprocess.run(["python", "myprint.py", "file_version_dir_tests/file3.xlsx"])
 
 
 

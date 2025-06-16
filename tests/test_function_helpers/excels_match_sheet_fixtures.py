@@ -47,9 +47,11 @@ def assert_num_sheets_in_file_is_consistent_in_both_excel_and_fixtures(sheet_fix
 # check:
 # sheet_names match view_names
 # sheet content matches view
-def assert_sheet_fixture_and_excel_content_match(sheet_fixture_dict, file_version_dir_tests):
+def assert_sheet_fixture_and_excel_content_match(all_sheets_fixture, file_version_dir_tests):
 
-    for file_name, sheet_fixture_list in sheet_fixture_dict.items(): 
+    for file_name in all_sheets_fixture.get_all_file_names(): 
+
+        sheet_fixture_list = all_sheets_fixture.get_sheets_of_file(file_name)
 
         print("file_name: ", file_name)
 
@@ -63,9 +65,9 @@ def assert_directory_files_match(expected_files, directory_path):
     #this function is also used in the backend
 
 #make sure both the file_names match the sheets fixtures AND the sheet fixture and excel content mathch
-def assert_match_sheet_fixtures_files(sheet_fixture_dict, file_version_dir_tests):
+def assert_match_sheet_fixtures_files(all_sheets_fixture , file_version_dir_tests):
 
-    all_file_names_fixtures = sheet_fixture_dict.keys() #the keys of sheet fixture dict are all
+    all_file_names_fixtures = all_sheets_fixture.get_all_file_names()  #the keys of sheet fixture dict are all
 
     assert_directory_files_match(expected_files = all_file_names_fixtures, directory_path = file_version_dir_tests)
-    assert_sheet_fixture_and_excel_content_match(sheet_fixture_dict, file_version_dir_tests)
+    assert_sheet_fixture_and_excel_content_match(all_sheets_fixture, file_version_dir_tests)
