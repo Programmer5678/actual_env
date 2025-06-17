@@ -9,7 +9,11 @@ args = parser.parse_args()
 
 for excel_file in args.files:
 
-    sheets = pd.read_excel(excel_file, sheet_name=None, dtype=str)
+    with pd.ExcelFile(excel_file) as ef:
 
-    for sheet_name , df in sheets.items():
-        print(f"File: {excel_file} \n Sheet: {sheet_name}\n {df}")
+        sheets = {name: ef.parse(name, dtype=str) for name in ef.sheet_names}
+
+        for sheet_name , df in sheets.items():
+            print(f"File: {excel_file} \n Sheet: {sheet_name}\n {df}")
+
+   

@@ -37,6 +37,7 @@ def validate_sheets_of_file(dependencies, file_name):
     try:
         # Try to read the Excel file to get sheet names
         # If the file is missing or corrupted, let it fail silently (handled elsewhere)
+        
         sheet_names = pd.ExcelFile(excel_file_path).sheet_names
     except:
         # If reading fails, skip this file — it's assumed to be handled separately
@@ -156,7 +157,8 @@ def read_excel_with_errors(excel_file_name, sheet_name, dtype):
     # subprocess.run(["python", "myprint.py", excel_file_name], check=True)
 
     try:
-        return pd.read_excel(excel_file_name, sheet_name=sheet_name, dtype=dtype)
+        with pd.ExcelFile(excel_file_name) as reader:
+            return pd.read_excel(reader, sheet_name=sheet_name, dtype=dtype)
     
     except FileNotFoundError:
         raise SheetNotFoundError(f"Excel file '{excel_file_name}' not found.")

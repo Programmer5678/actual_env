@@ -35,7 +35,8 @@ def assert_sheet_fixtures_match_excels_content(sheet_fixtures, file_version_dir_
 
 
 def get_num_sheets_in_excel(file_name, dir):
-    return len(pd.ExcelFile(file_name_to_excel_file_name(file_name, dir)).sheet_names)
+    with pd.ExcelFile(file_name_to_excel_file_name(file_name, dir)) as ef:
+        return len(ef.sheet_names)
 
 def assert_num_sheets_in_file_is_consistent_in_both_excel_and_fixtures(sheet_fixture_list, file_name, file_version_dir_tests):
     #check per file because it is suffiecent for n_fixture == n_excel_sheets as weve already
@@ -69,7 +70,21 @@ def assert_directory_files_match(expected_files, directory_path):
 #make sure both the file_names match the sheets fixtures AND the sheet fixture and excel content mathch
 def assert_match_sheet_fixtures_files(all_sheets_fixture , file_version_dir_tests):
 
+    # print("random place 6")
+    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
+
     all_file_names_fixtures = all_sheets_fixture.get_all_file_names()  #the keys of sheet fixture dict are all
 
+    # print("random place 7")
+    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
+
+
     assert_directory_files_match(expected_files = all_file_names_fixtures, directory_path = file_version_dir_tests)
+
+    # print("random place 8")
+    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
+
     assert_sheet_fixture_and_excel_content_match(all_sheets_fixture, file_version_dir_tests)
+
+    # print("random place 9")
+    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')

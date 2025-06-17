@@ -44,5 +44,6 @@ def assert_match_count_fixtures_db(cursor, all_sheet_fixtures):
 
 # assert the sheet fixtures match the db views
 def assert_match_sheet_fixtures_db(cursor, all_sheet_fixtures):
+
     assert_match_content_sheet_fixtures_db(cursor, all_sheet_fixtures)
     assert_match_count_fixtures_db(cursor, all_sheet_fixtures)

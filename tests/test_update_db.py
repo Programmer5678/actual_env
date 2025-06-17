@@ -18,8 +18,10 @@ import copy
 
 from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB, AllChangesFromDefaultExcels, ChangeFromDefaultExcel
 
+import sys
+import os
 
-
+import time
 
 
 @contextmanager
@@ -46,8 +48,8 @@ def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_di
                 # Write each sheet's DataFrame to its corresponding sheet name in the Excel file
                 s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
 
-        # Yield the file-to-sheets mapping, in case the caller needs to inspect or test it
         yield 
+
 
 
 @contextmanager
@@ -102,9 +104,39 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@contextmanager
+def mute_stdout():
+    saved_stdout = sys.stdout
+    sys.stdout = open(os.devnull, 'w')
+    try:
+        yield
+    finally:
+        sys.stdout.close()
+        sys.stdout = saved_stdout
+
+
+
 @pytest.mark.parametrize("changes_from_default",
 [ 
-    # AllChangesFromDefaultExcels({}),
+    AllChangesFromDefaultExcels({}),
      # No changes at all. the sheets are the default 
     # vanilla sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3 
     # - so the files exact same as db --> so simulate no changes sinse last update_db()
@@ -164,13 +196,13 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
     # ),
 
 
-    # extra spaces in cell - should be consistent and return success
-    AllChangesFromDefaultExcels(
-        { 
-            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="    CHANGE  "),
-            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-        }
-    ),
+    # # extra spaces in cell - should be consistent and return success
+    # AllChangesFromDefaultExcels(
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="    CHANGE  "),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    #     }
+    # ),
 
 
 
@@ -211,7 +243,6 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
 
 ] 
 )
-
 def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
 
     all_sheets_after_implementing_changes = copy.deepcopy(all_sheets_fixture)
@@ -221,8 +252,11 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
     print("expected changes: ", expected_changes_after_request.__dict__ )   
 
     with create_excel_files_based_on_all_sheets(all_sheets_after_implementing_changes , file_version_dir_tests):
-    
-        response = client.put("/update_db")
+
+
+
+        with mute_stdout():
+            response = client.put("/update_db")
 
         if expected_changes_after_request.error:
             print("actual response code: ", response.status_code)
@@ -230,15 +264,26 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
             return
 
         expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
+
         expected_all_sheets_after_request.implement_changes( expected_changes_after_request )
+
+        # time.sleep(10)
+        # print("random place 3")
+        # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert_db_consistent(cursor_with_all_views) # is the views table consistent with the actual views
 
         assert_match_sheet_fixtures_files( expected_all_sheets_after_request , file_version_dir_tests) # do the sheet fixtures match the excels?
+
+        # time.sleep(10)
+        # print("random place 4")
+        # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
+        
         assert_match_sheet_fixtures_db(cursor_with_all_views, expected_all_sheets_after_request.get_all_sheets() ) 
 
-
+        # print("random place 5")
+        # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
 
 
 

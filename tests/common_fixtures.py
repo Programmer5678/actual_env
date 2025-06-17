@@ -68,4 +68,5 @@ def create_file(file_name, file_version_dir_tests):
         # Remove the file after the test (commented out for now)
         if os.path.exists(file_path):
             os.remove(file_path)
-            print("\n\n\nremoving", file_path,  "\n\n\n")
+
+            

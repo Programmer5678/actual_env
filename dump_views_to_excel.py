@@ -40,7 +40,9 @@ def dump_view_to_file(dependencies, view_name, file_name):
     excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
 
     df = get_view_from_db(dependencies.cur, view_name)
-    df.to_excel(excel_file_name, index=False)
+    
+    with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
+        df.to_excel(writer, index=False)
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
