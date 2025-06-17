@@ -13,4 +13,5 @@ def created_mytb_excel_file(mytb_df, file_version_dir_tests):
 
     with create_file(file_version_dir_tests=file_version_dir_tests, file_name=FNAME+".xlsx") as file_path:
         mytb_df.to_excel(file_path, index=False)
+        yield
 
