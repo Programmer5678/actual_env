@@ -103,30 +103,134 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
 
 
 @pytest.mark.parametrize("changes_from_default",
- [ 
-    ( AllChangesFromDefaultExcels(
+[ 
+    # AllChangesFromDefaultExcels({}),
+     # No changes at all. the sheets are the default 
+    # vanilla sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3 
+    # - so the files exact same as db --> so simulate no changes sinse last update_db()
+
+    # AllChangesFromDefaultExcels( #changing a cell only visible in one view. The simplest of changes
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE")
+    #     }
+    # ) ,
+
+    # AllChangesFromDefaultExcels( #changing same cell multiple sheets of same file - view1 and view2 of file1
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"), 
+    #     }
+    # ),
+
+    # AllChangesFromDefaultExcels( #changing same cell multiple sheets of same file - view1 of file1, view2 of file1
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"), 
+    #     }
+    # ),
+
+    # AllChangesFromDefaultExcels( #changing same cell everywhere
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"), 
+    #     }
+    # ),
+
+    # AllChangesFromDefaultExcels( #changing multiple cells at same time
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"), 
+    #     }
+    # ),
+
+
+    # AllChangesFromDefaultExcels( #changing to hebrew
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+    #     }
+    # ),
+
+    # AllChangesFromDefaultExcels( #changing to blank (i.e deleting a cell)
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+    #     }
+    # ),
+
+    # AllChangesFromDefaultExcels( #changing from blank to 'CHANGE'
+    #     { 
+    #         ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+    #     }
+    # ),
+
+
+    # extra spaces in cell - should be consistent and return success
+    AllChangesFromDefaultExcels(
         { 
-            ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
-            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE2"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="    CHANGE  "),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
         }
-    ) )
- ] 
- )
-def test_files_with_change(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
+    ),
+
+
+
+
+    # #inconsistent changes - 409 conflict http !
+    # AllChangesFromDefaultExcels( 
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+    #     }
+    # ),
+
+    # #inconsistent changes - 409 conflict http ! + change everywhere 
+    # AllChangesFromDefaultExcels( 
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+    #     }
+    # ),
+
+    # #inconsistent changes - 409 conflict http ! + change everywhere + change to blank - delete cell 
+    # AllChangesFromDefaultExcels( 
+    #     { 
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+    #     }
+    # ),
+
+    # #inconsistent changes - 409 conflict http ! + change everywhere + change to blank - delete cell 
+    # AllChangesFromDefaultExcels( 
+    #     { 
+    #         ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+    #         ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view3", cell_value="CHANGE2"),
+    #     }
+    # ),
+
+] 
+)
+
+def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
 
     all_sheets_after_implementing_changes = copy.deepcopy(all_sheets_fixture)
     all_sheets_after_implementing_changes.implement_changes_from_default_excel(changes_from_default)
 
-    expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
-    expected_all_sheets_after_request.implement_changes( ExpectedChangesInExcelsAfterUpdateDB(changes_from_default) )
-
+    expected_changes_after_request = ExpectedChangesInExcelsAfterUpdateDB(changes_from_default)
+    print("expected changes: ", expected_changes_after_request.__dict__ )   
 
     with create_excel_files_based_on_all_sheets(all_sheets_after_implementing_changes , file_version_dir_tests):
     
         response = client.put("/update_db")
 
-        if response.status_code != status.HTTP_204_NO_CONTENT:
-            print("\n\n\nresponse.json() = \n", response.json())
+        if expected_changes_after_request.error:
+            print("actual response code: ", response.status_code)
+            assert expected_changes_after_request.error == response.status_code
+            return
+
+        expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
+        expected_all_sheets_after_request.implement_changes( expected_changes_after_request )
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert_db_consistent(cursor_with_all_views) # is the views table consistent with the actual views

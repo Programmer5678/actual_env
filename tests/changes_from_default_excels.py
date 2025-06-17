@@ -31,16 +31,20 @@ class AllChangesFromDefaultExcels:
         # Return view of all keys (id, col_name) in the changes dictionary
         return self.val.keys()
 
-
+from reformat import reformat_spaces_string
+import copy
 class ExpectedChangesInExcelsAfterUpdateDB:
+
     def __init__(self, changes: AllChangesFromDefaultExcels):
         # Initialize error flag as None (no error)
         self.error = None
         self.changes = None
 
+        changes_without_spaces = self.remove_extra_spaces_from_start_end_changes(changes)
+
         # Check each group of changes for consistency
         # Specifically, all changes for the same (id, col_name) must have the same sheet_name
-        for _, set_of_sheet_names_and_cell_values in changes.items():
+        for _, set_of_sheet_names_and_cell_values in changes_without_spaces.items():
             if not self._check_consistent(set_of_sheet_names_and_cell_values):
                 # Set error code if inconsistent and stop further processing
                 self.error = status.HTTP_409_CONFLICT
@@ -49,10 +53,18 @@ class ExpectedChangesInExcelsAfterUpdateDB:
         # If no inconsistencies, save
         self.changes = set( (id_and_col_name[0],id_and_col_name[1]
         , next(iter(set_of_sheet_names_and_cell_values))[1] )
-        # the cell value of any element of set_of_sheet_names_and_cell_values 
+        # the cell value of any element of set_of_sheet_names_and_cell_values
         #- doesnt matter which because consistent
 
-        for id_and_col_name, set_of_sheet_names_and_cell_values in changes.items() )
+        for id_and_col_name, set_of_sheet_names_and_cell_values in changes_without_spaces.items() )
+
+    @staticmethod #UGLY AS SHIT :(
+    def remove_extra_spaces_from_start_end_changes(changes: AllChangesFromDefaultExcels):
+        res = copy.deepcopy(changes)
+        for key , set_of_sheet_names_and_cell_values in changes.items():
+            res.val[key] = [ (sheet_name, reformat_spaces_string(cell_value)) for (sheet_name, cell_value) in set_of_sheet_names_and_cell_values ]
+
+        return res
 
     @staticmethod
     def _check_consistent(set_of_sheet_names_and_cell_values: Set[Tuple[str, str]]) -> bool:
