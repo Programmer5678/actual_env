@@ -32,8 +32,12 @@ class SimpleChangesTestState:
         self.all_sheets_after_implementing_changes = copy.deepcopy(all_sheets_fixture)
         self.all_sheets_after_implementing_changes.implement_changes_from_default_excel(changes_from_default)
 
-        # Expected changes that the system should apply after /update_db
+        print(f"\n\n\n all_sheets_after_implementing_changes:\n {self.all_sheets_after_implementing_changes.__dict__} \n\n\n")
+
+        # Expected changes that the system should apply after update_db
         self.expected_changes_after_request = ExpectedChangesInExcelsAfterUpdateDB(changes_from_default)
+
+        print(f"\n\n\n expected_changes_after_request:\n {self.expected_changes_after_request.__dict__} \n\n\n")
 
         # If the test should fail — expected error code
         self.expected_error = self.expected_changes_after_request.error

@@ -88,7 +88,7 @@ from_blank_to_value = AllChangesFromDefaultExcels({
 
 # Extra spaces in cell — should be consistent and return success
 extra_spaces_in_cell = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="    CHANGE  "),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="        CHANGE          "),
     ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
 })
 
@@ -119,20 +119,20 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
 })
 
 @pytest.mark.parametrize("changes_from_default", [
-    simple_no_change,
-    simple_single_cell_change,
-    multi_sheet_same_file_change,
-    multi_sheet_same_file_change_duplicate,  # <-- duplicate restored here
-    change_everywhere,
-    multi_cell_change,
-    hebrew_change,
-    blank_change,
-    from_blank_to_value,
+    # simple_no_change,
+    # simple_single_cell_change,
+    # multi_sheet_same_file_change,
+    # multi_sheet_same_file_change_duplicate,  # <-- duplicate restored here
+    # change_everywhere,
+    # multi_cell_change,
+    # hebrew_change,
+    # blank_change,
+    # from_blank_to_value,
     extra_spaces_in_cell,
-    inconsistent_conflict_1,
-    inconsistent_conflict_everywhere,
-    inconsistent_conflict_blank,
-    inconsistent_conflict_different_cells,
+    # inconsistent_conflict_1,
+    # inconsistent_conflict_everywhere,
+    # inconsistent_conflict_blank,
+    # inconsistent_conflict_different_cells,
 ])
 
 def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):

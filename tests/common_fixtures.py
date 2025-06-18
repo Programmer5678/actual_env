@@ -56,7 +56,6 @@ def create_file(file_name, file_version_dir_tests):
         # Open file for writing (even if empty) and yield its path
         fileObject = open(file_path, "w")
 
-        print("\n\n\ncreating", file_path, "\n\n\n")
 
         fileObject.close()  # Immediately close it to allow external write (e.g., by pandas)
         yield file_path

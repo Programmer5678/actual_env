@@ -14,7 +14,7 @@ def assert_sheet_fixture_df_equals_excel_df(sheet_fixture):
     df_from_fixtures = sheet_fixture.sheet_df.sort_values(by='id')
 
 
-    print("excel_df: \n", excel_df, "df_from_fixtures: \n", df_from_fixtures)
+    print("excel_df: \n", excel_df, "\n\ndf_from_fixtures: \n", df_from_fixtures)
     assert compare_dataframes_sorted( excel_df, df_from_fixtures )
 
 

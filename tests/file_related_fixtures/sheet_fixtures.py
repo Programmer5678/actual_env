@@ -1,49 +1,9 @@
 import pytest
 from typing import List
-from pandas import DataFrame
 import copy
-from view_info import ViewInfo 
+from .sheet_classes import Sheet, ExcelSheetBundle
 
 
-
-
-#takes in a ViewInfo(so name of view, ids, col_names) and a table df 
-#--> extract df of view(not from table sql from the table_df fixture!)
-def extract_view_df_from_table_df(view: ViewInfo, table_df: DataFrame):
-    return table_df[table_df['id'].isin(view.ids)][view.col_names]
-
-
-
-from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB, AllChangesFromDefaultExcels
-class Sheet:
-    # 
-    def get_file_sheet_belongs_to(self):
-        res = self.view_info.file_name
-        if not res:
-            raise Exception("sheet {self.view_info.name} doesnt belong to file! use set_file_sheet_belongs_to!")
-        return res
-
-    #set the file which sheet belongs to 
-    def set_file_sheet_belongs_to(self, file_name):
-        self.view_info.file_name = file_name
-
-    def __init__(self, view_info, table_df):
-        self.view_info = view_info
-        self.sheet_df = extract_view_df_from_table_df(view=view_info, table_df=table_df)
-
-    def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
-
-        for (id, col_name, cell_value) in changes.changes:
-            if col_name in self.sheet_df.columns:
-                self.sheet_df.loc[self.sheet_df['id'] == id, col_name] = cell_value
-
-
-
-#the following fixtures contain not just the view infos according to viewX fixtures but also the dfs
-# according to the mytb fixture, making changes in mytb visible immediately here
-#these views with df are meant to be 'perfect' as they rely on the mytb_df so the fixtures match 1 to 1 with the table...
-#if we want evils - we need evil_sheet_view1_no_file_attached not to rely on mytb_df for example. OR to rely on view with df AND then 'sin'
-# and change the view with df thus the fixtures no longer correspond to table and we can make changes and even evil changes hehe :)
 @pytest.fixture
 def sheet_view1_no_file_attached(view1, mytb_df):
     return Sheet(view1, mytb_df)
@@ -61,16 +21,12 @@ def sheet_view4_no_file_attached(view4, mytb_df):
     return Sheet(view4, mytb_df)
 
 
-#function used to "attach" fixtures like view*_with_df to a file 
-# this makes the fixtures super modular so we can attach and view to any any df --> view_with_df then attach to any file 
-# view with df attached to file!
 def attach_file_to_sheet(obj: Sheet, file_name):
     res = copy.deepcopy(obj)
     res.set_file_sheet_belongs_to(file_name)
     return res
 
 
-#fixture for view1 with file1 attached to be used by fixture creating file1
 @pytest.fixture
 def sheet_view1_file1(sheet_view1_no_file_attached, file1_name):
     return attach_file_to_sheet(sheet_view1_no_file_attached, file1_name)
@@ -88,93 +44,13 @@ def sheet_view4_file3(sheet_view4_no_file_attached, file3_name):
     return attach_file_to_sheet(sheet_view4_no_file_attached, file3_name)
 
 
-
-
 @pytest.fixture
 def sheet_view1_no_file_attached_change_1_5(sheet_view1_no_file_attached):
     res = copy.deepcopy(sheet_view1_no_file_attached)
-    res.sheet_df.loc[ res.sheet_df['id'] == 1, 'col5' ] = 'CHANGE'
+    res.sheet_df.loc[res.sheet_df['id'] == 1, 'col5'] = 'CHANGE'
     return res
-
-
-from collections import defaultdict
-from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB
-
-class ExcelSheetBundle:
-    # Maps file names (str) to a list of Sheet objects from that file
-    files_dict: dict[str, List[Sheet]]
-
-    def __init__(self, all_sheets: List[Sheet]):
-        # defaultdict creates an empty list for any new key automatically
-        self.files_dict = defaultdict(list)
-
-        # Loop through each Sheet object and group them by the file they belong to
-        for sheet in all_sheets:
-            file_name = sheet.get_file_sheet_belongs_to()
-            self.files_dict[file_name].append(sheet)
-
-    def get_all_file_names(self):
-        # Access the instance variable via self
-        return self.files_dict.keys()
-    
-    def get_all_sheets(self):
-        # Flatten all lists of Sheet objects into one big list
-        return [item for sublist in self.files_dict.values() for item in sublist]
-
-    def get_sheets_of_file(self, file_name):
-        return self.files_dict[file_name]
-
-    def _get_single_sheet(self, sheets: List[Sheet], sheet_name: str, file_name: str | None = None) -> Sheet:
-        """
-        Helper to find a unique sheet by name, optionally filtered by file name.
-
-        Args:
-            sheets (List[Sheet]): List of Sheet objects to search within.
-            sheet_name (str): The sheet name to look for.
-            file_name (str | None): Optional file name to restrict the search.
-
-        Returns:
-            Sheet: The unique matching Sheet object.
-
-        Raises:
-            Exception: If zero or multiple matches are found.
-        """
-        filtered_sheets = [
-            sheet for sheet in sheets
-            if sheet.view_info.name == sheet_name and (file_name is None or sheet.get_file_sheet_belongs_to() == file_name)
-        ]
-
-        if len(filtered_sheets) != 1:
-            file_part = f" in file '{file_name}'" if file_name else ""
-            raise Exception(
-                f"There should be exactly one sheet named '{sheet_name}'{file_part}, but found {len(filtered_sheets)}"
-            )
-        return filtered_sheets[0]
-
-    def get_sheet_(self, sheet_name: str) -> Sheet:
-        return self._get_single_sheet(self.get_all_sheets(), sheet_name)
-
-    def get_sheet(self, file_name: str, sheet_name: str) -> Sheet:
-        return self._get_single_sheet(self.get_sheets_of_file(file_name), sheet_name, file_name)
-
-    def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
-        if changes.error:
-            raise Exception("should not pass into this function an object with errors!")
-
-        for sheet in self.get_all_sheets():
-            sheet.implement_changes( changes )
-
-    def implement_changes_from_default_excel(self, changes : AllChangesFromDefaultExcels):
-        for (id, col_name), sheet_name_and_cell_value_set in changes.items():
-            for (sheet_name, cell_value) in sheet_name_and_cell_value_set:
-                sheet_df = self.get_sheet_(sheet_name).sheet_df
-                sheet_df.loc[ sheet_df['id'] == id , col_name ] = cell_value
- 
 
 
 @pytest.fixture
 def all_sheets_fixture(sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3):
-    return ExcelSheetBundle( [sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3] )
-
-
-
+    return ExcelSheetBundle([sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3])

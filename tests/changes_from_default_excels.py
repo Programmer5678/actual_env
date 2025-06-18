@@ -1,7 +1,9 @@
 from dataclasses import dataclass
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from typing import Set, Tuple, DefaultDict
 from fastapi import status
+from reformat import reformat_spaces_string
+import copy
 
 
 @dataclass(frozen=True)
@@ -13,34 +15,110 @@ class ChangeFromDefaultExcel:
     cell_value: str      # The new or changed value in the cell
 
 
+
+
+# Target cell = (id, col_name)
+TargetCell = namedtuple('TargetCell', ['id', 'col_name'])
+
+# Change value = (sheet_name, cell_value)
+ChangeValue = namedtuple('ChangeValue', ['sheet_name', 'cell_value'])
+
+
 class AllChangesFromDefaultExcels:
-    def __init__(self, changes: Set[ChangeFromDefaultExcel]):
-        # Stores changes grouped by (id, col_name)
-        # Each entry maps to a set of (sheet_name, cell_value) tuples
-        self.val: DefaultDict[Tuple[int, str], Set[Tuple[str, str]]] = defaultdict(set)
+    
+    def __init__(self, changes: Set['ChangeFromDefaultExcel']):
+
+        # Stores changes grouped by TargetCell
+        # Each entry maps to a set of ChangeValue 
+
+        # --> for example we may have ChangeValue sheet_name = view1, cell_value=val1
+        # and ChangeValue sheet_name = view2, cell_value=val2 (these are inconsistent changes
+        # and will be handled by ExpectedChangesInExcelsAfterUpdateDB._check_consistent)
+        # so both stored in val[ TargetCell(id=1, col_name="col1" for exampe) ] = 
+        # { ChangeValue(sheet_name='view1', cell_value = 'val1'), ChangeValue(sheet_name='view2', cell_value = 'val2') }
+        self.val: DefaultDict[TargetCell, Set[ChangeValue]] = defaultdict(set)
         
         # Populate the defaultdict with provided changes
         for c in changes:
-            self.val[(c.id, c.col_name)].add((c.sheet_name, c.cell_value))
+            target = TargetCell(id=c.id, col_name=c.col_name)
+            value = ChangeValue(sheet_name=c.sheet_name, cell_value=c.cell_value)
+            self.val[target].add(value)
 
     def items(self):
-        # Return view of all grouped changes
         return self.val.items()
     
     def keys(self):
-        # Return view of all keys (id, col_name) in the changes dictionary
         return self.val.keys()
 
-from reformat import reformat_spaces_string
-import copy
+    #apply map (function func) in place to all the ChangeValues of the object
+    def apply_map_in_place(self, func):
+        for k in self.keys():
+            print(f"\n\n\nbefore: {self.val[k]}\n\n\n")
+            self.val[k] = set( func(x) for x in self.val[k] )
+            print(f"\n\n\nafter: {self.val[k]}\n\n\n")
+        
+
+    #removes extra spaces from start and end for example cell value = " blah  " --> "blah"
+    def remove_extra_spaces_from_start_end_changes(self):
+        self.apply_map_in_place( 
+            lambda change_value: ChangeValue(
+                sheet_name=change_value.sheet_name,
+                cell_value=reformat_spaces_string(change_value.cell_value)
+            )
+        )
+
+    def get_all_changes(self):
+        # Convert internal val dictionary back into a flat set of ChangeFromDefaultExcel objects
+        #
+        # For each (TargetCell -> Set[ChangeValue]) in self.val:
+        #   - TargetCell holds (id, col_name)
+        #   - ChangeValue holds (sheet_name, cell_value)
+        #
+        # For each ChangeValue in the set for a given TargetCell,
+        # produce a ChangeFromDefaultExcel (flattening the grouped structure).
+        #
+        # Returns:
+        #   A set of ChangeFromDefaultExcel containing all changes
+
+        return set(
+            ChangeFromDefaultExcel(
+                target_cell.id,
+                target_cell.col_name,
+                change_val.sheet_name,
+                change_val.cell_value
+            )
+            for target_cell, set_of_change_values in self.items()
+            for change_val in set_of_change_values
+        )
+
+
+'sheet_name'
+'cell_value'
+
+#in the ExpectedChangesInExcelsAfterUpdateDB class, changes arent per sheet. 
+# any change is applied to all sheets. so we store sets of id, col_name and cell_value tuples
+ExpectedChanges = namedtuple('ExpectedChanges', ['id', 'col_name', 'cell_value'])
+
 class ExpectedChangesInExcelsAfterUpdateDB:
+
+    @staticmethod
+    def convert_allchanges_to_expectedchanges(changes: AllChangesFromDefaultExcels):
+        return set(  ExpectedChanges(id=s.id, col_name=s.col_name, cell_value=s.cell_value) for s in changes.get_all_changes() )
+
 
     def __init__(self, changes: AllChangesFromDefaultExcels):
         # Initialize error flag as None (no error)
         self.error = None
-        self.changes = None
+        self.changes: Set[ExpectedChanges] = None
 
-        changes_without_spaces = self.remove_extra_spaces_from_start_end_changes(changes)
+        
+        print(f"before remove extra spaces: {changes.__dict__}\n" )
+
+        changes_without_spaces = copy.deepcopy(changes)
+        changes_without_spaces.remove_extra_spaces_from_start_end_changes()
+
+        print(f"after remove extra spaces: {changes_without_spaces.__dict__}\n" )
+
 
         # Check each group of changes for consistency
         # Specifically, all changes for the same (id, col_name) must have the same sheet_name
@@ -49,34 +127,20 @@ class ExpectedChangesInExcelsAfterUpdateDB:
                 # Set error code if inconsistent and stop further processing
                 self.error = status.HTTP_409_CONFLICT
                 return
-            
-        # If no inconsistencies, save
-        self.changes = set( (id_and_col_name[0],id_and_col_name[1]
-        , next(iter(set_of_sheet_names_and_cell_values))[1] )
-        # the cell value of any element of set_of_sheet_names_and_cell_values
-        #- doesnt matter which because consistent
 
-        for id_and_col_name, set_of_sheet_names_and_cell_values in changes_without_spaces.items() )
+        self.changes = self.convert_allchanges_to_expectedchanges(changes_without_spaces)
 
-    @staticmethod #UGLY AS SHIT :(
-    def remove_extra_spaces_from_start_end_changes(changes: AllChangesFromDefaultExcels):
-        res = copy.deepcopy(changes)
-        for key , set_of_sheet_names_and_cell_values in changes.items():
-            res.val[key] = [ (sheet_name, reformat_spaces_string(cell_value)) for (sheet_name, cell_value) in set_of_sheet_names_and_cell_values ]
-
-        return res
 
     @staticmethod
-    def _check_consistent(set_of_sheet_names_and_cell_values: Set[Tuple[str, str]]) -> bool:
+    def _check_consistent(set_of_change_values: Set[ChangeValue]) -> bool:
         """
-        Check that all sheet_name values are the same in the given set.
+        Check that all cell_value values are the same in the given set.
         Returns True if:
-          - The set is empty, or
-          - All sheet_names in the set are identical
+        - The set is empty, or
+        - All cell_values in the set are identical
         """
-
         # Extract all cell_values from the tuples
-        cell_values = {cell_value for sheet_name, cell_value in set_of_sheet_names_and_cell_values}
+        cell_values = {change_val.cell_value for change_val in set_of_change_values}
 
         # True if exactly one unique cell_value, else False
         return len(cell_values) == 1
