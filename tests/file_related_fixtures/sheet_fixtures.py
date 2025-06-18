@@ -124,52 +124,38 @@ class ExcelSheetBundle:
     def get_sheets_of_file(self, file_name):
         return self.files_dict[file_name]
 
-    def get_sheet_(self, sheet_name):
-        # Filter sheets that match the given name
-        matching_sheets = [
-            sheet for sheet in self.get_all_sheets()
-            if sheet.view_info.name == sheet_name
-        ]
-
-        # Ensure exactly one match is found
-        if len(matching_sheets) != 1:
-            raise Exception(
-                f"There should be exactly one sheet named '{sheet_name}', "
-                f"but found {len(matching_sheets)}"
-            )
-
-        return matching_sheets[0]
-
-    def get_sheet(self, file_name, sheet_name):
+    def _get_single_sheet(self, sheets: List[Sheet], sheet_name: str, file_name: str | None = None) -> Sheet:
         """
-        Returns the unique sheet with the given name from the specified file.
+        Helper to find a unique sheet by name, optionally filtered by file name.
 
         Args:
-            file_name (str): The name of the file to search within.
-            sheet_name (str): The name of the sheet to find.
+            sheets (List[Sheet]): List of Sheet objects to search within.
+            sheet_name (str): The sheet name to look for.
+            file_name (str | None): Optional file name to restrict the search.
 
         Returns:
-            Sheet: The single matching Sheet object.
+            Sheet: The unique matching Sheet object.
 
         Raises:
-            Exception: If zero or multiple matching sheets are found.
+            Exception: If zero or multiple matches are found.
         """
-
-        # Filter sheets in the given file to those matching the desired sheet name
-        matching_sheets = [
-            sheet for sheet in self.get_sheets_of_file(file_name)
-            if sheet.view_info.name == sheet_name
+        filtered_sheets = [
+            sheet for sheet in sheets
+            if sheet.view_info.name == sheet_name and (file_name is None or sheet.get_file_sheet_belongs_to() == file_name)
         ]
 
-        # Ensure exactly one match is found
-        if len(matching_sheets) != 1:
+        if len(filtered_sheets) != 1:
+            file_part = f" in file '{file_name}'" if file_name else ""
             raise Exception(
-                f"There should be exactly one sheet named '{sheet_name}' in file '{file_name}', "
-                f"but found {len(matching_sheets)}"
+                f"There should be exactly one sheet named '{sheet_name}'{file_part}, but found {len(filtered_sheets)}"
             )
+        return filtered_sheets[0]
 
-        # Return the single matching sheet
-        return matching_sheets[0]
+    def get_sheet_(self, sheet_name: str) -> Sheet:
+        return self._get_single_sheet(self.get_all_sheets(), sheet_name)
+
+    def get_sheet(self, file_name: str, sheet_name: str) -> Sheet:
+        return self._get_single_sheet(self.get_sheets_of_file(file_name), sheet_name, file_name)
 
     def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
         if changes.error:
