@@ -141,105 +141,105 @@ def mute_stdout():
     # vanilla sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3 
     # - so the files exact same as db --> so simulate no changes sinse last update_db()
 
-    # AllChangesFromDefaultExcels( #changing a cell only visible in one view. The simplest of changes
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE")
-    #     }
-    # ) ,
+    AllChangesFromDefaultExcels( #changing a cell only visible in one view. The simplest of changes
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE")
+        }
+    ) ,
 
-    # AllChangesFromDefaultExcels( #changing same cell multiple sheets of same file - view1 and view2 of file1
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"), 
-    #     }
-    # ),
+    AllChangesFromDefaultExcels( #changing same cell multiple sheets of same file - view1 and view2 of file1
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"), 
+        }
+    ),
 
-    # AllChangesFromDefaultExcels( #changing same cell multiple sheets of same file - view1 of file1, view2 of file1
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"), 
-    #     }
-    # ),
+    AllChangesFromDefaultExcels( #changing same cell multiple sheets of same file - view1 of file1, view2 of file1
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"), 
+        }
+    ),
 
-    # AllChangesFromDefaultExcels( #changing same cell everywhere
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"), 
-    #     }
-    # ),
+    AllChangesFromDefaultExcels( #changing same cell everywhere
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"), 
+        }
+    ),
 
-    # AllChangesFromDefaultExcels( #changing multiple cells at same time
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"), 
-    #     }
-    # ),
-
-
-    # AllChangesFromDefaultExcels( #changing to hebrew
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
-    #     }
-    # ),
-
-    # AllChangesFromDefaultExcels( #changing to blank (i.e deleting a cell)
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
-    #     }
-    # ),
-
-    # AllChangesFromDefaultExcels( #changing from blank to 'CHANGE'
-    #     { 
-    #         ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
-    #     }
-    # ),
+    AllChangesFromDefaultExcels( #changing multiple cells at same time
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"), 
+        }
+    ),
 
 
-    # # extra spaces in cell - should be consistent and return success
-    # AllChangesFromDefaultExcels(
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="    CHANGE  "),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-    #     }
-    # ),
+    AllChangesFromDefaultExcels( #changing to hebrew
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+        }
+    ),
+
+    AllChangesFromDefaultExcels( #changing to blank (i.e deleting a cell)
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+        }
+    ),
+
+    AllChangesFromDefaultExcels( #changing from blank to 'CHANGE'
+        { 
+            ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+        }
+    ),
+
+
+    # extra spaces in cell - should be consistent and return success
+    AllChangesFromDefaultExcels(
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="    CHANGE  "),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+        }
+    ),
 
 
 
 
-    # #inconsistent changes - 409 conflict http !
-    # AllChangesFromDefaultExcels( 
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
-    #     }
-    # ),
+    #inconsistent changes - 409 conflict http !
+    AllChangesFromDefaultExcels( 
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+        }
+    ),
 
-    # #inconsistent changes - 409 conflict http ! + change everywhere 
-    # AllChangesFromDefaultExcels( 
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
-    #     }
-    # ),
+    #inconsistent changes - 409 conflict http ! + change everywhere 
+    AllChangesFromDefaultExcels( 
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+        }
+    ),
 
-    # #inconsistent changes - 409 conflict http ! + change everywhere + change to blank - delete cell 
-    # AllChangesFromDefaultExcels( 
-    #     { 
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
-    #     }
-    # ),
+    #inconsistent changes - 409 conflict http ! + change everywhere + change to blank - delete cell 
+    AllChangesFromDefaultExcels( 
+        { 
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+        }
+    ),
 
-    # #inconsistent changes - 409 conflict http ! + change everywhere + change to blank - delete cell 
-    # AllChangesFromDefaultExcels( 
-    #     { 
-    #         ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
-    #         ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view3", cell_value="CHANGE2"),
-    #     }
-    # ),
+    #inconsistent changes - 409 conflict http ! + change everywhere + change to blank - delete cell 
+    AllChangesFromDefaultExcels( 
+        { 
+            ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+            ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view3", cell_value="CHANGE2"),
+        }
+    ),
 
 ] 
 )

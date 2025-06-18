@@ -33,12 +33,14 @@ def validate_excel_legal(df):
 def validate_sheets_of_file(dependencies, file_name):
     # Get the full path to the Excel file
     excel_file_path = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
+    sheet_names = None
 
     try:
         # Try to read the Excel file to get sheet names
         # If the file is missing or corrupted, let it fail silently (handled elsewhere)
         
-        sheet_names = pd.ExcelFile(excel_file_path).sheet_names
+        with pd.ExcelFile(excel_file_path) as ef:
+            sheet_names = ef.sheet_names
     except:
         # If reading fails, skip this file — it's assumed to be handled separately
         return  # or 'continue' if inside a loop
