@@ -91,8 +91,6 @@ def get_original_row(cur_id, original_db_df):
 # update based on df. every changed column is updated
 def update_database_based_on_df(original_db_df, df, cur):
 
-    print("This is the dataframe we are supposed to be updating based on:\n ", df)
-
     for _, row in df.iterrows():
         cur_id = row['id']
         print("cur_id = ", cur_id)
