@@ -1,0 +1,399 @@
+import copy
+import os
+import sys
+from contextlib import contextmanager
+
+import pandas as pd
+import pytest
+from fastapi import status
+
+from ..common_fixtures import create_file
+from .assert_request_worked_as_expected import assert_request_worked_as_expected
+from .context_managers import create_excel_files_based_on_all_sheets
+from tests.changes_from_default_excels import (
+    AllChangesFromDefaultExcels,
+    ChangeFromDefaultExcel,
+    ExpectedChangesInExcelsAfterUpdateDB,
+)
+from tests.test_function_helpers.db_consistent import assert_db_consistent
+from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
+from tests.test_function_helpers.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
+from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
+from .test_state_class import SimpleChangesTestState
+
+
+@contextmanager
+def mute_stdout():
+    saved_stdout = sys.stdout
+    sys.stdout = open(os.devnull, 'w')
+    try:
+        yield
+    finally:
+        sys.stdout.close()
+        sys.stdout = saved_stdout
+
+
+
+# Simple no change — default state
+simple_no_change = AllChangesFromDefaultExcels({})  
+# No changes at all. the sheets are the default vanilla sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3 
+# - so the files exact same as db --> so simulate no changes sinse last update_db()
+
+# Changing a cell visible in one view — simplest change
+simple_single_cell_change = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE")
+})
+
+# Changing same cell multiple sheets of same file — view1 and view2 of file1
+multi_sheet_same_file_change = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+})
+
+
+# Duplicate case of multi sheet same file (kept for exact 14 test cases)
+multi_sheet_same_file_change_duplicate = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+})
+
+
+# Changing same cell everywhere
+change_everywhere = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"),
+})
+
+# Changing multiple cells at same time
+multi_cell_change = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"),
+})
+
+# Changing to Hebrew
+hebrew_change = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+})
+
+# Changing to blank (deleting a cell)
+blank_change = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+})
+
+# Changing from blank to "CHANGE"
+from_blank_to_value = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+})
+
+# Extra spaces in cell — should be consistent and return success
+extra_spaces_in_cell = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="    CHANGE  "),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+})
+
+# Inconsistent changes — 409 conflict
+inconsistent_conflict_1 = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+})
+
+# Inconsistent changes — 409 conflict + change everywhere
+inconsistent_conflict_everywhere = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+})
+
+# Inconsistent changes — 409 conflict + change everywhere + change to blank
+inconsistent_conflict_blank = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+})
+
+# Inconsistent changes — 409 conflict + different cells
+inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
+    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view3", cell_value="CHANGE2"),
+})
+
+@pytest.mark.parametrize("changes_from_default", [
+    simple_no_change,
+    simple_single_cell_change,
+    multi_sheet_same_file_change,
+    multi_sheet_same_file_change_duplicate,  # <-- duplicate restored here
+    change_everywhere,
+    multi_cell_change,
+    hebrew_change,
+    blank_change,
+    from_blank_to_value,
+    extra_spaces_in_cell,
+    inconsistent_conflict_1,
+    inconsistent_conflict_everywhere,
+    inconsistent_conflict_blank,
+    inconsistent_conflict_different_cells,
+])
+
+def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
+    # Build the state for this test case (inputs + expectations)
+    state = SimpleChangesTestState(all_sheets_fixture, changes_from_default)
+
+    # Generate Excel files in a temp directory, based on the changed sheets.
+    # Then run update_db and assert the system behaves as expected.
+    with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, file_version_dir_tests):
+
+        # Perform the update_db request.
+        with mute_stdout():
+            response = client.put("/update_db")
+
+        # Assert that the request succeeded or failed as expected.
+        assert_request_worked_as_expected(
+            response,
+            cursor_with_all_views,
+            state,
+            file_version_dir_tests
+        )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
+#     # Clone the default sheets and apply "simple changes" to them (cell-level only, no rows/columns added)
+#     all_sheets_after_implementing_changes = copy.deepcopy(all_sheets_fixture)
+#     all_sheets_after_implementing_changes.implement_changes_from_default_excel(changes_from_default)
+
+#     # Calculate what changes we expect in the system (excels & db) after the update_db request runs.
+#     # If the change is invalid, this object will hold an expected error instead.
+#     expected_changes_after_request = ExpectedChangesInExcelsAfterUpdateDB(changes_from_default)
+
+#     # Generate Excel files in a temp directory, based on the changed sheets.
+#     with create_excel_files_based_on_all_sheets(all_sheets_after_implementing_changes , file_version_dir_tests):
+
+#         # Perform the update_db request.
+#         # This should update both the DB views + the generated Excel files in file_version_dir_tests.
+#         # (The output directory is injected into the client fixture.)
+#         with mute_stdout():
+#             response = client.put("/update_db")
+
+#         # If an error is expected — verify that we got the correct error status code.
+#         if expected_changes_after_request.error:
+#             assert expected_changes_after_request.error == response.status_code
+#             return
+
+#         # Build the expected sheets after the update_db request — 
+#         # starting from default sheets and applying the expected changes.
+#         expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
+#         expected_all_sheets_after_request.implement_changes(expected_changes_after_request)
+
+#         # The API should return 204 NO CONTENT on success.
+#         assert response.status_code == status.HTTP_204_NO_CONTENT
+
+#         # Verify that the views table correctly reflects the actual DB views (ids, columns, consistency).
+#         assert_db_consistent(cursor_with_all_views)
+
+#         # Verify that the Excel files generated after the request match the expected sheets.
+#         # Also checks that file names match.
+#         assert_match_sheet_fixtures_files(expected_all_sheets_after_request, file_version_dir_tests)
+
+#         # Verify that the views in DB match the expected sheet fixtures:
+#         # → same number of views as sheets passed in,
+#         # → sheet content matches the DB views (disregarding row/column order and df indexes).
+#         assert_match_sheet_fixtures_db(cursor_with_all_views, expected_all_sheets_after_request.get_all_sheets())
+
+
+
+
+
+
+
+
+
+#this function:
+# assert resposne is succcessful - 204
+# makes sure db is consistent - the views in the views table exist as views
+# makes sure directory contains the exact files that are in db
+# makes sure files match fixtures
+#       file names in dir are as expected from fixtures
+#       file contents match fixtures
+# makes sure db matches fixtures. both conntent and view count
+
+# def test_perfect_files(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
+
+#     with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
+    
+#         response = client.put("/update_db")
+
+#         if response.status_code != status.HTTP_204_NO_CONTENT:
+#             print("\n\n\nresponse.json() = \n", response.json())
+
+#         assert response.status_code == status.HTTP_204_NO_CONTENT
+#         assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
+
+#         assert_match_sheet_fixtures_files( all_sheets_fixture , file_version_dir_tests) # do the sheet fixtures match the excels?
+
+
+#         assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheets_fixture.get_all_sheets() ) 
+#         #make sure the sheet fixures match the views of database 
+
+
+
+
+
+# @pytest.mark.parametrize( "changes_from_default_excels, changes"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# def test_new_f(all_sheets_fixture):
+#     print(all_sheets_fixture.files_dict, "\n\n\n", all_sheets_fixture.get_all_sheets(), "\n\n\n",  all_sheets_fixture.get_all_file_names() )
+    
+# def test_update_db(client):
+#     assert client.put("/update_db").status_code == status.HTTP_204_NO_CONTENT
+
+# def test_created_view(cursor_with_all_views):
+#     cursor_with_all_views.execute("select * from views")
+#     print(cursor_with_all_views.fetchall())
+#     cursor_with_all_views.execute("select * from view1")
+#     print(cursor_with_all_views.fetchall())
+#     cursor_with_all_views.execute("select * from view2")
+#     print(cursor_with_all_views.fetchall())
+#     cursor_with_all_views.execute("select * from view3")
+#     print(cursor_with_all_views.fetchall())
+#     cursor_with_all_views.execute("select * from view4")
+#     print(cursor_with_all_views.fetchall())
+
+# def test_view1_df( view1_df ):
+#     print("view1_df:\n", view1_df)
+
+# def test_read_juan_file( created_excel_file_path_file1 ):
+#     subprocess.run(["python", "myprint.py", created_excel_file_path_file1], check=True)
+
+# def test_read_files_v2(created_sheet_fixture_dict):
+#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"], check=True)
+#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file2.xlsx"], check=True)
+#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file3.xlsx"], check=True)
+
+# def test_created_mytb_excel_file(cursor, created_mytb_excel_file):
+#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/mytb.xlsx"], check=True)
+
+# def test_created_table(cursor_with_created_mytb):
+#     cursor_with_created_mytb.execute("""
+#         SELECT
+#             column_name,
+#             data_type,
+#             character_maximum_length,
+#             is_nullable,
+#             column_default
+#         FROM
+#             information_schema.columns
+#         WHERE
+#             table_name = 'mytb';
+#     """)
+#     print(cursor_with_created_mytb.fetchall())
+
+#     cursor_with_created_mytb.execute("SELECT * FROM mytb;")
+#     print(cursor_with_created_mytb.fetchall())
+
+
+
+
+# @pytest.mark.parametrize("payload", [ 
+#     ([{
+#         "ids" : [7, 70, 5, 1, 3, 100],
+#         "view_name" : "view1"
+#     }])
+    
+#     ])
+# def test_change_ids(client, payload):
+#     response = client.put("/change_ids" , json=payload )
+#     assert response.status_code == status.HTTP_200_OK
+    
+
+# @pytest.mark.parametrize("payload", [ 
+#     ([{
+#         "ids" : [90],
+#         "view_name" : "view1"
+#     }])
+    
+#     ])
+# def test_add_idss(client, payload):
+#     response = client.post("/add_ids", json=payload)
+#     # print(response.json())
+#     assert response.status_code == status.HTTP_200_OK
+
+
+# @pytest.mark.parametrize("payload", [ 
+#     ([{
+#         "ids" : [7, 70, 5, 1, 3, 100, 7, 70, 5, 1, 3, 100],
+#         "view_name" : "view1"
+#     }])
+    
+#     ])
+# def test_change_ids_allow_dups_in_input(client, payload):
+#     response = client.put("/change_ids_allow_dups_in_input", json=payload)
+#     assert response.status_code == status.HTTP_200_OK
+
+
+# @pytest.mark.parametrize("payload", [ 
+#     ([{
+#         "ids" : [90, 90,90,90, 70],
+#         "view_name" : "view1"
+#     }])
+    
+#     ])
+# def test_add_ids_allow_dups_in_input(client, payload):
+#     response = client.put("/add_ids_allow_dups_in_input", json=payload)
+#     assert response.status_code == status.HTTP_200_OK
+
+
+# @pytest.mark.parametrize("payload", [ 
+#     ([{
+#         "ids" : [90, 100],
+#         "view_name" : "view1"
+#     }])
+    
+#     ])
+# def test_remove_ids(client, payload):
+#     response = client.put("/remove_ids", json=payload)
+#     assert response.status_code == status.HTTP_200_OK

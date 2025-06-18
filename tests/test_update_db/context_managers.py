@@ -1,0 +1,66 @@
+from contextlib import ExitStack, contextmanager
+from typing import List
+import pandas as pd
+
+from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
+from ..common_fixtures import create_file
+
+@contextmanager
+def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
+    """
+    Context manager that creates a temporary Excel file containing multiple sheets.
+    
+    Args:
+        sheets (List[Sheet]): List of Sheet objects, each containing a DataFrame and view metadata.
+        file_name (str): Base name for the generated Excel file (without extension).
+        file_version_dir_tests: Directory path to create the file in (used by create_file()).
+
+    Yields:
+        Dict[str, List[Sheet]]: A dictionary mapping the file name to the list of sheets.
+                                Useful for test verification, though not required if unused.
+    """
+
+    # Create a temporary file with .xlsx extension in the specified directory
+    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name + ".xlsx") as file_path:
+
+        # Open a pandas ExcelWriter to write multiple sheets into the Excel file
+        with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
+            for s in sheets:
+                # Write each sheet's DataFrame to its corresponding sheet name in the Excel file
+                s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
+
+        yield 
+
+
+
+@contextmanager
+def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_version_dir_tests):
+    """
+    Context manager that creates multiple Excel files from an ExcelSheetBundle.
+    
+    Uses ExitStack to dynamically manage multiple context managers for each file being created.
+
+    Args:
+        all_sheets (ExcelSheetBundle): Object that provides access to multiple files and their sheets.
+        file_version_dir_tests: Directory path to create the files in (used by create_file()).
+
+    Yields:
+        None: This context is for side effects only (file creation); does not yield any value.
+    """
+
+    # Get all unique file names from the ExcelSheetBundle
+    file_names = all_sheets.get_all_file_names()
+
+    # ExitStack allows dynamic entering and clean exit of multiple context managers
+    with ExitStack() as stack:
+        for file_name in file_names:
+            # Get all sheets belonging to the current file
+            sheets = all_sheets.get_sheets_of_file(file_name)
+
+            # Enter a context manager that creates the Excel file for this set of sheets
+            stack.enter_context(
+                create_excel_based_on_sheets(sheets, file_name, file_version_dir_tests)
+            )
+
+        # Yield control back to the caller (no value yielded, just managing the context)
+        yield
