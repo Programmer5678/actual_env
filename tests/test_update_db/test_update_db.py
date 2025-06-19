@@ -122,7 +122,7 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
     simple_no_change,
     simple_single_cell_change,
     multi_sheet_same_file_change,
-    multi_sheet_same_file_change_duplicate,  # <-- duplicate restored here
+    multi_sheet_same_file_change_duplicate,  
     change_everywhere,
     multi_cell_change,
     hebrew_change,
@@ -142,6 +142,7 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
     # Generate Excel files in a temp directory, based on the changed sheets.
     # Then run update_db and assert the system behaves as expected.
     with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, file_version_dir_tests):
+
 
         # Perform the update_db request.
         with mute_stdout():
