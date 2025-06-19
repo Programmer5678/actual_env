@@ -36,28 +36,19 @@ def process_id_changes( what_to_change, dependencies, func ):
     return {"detail": changes_str}
 
 
-@router.put("/change_ids", response_model = HandleIdsResponse )
-def change_ids(what_to_change: List[ChangeIdsSheet],  dependencies: Dependencies = Depends(get_dependencies) ):
-    return process_id_changes(what_to_change , dependencies, change_ids_in_excel)
+
+def create_id_route_handler(operation_func, method: str, path: str):
+
+    @router.api_route(path, methods=[method], response_model=HandleIdsResponse)
+    def handler(what_to_change: List[ChangeIdsSheet], dependencies: Dependencies = Depends(get_dependencies)):
+        return process_id_changes(what_to_change, dependencies, operation_func)
+
+    return handler
 
 
-@router.post("/add_ids", response_model = HandleIdsResponse )
-def add_ids(what_to_change: List[ChangeIdsSheet],  dependencies: Dependencies = Depends(get_dependencies) ):
-    # print("say ma nam sassda")
-    return process_id_changes(what_to_change, dependencies, add_ids_in_excel)
-
-
-@router.put("/remove_ids", response_model = HandleIdsResponse )
-def remove_ids(what_to_change: List[ChangeIdsSheet], dependencies: Dependencies = Depends(get_dependencies)):
-    return process_id_changes( what_to_change, dependencies, remove_ids_in_excel)
-
-
-@router.put("/change_ids_allow_dups_in_input", response_model = HandleIdsResponse )
-def change_ids_dups(what_to_change: List[ChangeIdsSheet],  dependencies: Dependencies = Depends(get_dependencies)):
-    return process_id_changes(what_to_change, dependencies, change_ids_in_excel_allow_dups_in_input)
-
-
-@router.put("/add_ids_allow_dups_in_input", response_model = HandleIdsResponse )
-def add_ids_dups(what_to_change: List[ChangeIdsSheet], dependencies: Dependencies = Depends(get_dependencies)):
-    return process_id_changes(what_to_change, dependencies, add_ids_in_excel_allow_dups_in_input)
+change_ids_route = create_id_route_handler(change_ids_in_excel, "PUT", "/change_ids")
+add_ids_route = create_id_route_handler(add_ids_in_excel, "POST", "/add_ids")
+remove_ids_route = create_id_route_handler(remove_ids_in_excel, "PUT", "/remove_ids")
+change_ids_allow_dups_route = create_id_route_handler(change_ids_in_excel_allow_dups_in_input, "PUT", "/change_ids_allow_dups_in_input")
+add_ids_allow_dups_route = create_id_route_handler(add_ids_in_excel_allow_dups_in_input, "PUT", "/add_ids_allow_dups_in_input")
 
