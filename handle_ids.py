@@ -4,8 +4,8 @@ from handle_views import change_ids_of_view, get_ids_from_view
 from dump_views_to_excel import dump_db_to_file
 from excel_git import git_commit_based_on_dependencies
 from typing import List
-from api.models.schemas import ChangeIdsSheet
-
+from api.models.schemas import ChangeIdsSheet, ChangeIdsResponse
+from change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
 
 def remove_dups(what_to):
@@ -29,19 +29,28 @@ def remove_dups(what_to):
         for w in what_to
     ]
 
-from dataclasses import dataclass
 
-@dataclass
-class ChangeIdsExcelTableResult:
-    ids: List[int]
-    view_name: str
-    file_name: str
+# def change_ids_excel_table(cur, w: ChangeIdsSheet) -> ChangeIdsExcelTableResult:
+#     """
+#     Update the database to reflect new IDs for a given view and create any missing rows in the main table.
 
-    def make_detail_string(self) -> str:
-        return f"updated ids to {self.ids} in view {self.view_name} (file: {self.file_name})"
+#     Args:
+#         cur: Database cursor.
+#         w (ChangeIdsSheet): Contains:
+#             - ids: list of IDs to set for the view (duplicates should be removed already).
+#             - view_name: the name of the view to update.
 
+#     Returns:
+#         ChangeIdsExcelTableResult with updated ids, view_name, and file_name.
+#     """
+#     create_new_rows_table_if_id_doesnt_exist(cur, w.ids)
+#     change_ids_of_view(cur, w.ids, w.view_name)
+#     cur.execute("select file_name from views where name = %s", (w.view_name,))
+#     file_name = cur.fetchone()[0]
 
-def change_ids_excel_table(cur, w : ChangeIdsSheet) -> ChangeIdsExcelTableResult:
+#     return ChangeIdsExcelTableResult(w.ids, w.view_name, file_name)
+
+def change_ids_excel_table(cur, w ) -> ChangeIdsExcelTableResult:
     """
     Update the database to reflect new IDs for a given view and create any missing rows in the main table.
 
@@ -70,42 +79,30 @@ def change_ids_excel_table(cur, w : ChangeIdsSheet) -> ChangeIdsExcelTableResult
     return ChangeIdsExcelTableResult(w["ids"], w["view_name"], file_name )
 
 
- 
-
-def change_ids_in_excel(dependencies, what_to_change : List[ChangeIdsSheet]):
-
-    print("what_to_change  booya", what_to_change)
-
+def change_ids_in_excel(dependencies, what_to_change: List[ChangeIdsSheet]):
     """
     For each view in the list, update the IDs in the database and then dump the updated data to
     corresponding Excel files, finally committing the changes to Git.
 
     Args:
         dependencies: dependencies.cur includes Database cursor.
-        what_to_change (list of dict): Each dict contains:
-            - "ids": list of IDs for the view.
-            - "view_name": name of the view to update.
+        what_to_change (List[ChangeIdsSheet]): Each item contains:
+            - ids: list of IDs for the view.
+            - view_name: name of the view to update.
 
-    Behavior:
-        - Calls change_ids_excel_table for each view, collects affected file names.
-        - Dumps updated views to their Excel files.
-        - Commits the changes via Git with an aggregated commit message.
+    Returns:
+        str: aggregated detail message summarizing all changes.
     """
-    file_names_that_changed = set()
+    results = [change_ids_excel_table(dependencies.cur, w) for w in what_to_change]
+    r = ChangeIdsResponse.constructor(results)
 
-    changes_str = ""
-
-    for w in what_to_change:
-        result_of_change_ids = change_ids_excel_table(dependencies.cur, w)
-        changes_str += (result_of_change_ids.make_detail_string() + "\n") #get the string version of the change 
-        file_names_that_changed.add(result_of_change_ids.file_name)
-
-    for file_name in file_names_that_changed:
+    for file_name in r.get_file_names():
         dump_db_to_file(dependencies, file_name)
 
-    git_commit_based_on_dependencies( "this is a commit message reserved for updating ids. \n" + changes_str, dependencies)
+    git_commit_based_on_dependencies(r.detail, dependencies)
 
-    return changes_str
+    return r
+
 
 
 def add_ids_in_excel(dependencies, what_to_add, *, allow_dups_in_input=False):

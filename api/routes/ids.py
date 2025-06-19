@@ -31,15 +31,15 @@ def process_id_changes( what_to_change, dependencies, func ):
         A dict with the details of the changes made (usually a status message).
     """
     # Convert ChangeIdsSheet objects to dictionaries for processing
-    changes_str = func(dependencies, [obj.model_dump() for obj in what_to_change] )
-
-    return {"detail": changes_str}
+    return func(dependencies, [obj.model_dump() for obj in what_to_change] )
 
 
 
 def create_id_route_handler(operation_func, method: str, path: str):
 
-    @router.api_route(path, methods=[method], response_model=HandleIdsResponse)
+    @router.api_route(path, methods=[method]
+    # , response_model=HandleIdsResponse
+    )
     def handler(what_to_change: List[ChangeIdsSheet], dependencies: Dependencies = Depends(get_dependencies)):
         return process_id_changes(what_to_change, dependencies, operation_func)
 
