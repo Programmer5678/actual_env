@@ -51,35 +51,6 @@ def change_ids_excel_table(cur, w: ChangeIdsSheet) -> ChangeIdsExcelTableResult:
 
     return ChangeIdsExcelTableResult(w.ids, w.view_name, file_name)
 
-# def change_ids_excel_table(cur, w ) -> ChangeIdsExcelTableResult:
-#     """
-#     Update the database to reflect new IDs for a given view and create any missing rows in the main table.
-
-#     Args:
-#         cur: Database cursor.
-#         w (dict): Contains:
-#             - "ids": list of IDs to set for the view (duplicates should be removed already).
-#             - "view_name": the name of the view to update.
-
-#     Behavior:
-#         - Ensures that all IDs exist in the main table 'mytb' (via create_new_rows_table_if_id_doesnt_exist).
-#         - Overwrites the IDs stored in the 'views' table for the given view.
-#         - Updates the SQL view itself to select rows with the specified IDs.
-#         - Fetches the filename associated with the view for downstream file dumping.
-
-#     Returns:
-#         dict with keys:
-#             - "msg": confirmation message of update.
-#             - "file_name": name of the Excel file linked to this view.
-#     """
-#     create_new_rows_table_if_id_doesnt_exist(cur, w["ids"])
-#     change_ids_of_view(cur, w["ids"], w["view_name"])
-#     cur.execute("select file_name from views where name = %s", (w["view_name"],))
-#     file_name = cur.fetchone()[0]
-
-#     return ChangeIdsExcelTableResult(w["ids"], w["view_name"], file_name )
-
-
 def change_ids_in_excel(dependencies, what_to_change: List[ChangeIdsSheet]):
     """
     For each view in the list, update the IDs in the database and then dump the updated data to

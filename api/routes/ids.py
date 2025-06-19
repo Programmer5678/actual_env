@@ -15,23 +15,6 @@ from api.dependencies import get_dependencies, Dependencies
 
 router = APIRouter(prefix="", tags=["ID Operations"])
 
-# def process_id_changes( what_to_change, dependencies, func ):
-#     """
-#     General handler to apply changes to IDs in Excel files,
-#     calling the provided 'func' with a DB cursor, the list of changes,
-#     and the file version directory.
-
-#     Args:
-#         cur: Database cursor (or a context providing DB access).
-#         what_to_change: List of ChangeIdsSheet objects representing changes.
-#         file_version_dir: Directory path for file versioning.
-#         func: The specific function to call that performs the change operation.
-
-#     Returns:
-#         A dict with the details of the changes made (usually a status message).
-#     """
-#     return func(dependencies, what_to_change )
-
 
 
 # Helper function to create an API route handler for different ID update operations

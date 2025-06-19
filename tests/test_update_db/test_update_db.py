@@ -22,7 +22,7 @@ from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from .test_state_class import SimpleChangesTestState
 from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
 
-from api.models.schemas import ChangeIdsSheet
+from api.models.schemas import ChangeIdsSheet, ChangeIdsResponse
 
 @contextmanager
 def mute_stdout():
@@ -173,7 +173,9 @@ def test_change_ids_encoded(client, cursor_with_all_views, all_sheets_fixture : 
     with create_excel_files_based_on_all_sheets( all_sheets_fixture, file_version_dir_tests ):
         response = client.put("/change_ids", json=[ids_change.model_dump()] )
         assert response.status_code == status.HTTP_200_OK
-        # print( response.json() )
+        assert ChangeIdsResponse(**response.json())
+        assert response.json()["updated_ids_info"][0]["ids"] == ids_change.ids
+        assert response.json()["updated_ids_info"][0]["view_name"] == ids_change.view_name   
 
 
 
