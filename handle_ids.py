@@ -115,8 +115,8 @@ def add_ids_in_excel(dependencies, what_to_add, *, allow_dups_in_input=False):
         - Updates the views and dumps changes via change_ids_in_excel.
     """
 
-    cur.execute("select * from views where name = 'view1'")
-    print(cur.fetchall())
+    dependencies.cur.execute("select * from views where name = 'view1'")
+    print(dependencies.cur.fetchall())
     print(what_to_add)
     def f(w):
         old_ids = get_ids_from_view( dependencies.cur, w["view_name"] )
