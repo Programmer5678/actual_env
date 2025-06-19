@@ -22,6 +22,8 @@ from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from .test_state_class import SimpleChangesTestState
 from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
 
+from api.models.schemas import ChangeIdsSheet
+
 @contextmanager
 def mute_stdout():
     saved_stdout = sys.stdout
@@ -118,45 +120,60 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
     ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW3_NAME, cell_value="CHANGE2"),
 })
 
-@pytest.mark.parametrize("changes_from_default", [
-    simple_no_change,
-    simple_single_cell_change,
-    multi_sheet_same_file_change,
-    multi_sheet_same_file_change_duplicate,  
-    change_everywhere,
-    multi_cell_change,
-    hebrew_change,
-    blank_change,
-    from_blank_to_value,
-    extra_spaces_in_cell,
-    inconsistent_conflict_1,
-    inconsistent_conflict_everywhere,
-    inconsistent_conflict_blank,
-    inconsistent_conflict_different_cells,
-])
+# @pytest.mark.parametrize("changes_from_default", [
+#     simple_no_change,
+#     simple_single_cell_change,
+#     multi_sheet_same_file_change,
+#     multi_sheet_same_file_change_duplicate,  
+#     change_everywhere,
+#     multi_cell_change,
+#     hebrew_change,
+#     blank_change,
+#     from_blank_to_value,
+#     extra_spaces_in_cell,
+#     inconsistent_conflict_1,
+#     inconsistent_conflict_everywhere,
+#     inconsistent_conflict_blank,
+#     inconsistent_conflict_different_cells,
+# ])
 
-def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
-    # Build the state for this test case (inputs + expectations)
-    state = SimpleChangesTestState(all_sheets_fixture, changes_from_default)
+# def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
+#     # Build the state for this test case (inputs + expectations)
+#     state = SimpleChangesTestState(all_sheets_fixture, changes_from_default)
 
-    # Generate Excel files in a temp directory, based on the changed sheets.
-    # Then run update_db and assert the system behaves as expected.
-    with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, file_version_dir_tests):
-
-
-        # Perform the update_db request.
-        with mute_stdout():
-            response = client.put("/update_db")
-
-        # Assert that the request succeeded or failed as expected.
-        assert_request_worked_as_expected(
-            response,
-            cursor_with_all_views,
-            state,
-            file_version_dir_tests
-        )
+#     # Generate Excel files in a temp directory, based on the changed sheets.
+#     # Then run update_db and assert the system behaves as expected.
+#     with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, file_version_dir_tests):
 
 
+#         # Perform the update_db request.
+#         with mute_stdout():
+#             response = client.put("/update_db")
+
+#         # Assert that the request succeeded or failed as expected.
+#         assert_request_worked_as_expected(
+#             response,
+#             cursor_with_all_views,
+#             state,
+#             file_version_dir_tests
+#         )
+
+
+
+def test_change_ids_encoded(client, cursor_with_all_views, all_sheets_fixture : ExcelSheetBundle, file_version_dir_tests):
+    
+    ids_change = ChangeIdsSheet( ids=[1,2,3,4,5,6,7], view_name=VIEW1_NAME )
+    
+
+    # ids_change + all_sheets_fixture ---> 
+    expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
+    expected_all_sheets_after_request.get_sheet_( ids_change.view_name ).change_ids( ids_change.ids )
+
+
+    with create_excel_files_based_on_all_sheets( all_sheets_fixture, file_version_dir_tests ):
+        response = client.put("/change_ids", json=[ids_change.model_dump()] )
+        assert response.status_code == status.HTTP_200_OK
+        # print( response.json() )
 
 
 

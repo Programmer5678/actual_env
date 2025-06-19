@@ -10,7 +10,17 @@ def extract_view_df_from_table_df(view: ViewInfo, table_df):
     return table_df[table_df['id'].isin(view.ids)][view.col_names]
 
 class Sheet:
-    # 
+
+    def __init__(self, view_info : ViewInfo, table_df):
+        self.view_info = view_info
+        self.table_df = table_df
+        self.extract_sheet_df_from_table_df()
+
+    def extract_sheet_df_from_table_df(self ):
+        self.sheet_df = extract_view_df_from_table_df(view=self.view_info, table_df=self.table_df)
+        #extract from the table_df the sheet_df based on view_info.ids, view_info.col_names
+
+
     def get_file_sheet_belongs_to(self):
         res = self.view_info.file_name
         if not res:
@@ -21,19 +31,17 @@ class Sheet:
     def set_file_sheet_belongs_to(self, file_name):
         self.view_info.file_name = file_name
 
-    def __init__(self, view_info, table_df):
-        self.view_info = view_info
-        self.sheet_df = extract_view_df_from_table_df(view=view_info, table_df=table_df)
-
     def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
-
-        # for (id, col_name, cell_value) in changes.changes:
-        #     if col_name in self.sheet_df.columns:
-        #         self.sheet_df.loc[self.sheet_df['id'] == id, col_name] = cell_value
 
         for change in changes.changes:
             if change.col_name in self.sheet_df.columns:
                 self.sheet_df.loc[self.sheet_df['id'] == change.id, change.col_name] = change.cell_value
+
+    def change_ids(self, ids : List[int]  ):
+
+        self.view_info.set_ids(ids) # set the ids 
+        self.extract_sheet_df_from_table_df()
+
 
 
 
@@ -124,6 +132,7 @@ class ExcelSheetBundle:
             # Update the DataFrame cell where 'id' equals id and column equals col_name
             sheet_df.loc[sheet_df['id'] == change.id, change.col_name] = change.cell_value
 
-
+    def str_func_all_sheet_dfs(self):
+        return "\n".join([str(x.sheet_df) for x in self.get_all_sheets() ]) 
 
 

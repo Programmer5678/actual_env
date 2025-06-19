@@ -3,6 +3,9 @@ from db_lifecycle import *
 from handle_views import change_ids_of_view, get_ids_from_view
 from dump_views_to_excel import dump_db_to_file
 from excel_git import git_commit_based_on_dependencies
+from typing import List
+from api.models.schemas import ChangeIdsSheet
+
 
 
 def remove_dups(what_to):
@@ -26,8 +29,19 @@ def remove_dups(what_to):
         for w in what_to
     ]
 
+from dataclasses import dataclass
 
-def change_ids_excel_table(cur, w):
+@dataclass
+class ChangeIdsExcelTableResult:
+    ids: List[int]
+    view_name: str
+    file_name: str
+
+    def make_detail_string(self) -> str:
+        return f"updated ids to {self.ids} in view {self.view_name} (file: {self.file_name})"
+
+
+def change_ids_excel_table(cur, w : ChangeIdsSheet) -> ChangeIdsExcelTableResult:
     """
     Update the database to reflect new IDs for a given view and create any missing rows in the main table.
 
@@ -53,14 +67,12 @@ def change_ids_excel_table(cur, w):
     cur.execute("select file_name from views where name = %s", (w["view_name"],))
     file_name = cur.fetchone()[0]
 
-    return {
-        "msg": f"updated ids to {w['ids']} in view {w['view_name']} (file: { file_name }) !\n",
-        # "ids" : w['ids'], 
-        "file_name": file_name
-    }
+    return ChangeIdsExcelTableResult(w["ids"], w["view_name"], file_name )
 
 
-def change_ids_in_excel(dependencies, what_to_change):
+ 
+
+def change_ids_in_excel(dependencies, what_to_change : List[ChangeIdsSheet]):
 
     print("what_to_change  booya", what_to_change)
 
@@ -69,7 +81,7 @@ def change_ids_in_excel(dependencies, what_to_change):
     corresponding Excel files, finally committing the changes to Git.
 
     Args:
-        cur: Database cursor.
+        dependencies: dependencies.cur includes Database cursor.
         what_to_change (list of dict): Each dict contains:
             - "ids": list of IDs for the view.
             - "view_name": name of the view to update.
@@ -84,9 +96,9 @@ def change_ids_in_excel(dependencies, what_to_change):
     changes_str = ""
 
     for w in what_to_change:
-        res = change_ids_excel_table(dependencies.cur, w)
-        changes_str += res["msg"]
-        file_names_that_changed.add(res["file_name"])
+        result_of_change_ids = change_ids_excel_table(dependencies.cur, w)
+        changes_str += (result_of_change_ids.make_detail_string() + "\n") #get the string version of the change 
+        file_names_that_changed.add(result_of_change_ids.file_name)
 
     for file_name in file_names_that_changed:
         dump_db_to_file(dependencies, file_name)

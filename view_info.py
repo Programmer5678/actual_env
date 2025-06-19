@@ -124,6 +124,8 @@ class ViewInfo:
         validate_excel_legal(self.excel_df)
         validate_view_matches_sheet_perfectly(self)
 
+    def set_ids(self, ids : List[int]):
+        self.ids = ids
 
 
 
