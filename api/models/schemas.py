@@ -7,9 +7,6 @@ class ChangeIdsSheet(BaseModel):
     ids: List[int]
     view_name: str
 
-class HandleIdsResponse(BaseModel):
-    detail : str
-
 class ChangeIdsResponse(BaseModel):
     updated_ids_info: List[ChangeIdsExcelTableResult]
     detail : str
