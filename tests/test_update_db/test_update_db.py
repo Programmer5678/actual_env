@@ -20,7 +20,7 @@ from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_s
 from tests.test_function_helpers.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from .test_state_class import SimpleChangesTestState
-
+from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
 
 @contextmanager
 def mute_stdout():
@@ -41,81 +41,81 @@ simple_no_change = AllChangesFromDefaultExcels({})
 
 # Changing a cell visible in one view — simplest change
 simple_single_cell_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE")
+    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE")
 })
 
 # Changing same cell multiple sheets of same file — view1 and view2 of file1
 multi_sheet_same_file_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 
 # Duplicate case of multi sheet same file (kept for exact 14 test cases)
 multi_sheet_same_file_change_duplicate = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 
 # Changing same cell everywhere
 change_everywhere = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
 })
 
 # Changing multiple cells at same time
 multi_cell_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
 })
 
 # Changing to Hebrew
 hebrew_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Changing to blank (deleting a cell)
 blank_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
 })
 
 # Changing from blank to "CHANGE"
 from_blank_to_value = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
 })
 
 # Extra spaces in cell — should be consistent and return success
 extra_spaces_in_cell = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="        CHANGE          "),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="        CHANGE          "),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 # Inconsistent changes — 409 conflict
 inconsistent_conflict_1 = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Inconsistent changes — 409 conflict + change everywhere
 inconsistent_conflict_everywhere = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value="שינוי"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Inconsistent changes — 409 conflict + change everywhere + change to blank
 inconsistent_conflict_blank = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view2", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name="view3", cell_value=""),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
 })
 
 # Inconsistent changes — 409 conflict + different cells
 inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view1", cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name="view3", cell_value="CHANGE2"),
+    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW3_NAME, cell_value="CHANGE2"),
 })
 
 @pytest.mark.parametrize("changes_from_default", [
@@ -341,7 +341,7 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
 # @pytest.mark.parametrize("payload", [ 
 #     ([{
 #         "ids" : [7, 70, 5, 1, 3, 100],
-#         "view_name" : "view1"
+#         "view_name" : VIEW1_NAME
 #     }])
     
 #     ])
@@ -353,7 +353,7 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
 # @pytest.mark.parametrize("payload", [ 
 #     ([{
 #         "ids" : [90],
-#         "view_name" : "view1"
+#         "view_name" : VIEW1_NAME
 #     }])
     
 #     ])
@@ -366,7 +366,7 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
 # @pytest.mark.parametrize("payload", [ 
 #     ([{
 #         "ids" : [7, 70, 5, 1, 3, 100, 7, 70, 5, 1, 3, 100],
-#         "view_name" : "view1"
+#         "view_name" : VIEW1_NAME
 #     }])
     
 #     ])
@@ -378,7 +378,7 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
 # @pytest.mark.parametrize("payload", [ 
 #     ([{
 #         "ids" : [90, 90,90,90, 70],
-#         "view_name" : "view1"
+#         "view_name" : VIEW1_NAME
 #     }])
     
 #     ])
@@ -390,7 +390,7 @@ def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, chang
 # @pytest.mark.parametrize("payload", [ 
 #     ([{
 #         "ids" : [90, 100],
-#         "view_name" : "view1"
+#         "view_name" : VIEW1_NAME
 #     }])
     
 #     ])

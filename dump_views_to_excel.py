@@ -35,7 +35,7 @@ def get_view_from_db(cur, view_name):
     cur.execute( sql.SQL("select * from {view}").format(view=sql.Identifier(view_name)) ) 
     return reorder_df_so_id_is_first( get_df_from_cursor(cur) )
 
-# dump any view(including the entire table intself into a file with name = view_name.xlsx)
+# dump any view(including the entire table in itself into a file with name = view_name.xlsx)
 def dump_view_to_file(dependencies, view_name, file_name):
     excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
 
@@ -45,6 +45,7 @@ def dump_view_to_file(dependencies, view_name, file_name):
         df.to_excel(writer, index=False)
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
+
 
 def dump_views_with_pd_excel_writer(cur, view_names, writer):
     for view_name in view_names:

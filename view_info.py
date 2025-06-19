@@ -21,9 +21,15 @@ class WhatToFill:
         # Return list of column names where the flag is True
         return [k for k, v in self.__dict__.items() if v]
 
-
 class ViewInfo:
-    # Attribute types reflecting DB schema:
+    # Attributes represent information about a view (sheet):
+    # - name: the view/sheet name
+    # - col_names: list of column names in the view
+    # - ids: list of relevant row IDs
+    # - file_name: the Excel file this view belongs to (base name)
+    # - file_version_dir: directory containing versions of the Excel file
+    # - excel_file_name: full path (file_version_dir + file_name) for the Excel
+    # - excel_df: DataFrame of the view after reading from Excel
     name: str
     col_names: List[str]
     ids: List[int]
@@ -40,8 +46,11 @@ class ViewInfo:
         ids: Optional[List[int]] = None,
         file_name: Optional[str] = None,
         file_version_dir: Optional[str] = None,
-    ) -> "ViewInfo":  #alternative when i just want to set stuff. no fill in this constructor 
-
+    ) -> "ViewInfo":
+        """
+        Simple constructor — when you want to manually set attributes
+        (does not fetch from DB, does not fill from Excel).
+        """
         obj = cls(name=name)
         obj.col_names = col_names or []
         obj.ids = ids or []
@@ -49,18 +58,35 @@ class ViewInfo:
         obj.file_version_dir = file_version_dir or ""
         return obj
 
-    def __init__(self, name: str, what_to_fill: 'WhatToFill' = None, cur: Optional[Any] = None, file_version_dir: Optional[str] = None):
+    def __init__(
+        self,
+        name: str,
+        what_to_fill: 'WhatToFill' = None,
+        cur: Optional[Any] = None,
+        file_version_dir: Optional[str] = None
+    ):
+        """
+        Constructor — used when you want to fill certain attributes from the database.
+        If a DB cursor is passed in (cur), you must also provide what_to_fill.
+        """
         self.name = name
 
         if cur is not None:
-            if what_to_fill == None:
-                raise Exception("You passed in cursor meaning you want to fill something. so what_to_fill cant be null")
+            if what_to_fill is None:
+                raise Exception(
+                    "You passed in cursor meaning you want to fill something. "
+                    "So what_to_fill can't be null"
+                )
             self.fill(cur, what_to_fill)
 
         if file_version_dir is not None:
             self.set_file_version_dir(file_version_dir)
 
     def fill(self, cur, what_to_fill: 'WhatToFill'):
+        """
+        Fetches selected columns from the 'views' table for this view name,
+        and fills attributes on the object.
+        """
         columns = what_to_fill.as_list()
         if not columns:
             return
@@ -78,16 +104,26 @@ class ViewInfo:
             setattr(self, key, value)
 
     def set_file_version_dir(self, file_version_dir):
+        """
+        Sets the directory where Excel versions are stored.
+        Computes the full excel_file_name from the file_name and this directory.
+        """
         self.file_version_dir = file_version_dir
         self.excel_file_name = file_name_to_excel_file_name(self.file_name, file_version_dir)
 
     def extract_df_from_excel_then_validate(self):
-        
+        """
+        Reads the view sheet from the Excel file into a DataFrame,
+        reformats it, and validates it:
+        - checks that the Excel data is legal
+        - checks that the view and Excel sheet match perfectly
+        """
         self.excel_df = reformat_df(
             read_excel_with_errors(self.excel_file_name, sheet_name=self.name, dtype=str)
         )
         validate_excel_legal(self.excel_df)
         validate_view_matches_sheet_perfectly(self)
+
 
 
 

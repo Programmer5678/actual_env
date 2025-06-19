@@ -186,12 +186,12 @@ def mucking_around():
     # Example call to add IDs, allowing duplicates in input but removing them before DB update
     # add_ids_in_excel_allow_dups_in_input(cur, [
     #     {"ids": [1, 66, 101, 666, 111], "view_name": "viewtest"},
-    #     {"ids": [6666, 66666, 666666], "view_name": "view1"}
+    #     {"ids": [6666, 66666, 666666], "view_name": VIEW1_NAME}
     # ])
 
     remove_ids_in_excel(cur, [
         {"ids": [66, 666], "view_name": "viewtest"},
-        {"ids": [6666, 66666, 666666], "view_name": "view1"}
+        {"ids": [6666, 66666, 666666], "view_name": VIEW1_NAME}
     ])
 
     finish_db(conn, cur)
