@@ -4,25 +4,25 @@ from handle_views import change_and_validate_ids_view, get_ids_from_view
 from dump_views_to_excel import dump_db_to_file
 from excel_git import git_commit_based_on_dependencies
 from typing import List
-from api.models.schemas import ChangeIdsSheet, ChangeIdsResponse
+from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
 from change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
 
-def remove_dups(what_to: List[ChangeIdsSheet]) -> List[ChangeIdsSheet]:
+def remove_dups(what_to: List[UpdateIdsSheet]) -> List[UpdateIdsSheet]:
     """
-    Remove duplicates from the 'ids' list of each ChangeIdsSheet in the input list.
+    Remove duplicates from the 'ids' list of each UpdateIdsSheet in the input list.
 
     Args:
-        what_to (List[ChangeIdsSheet]): Each item contains:
+        what_to (List[UpdateIdsSheet]): Each item contains:
             - ids: list of IDs (possibly with duplicates)
             - view_name: name of the view
 
     Returns:
-        List[ChangeIdsSheet]: Same structure as input but with duplicates removed from 'ids',
+        List[UpdateIdsSheet]: Same structure as input but with duplicates removed from 'ids',
         preserving original order.
     """
     return [
-        ChangeIdsSheet(
+        UpdateIdsSheet(
             ids=list(dict.fromkeys(w.ids)),  # preserve order, remove duplicates
             view_name=w.view_name
         )
@@ -31,14 +31,14 @@ def remove_dups(what_to: List[ChangeIdsSheet]) -> List[ChangeIdsSheet]:
 
 
 
-def change_ids_excel_table(cur, w: ChangeIdsSheet) -> ChangeIdsExcelTableResult:
+def change_ids_excel_table(cur, w: UpdateIdsSheet) -> ChangeIdsExcelTableResult:
     """
     Update the database to reflect new IDs for a given view and create any missing rows in the main table.
     change_and_validate_ids_view raises domain error if any duplicates
 
     Args:
         cur: Database cursor.
-        w (ChangeIdsSheet): Contains:
+        w (UpdateIdsSheet): Contains:
             - ids: list of IDs to set for the view (duplicates should be removed already).
             - view_name: the name of the view to update.
 
@@ -52,14 +52,14 @@ def change_ids_excel_table(cur, w: ChangeIdsSheet) -> ChangeIdsExcelTableResult:
 
     return ChangeIdsExcelTableResult(w.ids, w.view_name, file_name)
 
-def change_ids_in_excel(dependencies, what_to_change: List[ChangeIdsSheet]):
+def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
     """
     For each view in the list, update the IDs in the database and then dump the updated data to
     corresponding Excel files, finally committing the changes to Git.
 
     Args:
         dependencies: dependencies.cur includes Database cursor.
-        what_to_change (List[ChangeIdsSheet]): Each item contains:
+        what_to_change (List[UpdateIdsSheet]): Each item contains:
             - ids: list of IDs for the view.
             - view_name: name of the view to update.
 
@@ -77,22 +77,22 @@ def change_ids_in_excel(dependencies, what_to_change: List[ChangeIdsSheet]):
     return r
 
 
-# For each "change", queries old_ids in view --> then adds to the ChangeIdsSheet.ids (new ids to add)
-def convert_what_to_add_to_what_to_change(what_to_add: List[ChangeIdsSheet], cursor) -> List[ChangeIdsSheet]:
+# For each "change", queries old_ids in view --> then adds to the UpdateIdsSheet.ids (new ids to add)
+def convert_what_to_add_to_what_to_change(what_to_add: List[UpdateIdsSheet], cursor) -> List[UpdateIdsSheet]:
 
-    def f(w: ChangeIdsSheet) -> ChangeIdsSheet:
+    def f(w: UpdateIdsSheet) -> UpdateIdsSheet:
         old_ids = get_ids_from_view(cursor, w.view_name)
-        return ChangeIdsSheet(ids=old_ids + w.ids, view_name=w.view_name)
+        return UpdateIdsSheet(ids=old_ids + w.ids, view_name=w.view_name)
 
     return [f(w) for w in what_to_add]
 
-def add_ids_in_excel(dependencies, what_to_add: List[ChangeIdsSheet], *, allow_dups_in_input=False):
+def add_ids_in_excel(dependencies, what_to_add: List[UpdateIdsSheet], *, allow_dups_in_input=False):
     """
     Add new IDs to views, appending them to existing IDs, and update the database accordingly.
 
     Args:
         dependencies: Contains database cursor.
-        what_to_add (List[ChangeIdsSheet]): Each item contains:
+        what_to_add (List[UpdateIdsSheet]): Each item contains:
             - ids: list of IDs to add.
             - view_name: name of the view to update.
         allow_dups_in_input (bool): If True, duplicates in the input IDs are allowed but will be removed
@@ -108,14 +108,14 @@ def add_ids_in_excel(dependencies, what_to_add: List[ChangeIdsSheet], *, allow_d
     return change_ids_in_excel(dependencies, final_data)
 
 
-def add_ids_in_excel_allow_dups_in_input(dependencies, what_to_add: List[ChangeIdsSheet]):
+def add_ids_in_excel_allow_dups_in_input(dependencies, what_to_add: List[UpdateIdsSheet]):
     """
     Convenience wrapper around add_ids_in_excel to allow duplicates in the input.
     """
     return add_ids_in_excel(dependencies, what_to_add, allow_dups_in_input=True)
 
 
-def change_ids_in_excel_allow_dups_in_input(dependencies, what_to_change: List[ChangeIdsSheet]):
+def change_ids_in_excel_allow_dups_in_input(dependencies, what_to_change: List[UpdateIdsSheet]):
     """
     Wrapper to clean duplicates from input before calling change_ids_in_excel.
     """
@@ -124,18 +124,18 @@ def change_ids_in_excel_allow_dups_in_input(dependencies, what_to_change: List[C
 
 # Remove IDs from views (by subtracting given IDs from current ones)
 # Then updates the views, updates the table (mytb), and dumps changes to the relevant Excel files
-def remove_ids_in_excel(dependencies, what_to_remove: List[ChangeIdsSheet]):
+def remove_ids_in_excel(dependencies, what_to_remove: List[UpdateIdsSheet]):
     """
     For each view: get current IDs, subtract w.ids, update views.
     """
 
-    def f(w: ChangeIdsSheet):
+    def f(w: UpdateIdsSheet):
         new_ids = [
             id_ for id_ in get_ids_from_view(dependencies.cur, w.view_name)
             if id_ not in w.ids
         ]
         new_ids = list(dict.fromkeys(new_ids))  # remove dups but keep order
-        return ChangeIdsSheet(ids=new_ids, view_name=w.view_name)
+        return UpdateIdsSheet(ids=new_ids, view_name=w.view_name)
 
     what_to_change = [f(w) for w in what_to_remove]
 

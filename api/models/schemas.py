@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from typing import List
 from change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
-class ChangeIdsSheet(BaseModel):
+class UpdateIdsSheet(BaseModel):
     ids: List[int]
     view_name: str
 

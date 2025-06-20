@@ -1,7 +1,7 @@
 # api/routes/ids.py
 from fastapi import APIRouter, status, Depends
 from typing import List
-from api.models.schemas import ChangeIdsSheet, ChangeIdsResponse
+from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
 from db_lifecycle import execute_func_that_accesses_db
 from handle_ids import (
     change_ids_in_excel,
@@ -23,7 +23,7 @@ def create_id_route_handler(operation_func, method: str, path: str):
     # Define a FastAPI route with the given path/method, and response model
     @router.api_route(path, methods=[method], response_model=ChangeIdsResponse)
     def handler(
-        what_to_change: List[ChangeIdsSheet],  # input list of ChangeIdSheet(ids to change + sheet) from request body
+        what_to_change: List[UpdateIdsSheet],  # input list of ChangeIdSheet(ids to change + sheet) from request body
         dependencies: Dependencies = Depends(get_dependencies)  # injected dependencies
     ):
         # Call the main processing function with input data + dependencies
