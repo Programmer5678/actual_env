@@ -42,6 +42,7 @@ class Sheet:
         self.view_info.set_ids(ids) # set the ids 
         self.extract_sheet_df_from_table_df()
 
+    
 
 
 

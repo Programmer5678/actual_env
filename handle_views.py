@@ -22,6 +22,7 @@ def validate_unique_ids(ids, view_name):
 def validate_unique_column_names(col_names, view_name):
     validate_no_duplicates(col_names, "column names", view_name)
 
+
 def recreate_view(cur, view_info):
 
     cur.execute(sql.SQL("drop view {view}").format(
@@ -37,7 +38,7 @@ def recreate_view(cur, view_info):
     cur.execute(query) #change the view itself
 
 # this function updates the views and the table storing the filters(columns, ids-->where id = ...) in the views
-def change_ids_of_view(cur, ids, view_name):
+def change_and_validate_ids_view(cur, ids, view_name):
 
     validate_unique_ids(ids, view_name) 
     cur.execute("update views set ids = %s where name = %s ", (ids, view_name)) #changes the table storing the view
@@ -45,9 +46,6 @@ def change_ids_of_view(cur, ids, view_name):
     view_info =  ViewInfo(view_name, WhatToFill(col_names = True), cur)
     view_info.ids = ids
 
-    print("colNames: ", view_info.col_names)
-    print("ids: ", ids)
-    print("view_name: ", view_name)
 
     recreate_view(cur, view_info )
 
@@ -92,7 +90,7 @@ def create_empty_view(cur, view_info):
 
 def create_view(cur, view_info):
     create_empty_view(cur, view_info)
-    change_ids_of_view(cur, view_info.ids, view_info.name)
+    change_and_validate_ids_view(cur, view_info.ids, view_info.name)
     change_col_names_of_view(cur, view_info.col_names, view_info.name)
 
 

@@ -54,7 +54,8 @@ def assert_request_succeeded_as_expected(
     file_version_dir_tests
 ):
     # The API should return 204 NO CONTENT on success.
-    assert response.status_code == status.HTTP_204_NO_CONTENT
+    # assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert response.status_code == status.HTTP_200_OK
 
     # Verify that the views table correctly reflects the actual DB views (ids, columns, consistency).
     assert_db_consistent(cursor_with_all_views)

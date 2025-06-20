@@ -1,6 +1,6 @@
 from excel_to_json import create_new_rows_table_if_id_doesnt_exist
 from db_lifecycle import *
-from handle_views import change_ids_of_view, get_ids_from_view
+from handle_views import change_and_validate_ids_view, get_ids_from_view
 from dump_views_to_excel import dump_db_to_file
 from excel_git import git_commit_based_on_dependencies
 from typing import List
@@ -34,6 +34,7 @@ def remove_dups(what_to: List[ChangeIdsSheet]) -> List[ChangeIdsSheet]:
 def change_ids_excel_table(cur, w: ChangeIdsSheet) -> ChangeIdsExcelTableResult:
     """
     Update the database to reflect new IDs for a given view and create any missing rows in the main table.
+    change_and_validate_ids_view raises domain error if any duplicates
 
     Args:
         cur: Database cursor.
@@ -45,7 +46,7 @@ def change_ids_excel_table(cur, w: ChangeIdsSheet) -> ChangeIdsExcelTableResult:
         ChangeIdsExcelTableResult with updated ids, view_name, and file_name.
     """
     create_new_rows_table_if_id_doesnt_exist(cur, w.ids)
-    change_ids_of_view(cur, w.ids, w.view_name)
+    change_and_validate_ids_view(cur, w.ids, w.view_name) 
     cur.execute("select file_name from views where name = %s", (w.view_name,))
     file_name = cur.fetchone()[0]
 
@@ -76,6 +77,14 @@ def change_ids_in_excel(dependencies, what_to_change: List[ChangeIdsSheet]):
     return r
 
 
+# For each "change", queries old_ids in view --> then adds to the ChangeIdsSheet.ids (new ids to add)
+def convert_what_to_add_to_what_to_change(what_to_add: List[ChangeIdsSheet], cursor) -> List[ChangeIdsSheet]:
+
+    def f(w: ChangeIdsSheet) -> ChangeIdsSheet:
+        old_ids = get_ids_from_view(cursor, w.view_name)
+        return ChangeIdsSheet(ids=old_ids + w.ids, view_name=w.view_name)
+
+    return [f(w) for w in what_to_add]
 
 def add_ids_in_excel(dependencies, what_to_add: List[ChangeIdsSheet], *, allow_dups_in_input=False):
     """
@@ -90,15 +99,8 @@ def add_ids_in_excel(dependencies, what_to_add: List[ChangeIdsSheet], *, allow_d
                                     before writing to the DB to maintain data integrity.
     """
 
-    dependencies.cur.execute("select * from views where name = 'view1'")
-    print(dependencies.cur.fetchall())
-    print(what_to_add)
-
-    def f(w: ChangeIdsSheet):
-        old_ids = get_ids_from_view(dependencies.cur, w.view_name)
-        return ChangeIdsSheet(ids=old_ids + w.ids, view_name=w.view_name)
-
-    what_to_change = [f(w) for w in what_to_add]
+    
+    what_to_change = convert_what_to_add_to_what_to_change(what_to_add, dependencies.cur)    
 
     # If input may contain duplicates, clean them before updating DB
     final_data = remove_dups(what_to_change) if allow_dups_in_input else what_to_change

@@ -8,7 +8,7 @@ import pytest
 from fastapi import status
 
 from ..common_fixtures import create_file
-from .assert_request_worked_as_expected import assert_request_worked_as_expected
+from .assert_request_worked_as_expected import assert_request_worked_as_expected, assert_request_succeeded_as_expected
 from .context_managers import create_excel_files_based_on_all_sheets
 from tests.changes_from_default_excels import (
     AllChangesFromDefaultExcels,
@@ -191,13 +191,74 @@ def assert_change_ids_sheet_match_response_info(ids_changes: List[ChangeIdsSheet
         assert is_subdict(ids_changes[i].model_dump(), response_info[i])
 
 
+def does_contain_duplicates(ids_changes : List[ChangeIdsSheet] ):
+    for c in ids_changes:
+        if len(set(c.ids) ) < len(c.ids): #contains dups
+            return True 
+
+    return False
+
+# # Full test: hit the API endpoint and check that response and Excel files match the expected state
+# def test_change_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests):
+
+#     # Prepare test input: one ChangeIdsSheet (you can add more if you want)
+#     ids_changes = [
+#         ChangeIdsSheet(ids=[1, 2, 3, 4, 5, 6, 100], view_name=VIEW1_NAME)
+#     ]
+
+#     expected_error = does_contain_duplicates(ids_changes)
+
+#     # Compute expected result: how should the sheets look after this request?
+#     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
+#         all_sheets_fixture, ids_changes
+#     )
+
+#     # Build Excel files based on the initial state of sheets
+#     with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests):
+
+#         # Send API request: convert ChangeIdsSheet objects to JSON dicts
+#         response = client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
+
+#         if expected_error:
+#             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+#             return
+
+#         # Check response is OK
+#         assert response.status_code == status.HTTP_200_OK
+
+#         # Validate response can be parsed into ChangeIdsResponse model
+#         assert ChangeIdsResponse(**response.json())
+
+#         # Get the 'updated_ids_info' from the response (list of dicts)
+#         response_info = response.json()["updated_ids_info"]
+
+#         # 'detail' in response is just a human-readable version of this 'updated_ids_info'
+
+#         # Check that response_info matches our original input (ids, view_name must match)
+#         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
+
+#         assert_request_succeeded_as_expected(
+#             response,
+#             cursor_with_all_views,
+#             expected_all_sheets_after_request,
+#             file_version_dir_tests
+#         )
+
+
+
+
+from handle_ids import convert_what_to_add_to_what_to_change
 # Full test: hit the API endpoint and check that response and Excel files match the expected state
-def test_change_ids_encoded(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests):
+def test_add_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests):
 
     # Prepare test input: one ChangeIdsSheet (you can add more if you want)
-    ids_changes = [
-        ChangeIdsSheet(ids=[1, 2, 3, 4, 5, 6, 7], view_name=VIEW1_NAME)
+    ids_additions = [
+        ChangeIdsSheet(ids=[7], view_name=VIEW1_NAME)
     ]
+
+    ids_changes = convert_what_to_add_to_what_to_change(ids_additions, cursor_with_all_views) 
+
+    expected_error = does_contain_duplicates(ids_changes)
 
     # Compute expected result: how should the sheets look after this request?
     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
@@ -209,6 +270,10 @@ def test_change_ids_encoded(client, cursor_with_all_views, all_sheets_fixture: E
 
         # Send API request: convert ChangeIdsSheet objects to JSON dicts
         response = client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
+
+        if expected_error:
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+            return
 
         # Check response is OK
         assert response.status_code == status.HTTP_200_OK
@@ -224,13 +289,12 @@ def test_change_ids_encoded(client, cursor_with_all_views, all_sheets_fixture: E
         # Check that response_info matches our original input (ids, view_name must match)
         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
 
-
-        
-
-
-
-
-
+        assert_request_succeeded_as_expected(
+            response,
+            cursor_with_all_views,
+            expected_all_sheets_after_request,
+            file_version_dir_tests
+        )
 
 
 
