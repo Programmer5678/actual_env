@@ -94,13 +94,18 @@ def convert_what_to_remove_to_what_to_change(what_to_remove: List[UpdateIdsSheet
     
 
 # For each "change", queries old_ids in view --> then adds to the UpdateIdsSheet.ids (new ids to add)
-def convert_what_to_add_to_what_to_change(what_to_add: List[UpdateIdsSheet], cursor) -> List[UpdateIdsSheet]:
+# Also remove duplicates depending on remove_duplicates value
+def convert_what_to_add_to_what_to_change(what_to_add: List[UpdateIdsSheet], cursor, remove_duplicates=False) -> List[UpdateIdsSheet]:
 
     def f(w: UpdateIdsSheet) -> UpdateIdsSheet:
         old_ids = get_ids_from_view(cursor, w.view_name)
         return UpdateIdsSheet(ids=old_ids + w.ids, view_name=w.view_name)
 
-    return [f(w) for w in what_to_add]
+    what_to_change_with_dups = [f(w) for w in what_to_add]
+
+    # If input may contain duplicates, clean them before updating DB
+    return remove_dups(what_to_change_with_dups) if remove_duplicates else what_to_change_with_dups
+        
 
 def add_ids_in_excel(dependencies, what_to_add: List[UpdateIdsSheet], *, allow_dups_in_input=False):
     """
@@ -115,13 +120,8 @@ def add_ids_in_excel(dependencies, what_to_add: List[UpdateIdsSheet], *, allow_d
                                     before writing to the DB to maintain data integrity.
     """
 
-    
-    what_to_change = convert_what_to_add_to_what_to_change(what_to_add, dependencies.cur)    
-
-    # If input may contain duplicates, clean them before updating DB
-    final_data = remove_dups(what_to_change) if allow_dups_in_input else what_to_change
-
-    return change_ids_in_excel(dependencies, final_data)
+    return change_ids_in_excel(dependencies, convert_what_to_add_to_what_to_change(what_to_add, dependencies.cur,
+    remove_duplicates = allow_dups_in_input)  )
 
 
 def add_ids_in_excel_allow_dups_in_input(dependencies, what_to_add: List[UpdateIdsSheet]):

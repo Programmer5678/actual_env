@@ -652,13 +652,10 @@ def test_add_ids(test_context: ContextForTests, ids_additions):
 # # Full test: hit the API endpoint and check that response and Excel files match the expected state
 # def test_add_ids_allow_dups_in_input(test_context: ContextForTests):
 
-#     ids_additions_allow_dups = [UpdateIdsSheet(ids=[5, 100], view_name=VIEW2_NAME)]
+#     ids_additions_allow_dups = [UpdateIdsSheet(ids=[5, 100, 100], view_name=VIEW2_NAME)]
 
 #     # Convert add_ids to change_ids (implementation detail of the API)
 #     ids_changes = convert_what_to_add_to_what_to_change(ids_additions_allow_dups, test_context.cursor_with_all_views)
-
-#     # Determine if the request should fail due to duplicate IDs
-#     expected_error = does_contain_duplicates(ids_changes)
 
 #     # Compute expected mytb_df after this request
 #     expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
@@ -673,12 +670,7 @@ def test_add_ids(test_context: ContextForTests, ids_additions):
 #     with create_excel_files_based_on_all_sheets(test_context.all_sheets_fixture, test_context.file_version_dir_tests):
 
 #         # Send API request: convert UpdateIdsSheet objects to JSON dicts
-#         response = test_context.client.post("/add_ids", json=[x.model_dump() for x in ids_additions_allow_dups])
-
-#         # If error is expected → check that response is 422
-#         if expected_error:
-#             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-#             return
+#         response = test_context.client.put("/add_ids_allow_dups_in_input", json=[x.model_dump() for x in ids_additions_allow_dups])
 
 #         # Otherwise, check that request succeeded
 #         assert response.status_code == status.HTTP_200_OK
