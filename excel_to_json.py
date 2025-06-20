@@ -31,7 +31,7 @@ def create_table(cursor, table_name, excel_columns):
     for col_name in excel_columns:
         if col_name == "id":
             continue
-        cursor.execute(sql.SQL("ALTER TABLE {tbl} ADD COLUMN {col} VARCHAR(100)")
+        cursor.execute(sql.SQL("ALTER TABLE {tbl} ADD COLUMN {col} VARCHAR(100) default '' ")
                        .format(tbl=sql.Identifier(table_name),
                                col=sql.Identifier(col_name)))
 

@@ -2,6 +2,7 @@ from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdate
 from collections import defaultdict
 from typing import List
 from view_info import ViewInfo
+import pandas as pd
 
 
 # takes in a ViewInfo(so name of view, ids, col_names) and a table df 

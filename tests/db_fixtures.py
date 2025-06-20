@@ -13,7 +13,7 @@ def create_mytb_table(cursor, col_names):
 
     # Create SQL fragment: "col_name" VARCHAR(100) for each non-primary-key column
     varchar_columns_sql = sql.SQL(", ").join(
-        sql.Identifier(col_name) + sql.SQL(" VARCHAR(100)")
+        sql.Identifier(col_name) + sql.SQL(" VARCHAR(100) DEFAULT '' ")
         for col_name in col_names[1:]  # Skip the primary key
     )
 

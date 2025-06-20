@@ -202,6 +202,107 @@ def does_contain_duplicates(ids_changes : List[ChangeIdsSheet] ):
 
 
 
+
+
+
+
+
+
+
+import pandas as pd
+
+def get_all_ids_in_change(ids_changes) -> set:
+    """
+    Extract all unique IDs present in the list of ChangeIdsSheet objects.
+
+    Args:
+        ids_changes: List of ChangeIdsSheet instances containing ids and view_names.
+
+    Returns:
+        A set of all unique ids found in ids_changes.
+    """
+    all_ids = set()
+    for change in ids_changes:
+        all_ids.update(change.ids)
+    return all_ids
+
+
+def get_new_ids_to_add(mytb_df: pd.DataFrame, all_ids_in_change: set) -> set:
+    """
+    Determine which IDs from the changes are not yet present in the existing DataFrame.
+
+    Args:
+        mytb_df: Original DataFrame containing existing rows with an "id" column.
+        all_ids_in_change: Set of IDs from the change requests.
+
+    Returns:
+        A set of IDs that are in all_ids_in_change but missing from mytb_df.
+    """
+    all_ids_df = set(mytb_df["id"])
+    return all_ids_in_change - all_ids_df
+
+
+def build_rows_with_ids(new_ids: set, column_names) -> pd.DataFrame:
+    """
+    Construct a DataFrame with one empty row per new ID, filling only the "id" column.
+
+    Args:
+        new_ids: Set of new IDs to add as rows.
+        column_names: Iterable of column names for the DataFrame.
+
+    Returns:
+        A DataFrame containing rows with only the "id" set, other columns as ''.
+    """
+    empty_row_template =  { k : '' for k in column_names}
+    rows = []
+    for id in new_ids:
+        row = empty_row_template.copy()
+        row["id"] = id
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+
+
+
+
+
+
+def compute_expected_mytb_df(mytb_df: pd.DataFrame, ids_changes) -> pd.DataFrame:
+    """
+    Return the expected DataFrame after applying changes.
+
+    This function:
+    - Extracts all unique IDs from the changes.
+    - Finds which of these IDs are not already in the existing DataFrame.
+    - Creates empty rows for those new IDs (only "id" populated).
+    - Concatenates the new rows to the original DataFrame and returns the result.
+
+    Args:
+        mytb_df: The original DataFrame representing the current state.
+        ids_changes: List of ChangeIdsSheet instances describing requested ID changes.
+
+    Returns:
+        A new DataFrame including all original rows plus rows for new IDs added.
+    """
+    all_ids_in_change = get_all_ids_in_change(ids_changes)
+    new_ids_mytb = get_new_ids_to_add(mytb_df, all_ids_in_change)
+    new_rows_df = build_rows_with_ids(new_ids_mytb, mytb_df.columns)
+
+    expected_mytb_df = pd.concat(
+        [mytb_df, new_rows_df],
+        ignore_index=True
+    )
+    return expected_mytb_df
+
+
+
+
+
+
+
+
+
 # Define test cases for parameterize
 change_ids_test_cases = [
 
@@ -280,15 +381,41 @@ change_ids_test_cases = [
     # pytest.param([], id="T15_empty_request"),
 ]
 
+
+def update_table_df(all_sheets_fixture: ExcelSheetBundle, expected_mytb_df: pd.DataFrame) -> ExcelSheetBundle:
+    """
+    Return a new ExcelSheetBundle where each Sheet has its table_df replaced with expected_mytb_df.
+    
+    Args:
+        all_sheets_fixture: The original ExcelSheetBundle containing the Sheets.
+        expected_mytb_df: The new DataFrame to assign as table_df to each Sheet.
+
+    Returns:
+        A new ExcelSheetBundle with updated Sheets.
+    """
+    updated_bundle = ExcelSheetBundle(
+        [Sheet(s.view_info, expected_mytb_df) for s in all_sheets_fixture.get_all_sheets()]
+    )
+    return updated_bundle
+
+from view_info import ViewInfo
+
 @pytest.mark.parametrize("ids_changes", change_ids_test_cases)
-def test_change_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests, ids_changes):
+def test_change_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests, 
+mytb_df, ids_changes):
+
 
     expected_error = does_contain_duplicates(ids_changes)
 
+    expected_mytb_df = compute_expected_mytb_df(mytb_df, ids_changes) 
+
     # Compute expected result: how should the sheets look after this request?
     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-        all_sheets_fixture, ids_changes
+        update_table_df(all_sheets_fixture, expected_mytb_df)
+        , ids_changes
     )
+
+    print( expected_all_sheets_after_request )
 
     # Build Excel files based on the initial state of sheets
     with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests):
