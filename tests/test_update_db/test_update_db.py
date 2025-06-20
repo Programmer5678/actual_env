@@ -23,7 +23,8 @@ from .test_state_class import SimpleChangesTestState
 from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
 
 from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
-from typing import List, Dict
+from typing import Callable, Optional, List, Literal, Dict
+
 
 from tests.conftest import ContextForTests
 
@@ -123,42 +124,42 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
     ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW3_NAME, cell_value="CHANGE2"),
 })
 
-# @pytest.mark.parametrize("changes_from_default", [
-#     simple_no_change,
-#     simple_single_cell_change,
-#     multi_sheet_same_file_change,
-#     multi_sheet_same_file_change_duplicate,  
-#     change_everywhere,
-#     multi_cell_change,
-#     hebrew_change,
-#     blank_change,
-#     from_blank_to_value,
-#     extra_spaces_in_cell,
-#     inconsistent_conflict_1,
-#     inconsistent_conflict_everywhere,
-#     inconsistent_conflict_blank,
-#     inconsistent_conflict_different_cells,
-# ])
-# def test_simple_changes(test_context: ContextForTests, changes_from_default):
+@pytest.mark.parametrize("changes_from_default", [
+    simple_no_change,
+    simple_single_cell_change,
+    multi_sheet_same_file_change,
+    multi_sheet_same_file_change_duplicate,  
+    change_everywhere,
+    multi_cell_change,
+    hebrew_change,
+    blank_change,
+    from_blank_to_value,
+    extra_spaces_in_cell,
+    inconsistent_conflict_1,
+    inconsistent_conflict_everywhere,
+    inconsistent_conflict_blank,
+    inconsistent_conflict_different_cells,
+])
+def test_simple_changes(test_context: ContextForTests, changes_from_default):
 
-#     # Build the state for this test case (inputs + expectations)
-#     state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
+    # Build the state for this test case (inputs + expectations)
+    state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
 
-#     # Generate Excel files in a temp directory, based on the changed sheets.
-#     # Then run update_db and assert the system behaves as expected.
-#     with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, test_context.file_version_dir_tests):
+    # Generate Excel files in a temp directory, based on the changed sheets.
+    # Then run update_db and assert the system behaves as expected.
+    with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, test_context.file_version_dir_tests):
 
-#         # Perform the update_db request.
-#         with mute_stdout():
-#             response = test_context.client.put("/update_db")
+        # Perform the update_db request.
+        with mute_stdout():
+            response = test_context.client.put("/update_db")
 
-#         # Assert that the request succeeded or failed as expected.
-#         assert_request_worked_as_expected(
-#             response,
-#             test_context.cursor_with_all_views,
-#             state,
-#             test_context.file_version_dir_tests
-#         )
+        # Assert that the request succeeded or failed as expected.
+        assert_request_worked_as_expected(
+            response,
+            test_context.cursor_with_all_views,
+            state,
+            test_context.file_version_dir_tests
+        )
 
 
 
@@ -315,6 +316,91 @@ def update_table_df(all_sheets_fixture: ExcelSheetBundle, expected_mytb_df: pd.D
 
 
 
+
+
+
+
+
+def run_update_ids_test(
+    test_context: ContextForTests,
+    input_sheets: List[UpdateIdsSheet],
+    url: str,
+    method: Literal["post", "put"],
+    convert_fn: Callable,
+    should_error_on_duplicates: bool = False,
+    convert_kwargs: Optional[dict] = None
+):
+    """
+    Generalized test runner for any 'update_ids' type API.
+    
+    It converts input → ids_changes, builds expected state, runs the request, and asserts the response + DB state.
+    """
+
+    convert_kwargs = convert_kwargs or {}
+
+    # Convert input → ids_changes
+    ids_changes = convert_fn(input_sheets, test_context.cursor_with_all_views, **convert_kwargs)
+
+    # Determine if the request should fail due to duplicate IDs
+    expected_error = does_contain_duplicates(ids_changes) if should_error_on_duplicates else False
+
+    # Compute expected mytb_df after this request
+    expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
+
+    # Compute expected result: how should the sheets look after this request?
+    expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
+        update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
+        ids_changes
+    )
+
+    # Build Excel files based on the initial state of sheets
+    with create_excel_files_based_on_all_sheets(test_context.all_sheets_fixture, test_context.file_version_dir_tests):
+
+        # Send API request: convert UpdateIdsSheet objects to JSON dicts
+        payload = [x.model_dump() for x in input_sheets]
+
+        if method == "post":
+            response = test_context.client.post(url, json=payload)
+        else:  # method == "put"
+            response = test_context.client.put(url, json=payload)
+
+        # If error is expected → check that response is 422
+        if expected_error:
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+            return
+
+        # Otherwise, check that request succeeded
+        assert response.status_code == status.HTTP_200_OK or response.status_code == 204
+
+        # Validate response can be parsed into ChangeIdsResponse model
+        assert ChangeIdsResponse(**response.json())
+
+        # Get the 'updated_ids_info' from the response (list of dicts)
+        response_info = response.json()["updated_ids_info"]
+
+        # Check that response_info matches our original input (ids, view_name must match)
+        assert_change_ids_sheet_match_response_info(ids_changes, response_info)
+
+        # Final check: database state matches expectations
+        assert_request_succeeded_as_expected(
+            response,
+            test_context.cursor_with_all_views,
+            expected_all_sheets_after_request,
+            test_context.file_version_dir_tests
+        )
+
+
+
+
+
+
+
+
+
+
+
+
+
 # Define test cases for parameterize
 change_ids_test_cases = [
 
@@ -394,53 +480,16 @@ change_ids_test_cases = [
 ]
 from view_info import ViewInfo
 
-# @pytest.mark.parametrize("ids_changes", change_ids_test_cases)
-# def test_change_ids(test_context: ContextForTests, ids_changes):
-
-#     # Determine if the request should fail due to duplicate IDs
-#     expected_error = does_contain_duplicates(ids_changes)
-
-#     # Compute expected mytb_df after this request
-#     expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
-
-#     # Compute expected result: how should the sheets look after this request?
-#     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-#         update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
-#         ids_changes
-#     )
-
-#     print(expected_all_sheets_after_request)
-
-#     # Build Excel files based on the initial state of sheets
-#     with create_excel_files_based_on_all_sheets(test_context.all_sheets_fixture, test_context.file_version_dir_tests):
-
-#         # Send API request: convert UpdateIdsSheet objects to JSON dicts
-#         response = test_context.client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
-
-#         # If error is expected → check that response is 422
-#         if expected_error:
-#             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-#             return
-
-#         # Otherwise, check that request succeeded
-#         assert response.status_code == status.HTTP_200_OK
-
-#         # Validate response can be parsed into ChangeIdsResponse model
-#         assert ChangeIdsResponse(**response.json())
-
-#         # Get the 'updated_ids_info' from the response (list of dicts)
-#         response_info = response.json()["updated_ids_info"]
-
-#         # Check that response_info matches our original input (ids, view_name must match)
-#         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
-
-#         # Final check: database state matches expectations
-#         assert_request_succeeded_as_expected(
-#             response,
-#             test_context.cursor_with_all_views,
-#             expected_all_sheets_after_request,
-#             test_context.file_version_dir_tests
-#         )
+@pytest.mark.parametrize("ids_changes", change_ids_test_cases)
+def test_change_ids(test_context: ContextForTests, ids_changes):
+    run_update_ids_test(
+        test_context,
+        ids_changes,
+        url="/change_ids",
+        method="put",
+        convert_fn=lambda x, cursor: x,
+        should_error_on_duplicates=True
+    )
 
 
 
@@ -450,6 +499,90 @@ from view_info import ViewInfo
 
 
 
+# Define test cases for parameterize
+remove_ids_test_cases = [
+
+    # T1: Basic remove single id
+    pytest.param([
+        UpdateIdsSheet(ids=[1], view_name=VIEW1_NAME)
+    ], id="T1_remove_single_id"),
+
+    # T2: Multiple removes across sheets
+    pytest.param([
+        UpdateIdsSheet(ids=[1], view_name=VIEW1_NAME),
+        UpdateIdsSheet(ids=[1], view_name=VIEW2_NAME)
+    ], id="T2_remove_multiple_sheets"),
+
+    # T3: Remove ids that aren't in sheet — should be fine
+    pytest.param([
+        UpdateIdsSheet(ids=[1, 2, 3, 4, 5], view_name=VIEW1_NAME)
+    ], id="T3_remove_nonexistent_ids_in_sheet"),
+
+    # T4: Remove ALL ids from a sheet
+    pytest.param([
+        UpdateIdsSheet(ids=[1, 4, 8], view_name=VIEW3_NAME)
+    ], id="T4_remove_all_ids_in_sheet"),
+
+    # T5: Remove nothing (empty list)
+    pytest.param([
+        UpdateIdsSheet(ids=[], view_name=VIEW3_NAME)
+    ], id="T5_remove_nothing_from_non_empty_sheet"),
+
+    # T6: Remove nothing from empty sheet
+    pytest.param([
+        UpdateIdsSheet(ids=[], view_name=VIEW4_NAME)
+    ], id="T6_remove_nothing_from_empty_sheet"),
+
+    # T7: Remove ids that aren't in sheet from empty sheet — should be fine
+    pytest.param([
+        UpdateIdsSheet(ids=[1, 2, 3], view_name=VIEW4_NAME)
+    ], id="T7_remove_nonexistent_from_empty_sheet"),
+
+    # T8: Remove ids that don't exist in table at all — should be fine
+    pytest.param([
+        UpdateIdsSheet(ids=[10], view_name=VIEW1_NAME)
+    ], id="T8_remove_nonexistent_id_not_in_table"),
+
+    # T9: Mixed — substantial remove + non-existent id + id in table but not in this sheet
+    pytest.param([
+        UpdateIdsSheet(ids=[10, 1, 5], view_name=VIEW1_NAME)
+    ], id="T9_mixed_removal_ids"),
+
+    # T10: Remove with duplicate ids — should be fine
+    pytest.param([
+        UpdateIdsSheet(ids=[1, 2, 1, 1, 3], view_name=VIEW1_NAME)
+    ], id="T10_remove_with_duplicate_ids"),
+
+    # T11: Remove ids from multiple sheets including one empty sheet
+    pytest.param([
+        UpdateIdsSheet(ids=[1, 4], view_name=VIEW1_NAME),
+        UpdateIdsSheet(ids=[5, 6], view_name=VIEW2_NAME),
+        UpdateIdsSheet(ids=[2], view_name=VIEW4_NAME)  # empty sheet
+    ], id="T11_remove_multiple_sheets_including_empty"),
+
+    # T12: Remove same id across multiple sheets (cross-view)
+    pytest.param([
+        UpdateIdsSheet(ids=[1], view_name=VIEW1_NAME),
+        UpdateIdsSheet(ids=[1], view_name=VIEW2_NAME),
+        UpdateIdsSheet(ids=[1], view_name=VIEW3_NAME)
+    ], id="T12_remove_same_id_multiple_sheets"),
+
+    # T13: Remove large batch of ids (stress test)
+    pytest.param([
+        UpdateIdsSheet(ids=list(range(1, 101)), view_name=VIEW1_NAME)
+    ], id="T13_large_batch_remove"),
+
+    # T14: Remove from all views — full system test
+    pytest.param([
+        UpdateIdsSheet(ids=[6, 1, 4], view_name=VIEW1_NAME),
+        UpdateIdsSheet(ids=[1, 6, 7], view_name=VIEW2_NAME),
+        UpdateIdsSheet(ids=[1, 4, 8], view_name=VIEW3_NAME),
+        UpdateIdsSheet(ids=[1, 2], view_name=VIEW4_NAME)
+    ], id="T14_remove_from_all_views"),
+
+    # T15: Empty remove request (no sheets)
+    pytest.param([], id="T15_empty_remove_request"),
+]
 
 add_ids_test_cases = [
 
@@ -550,96 +683,30 @@ from handle_ids import convert_what_to_add_to_what_to_change
 @pytest.mark.parametrize("ids_additions", add_ids_test_cases)
 # Full test: hit the API endpoint and check that response and Excel files match the expected state
 def test_add_ids(test_context: ContextForTests, ids_additions):
-
-    # Convert add_ids to change_ids (implementation detail of the API)
-    ids_changes = convert_what_to_add_to_what_to_change(ids_additions, test_context.cursor_with_all_views)
-
-    # Determine if the request should fail due to duplicate IDs
-    expected_error = does_contain_duplicates(ids_changes)
-
-    # Compute expected mytb_df after this request
-    expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
-
-    # Compute expected result: how should the sheets look after this request?
-    expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-        update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
-        ids_changes
+    run_update_ids_test(
+        test_context,
+        ids_additions,
+        url="/add_ids",
+        method="post",
+        convert_fn=convert_what_to_add_to_what_to_change,
+        should_error_on_duplicates=True
     )
 
-    # Build Excel files based on the initial state of sheets
-    with create_excel_files_based_on_all_sheets(test_context.all_sheets_fixture, test_context.file_version_dir_tests):
-
-        # Send API request: convert UpdateIdsSheet objects to JSON dicts
-        response = test_context.client.post("/add_ids", json=[x.model_dump() for x in ids_additions])
-
-        # If error is expected → check that response is 422
-        if expected_error:
-            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            return
-
-        # Otherwise, check that request succeeded
-        assert response.status_code == status.HTTP_200_OK
-
-        # Validate response can be parsed into ChangeIdsResponse model
-        assert ChangeIdsResponse(**response.json())
-
-        # Get the 'updated_ids_info' from the response (list of dicts)
-        response_info = response.json()["updated_ids_info"]
-
-        # Check that response_info matches our original input (ids, view_name must match)
-        assert_change_ids_sheet_match_response_info(ids_changes, response_info)
-
-        # Final check: database state matches expectations
-        assert_request_succeeded_as_expected(
-            response,
-            test_context.cursor_with_all_views,
-            expected_all_sheets_after_request,
-            test_context.file_version_dir_tests
-        )
 
 
-# def test_change_ids_allow_dups_in_input(test_context: ContextForTests ):
 
-#     ids_changes_allow_dups = [ UpdateIdsSheet(ids=[1, 1], view_name=VIEW1_NAME)  ]
 
-#     ids_changes = [ UpdateIdsSheet(ids=[1], view_name=VIEW1_NAME) ] #dups removed
 
-#     # Compute expected mytb_df after this request
-#     expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
-
-#     # Compute expected result: how should the sheets look after this request?
-#     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-#         update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
-#         ids_changes
-#     )
-
-#     print(expected_all_sheets_after_request)
-
-#     # Build Excel files based on the initial state of sheets
-#     with create_excel_files_based_on_all_sheets(test_context.all_sheets_fixture, test_context.file_version_dir_tests):
-
-#         # Send API request: convert UpdateIdsSheet objects to JSON dicts
-#         response = test_context.client.put("/change_ids_allow_dups_in_input", json=[x.model_dump() for x in ids_changes_allow_dups])
-
-#         # Otherwise, check that request succeeded
-#         assert response.status_code == status.HTTP_200_OK
-
-#         # Validate response can be parsed into ChangeIdsResponse model
-#         assert ChangeIdsResponse(**response.json())
-
-#         # Get the 'updated_ids_info' from the response (list of dicts)
-#         response_info = response.json()["updated_ids_info"]
-
-#         # Check that response_info matches our original input (ids, view_name must match)
-#         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
-
-#         # Final check: database state matches expectations
-#         assert_request_succeeded_as_expected(
-#             response,
-#             test_context.cursor_with_all_views,
-#             expected_all_sheets_after_request,
-#             test_context.file_version_dir_tests
-#         )
+from handle_ids import remove_dups
+@pytest.mark.parametrize("ids_changes_allow_dups", change_ids_test_cases)
+def test_change_ids_allow_dups_in_input(test_context: ContextForTests, ids_changes_allow_dups):
+    run_update_ids_test(
+        test_context,
+        ids_changes_allow_dups,
+        url="/change_ids_allow_dups_in_input",
+        method="put",
+        convert_fn=lambda x, cursor: remove_dups(x)
+    )
 
 
 
@@ -648,58 +715,31 @@ def test_add_ids(test_context: ContextForTests, ids_additions):
 
 
 
-# from handle_ids import convert_what_to_add_to_what_to_change
-# # Full test: hit the API endpoint and check that response and Excel files match the expected state
-# def test_add_ids_allow_dups_in_input(test_context: ContextForTests):
 
-#     ids_additions_allow_dups = [UpdateIdsSheet(ids=[5, 100, 100], view_name=VIEW2_NAME)]
-
-#     # Convert add_ids to change_ids (implementation detail of the API)
-#     ids_changes = convert_what_to_add_to_what_to_change(ids_additions_allow_dups, test_context.cursor_with_all_views)
-
-#     # Compute expected mytb_df after this request
-#     expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
-
-#     # Compute expected result: how should the sheets look after this request?
-#     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-#         update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
-#         ids_changes
-#     )
-
-#     # Build Excel files based on the initial state of sheets
-#     with create_excel_files_based_on_all_sheets(test_context.all_sheets_fixture, test_context.file_version_dir_tests):
-
-#         # Send API request: convert UpdateIdsSheet objects to JSON dicts
-#         response = test_context.client.put("/add_ids_allow_dups_in_input", json=[x.model_dump() for x in ids_additions_allow_dups])
-
-#         # Otherwise, check that request succeeded
-#         assert response.status_code == status.HTTP_200_OK
-
-#         # Validate response can be parsed into ChangeIdsResponse model
-#         assert ChangeIdsResponse(**response.json())
-
-#         # Get the 'updated_ids_info' from the response (list of dicts)
-#         response_info = response.json()["updated_ids_info"]
-
-#         # Check that response_info matches our original input (ids, view_name must match)
-#         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
-
-#         # Final check: database state matches expectations
-#         assert_request_succeeded_as_expected(
-#             response,
-#             test_context.cursor_with_all_views,
-#             expected_all_sheets_after_request,
-#             test_context.file_version_dir_tests
-#         )
+from handle_ids import convert_what_to_add_to_what_to_change
+@pytest.mark.parametrize("ids_additions_allow_dups", add_ids_test_cases)
+# Full test: hit the API endpoint and check that response and Excel files match the expected state
+def test_add_ids_allow_dups_in_input(test_context: ContextForTests, ids_additions_allow_dups):
+    run_update_ids_test(
+        test_context,
+        ids_additions_allow_dups,
+        url="/add_ids_allow_dups_in_input",
+        method="put",
+        convert_fn=convert_what_to_add_to_what_to_change,
+        convert_kwargs={"remove_duplicates": True}
+    )
 
 
-
-
-# def test_remove_ids(test_context: ContextForTests):
-
-#     ids_changes = convert_what_to_remove_to_what_to_change(ids_getting_removed, test_context.cursor_with_all_views)
-
-
+from handle_ids import convert_what_to_remove_to_what_to_change
+@pytest.mark.parametrize("ids_getting_removed", remove_ids_test_cases)
+def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
+    run_update_ids_test(
+        test_context,
+        ids_getting_removed,
+        url="/remove_ids",
+        method="put",
+        convert_fn=convert_what_to_remove_to_what_to_change
+    )
 
 
 

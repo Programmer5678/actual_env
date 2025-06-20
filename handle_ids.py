@@ -93,6 +93,7 @@ def convert_what_to_remove_to_what_to_change(what_to_remove: List[UpdateIdsSheet
 
     
 
+
 # For each "change", queries old_ids in view --> then adds to the UpdateIdsSheet.ids (new ids to add)
 # Also remove duplicates depending on remove_duplicates value
 def convert_what_to_add_to_what_to_change(what_to_add: List[UpdateIdsSheet], cursor, remove_duplicates=False) -> List[UpdateIdsSheet]:
