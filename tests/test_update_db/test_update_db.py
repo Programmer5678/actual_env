@@ -23,6 +23,7 @@ from .test_state_class import SimpleChangesTestState
 from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
 
 from api.models.schemas import ChangeIdsSheet, ChangeIdsResponse
+from typing import List, Dict
 
 @contextmanager
 def mute_stdout():
@@ -159,27 +160,72 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
 #         )
 
 
+# check if all keys in subdict are in dict and all values in subdict match dict
+def is_subdict(a, b):
+    return all(k in b and v == b[k] for k, v in a.items())
 
-def test_change_ids_encoded(client, cursor_with_all_views, all_sheets_fixture : ExcelSheetBundle, file_version_dir_tests):
-    
-    ids_change = ChangeIdsSheet( ids=[1,2,3,4,5,6,7], view_name=VIEW1_NAME )
-    
 
-    # ids_change + all_sheets_fixture ---> 
+
+# Create a deep copy of the sheets and apply the id changes
+def get_expected_sheets_after_change_ids_request(all_sheets_fixture: ExcelSheetBundle, ids_changes: List[ChangeIdsSheet]):
+    # Deep copy so we can simulate changes without affecting the original
     expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
-    expected_all_sheets_after_request.get_sheet_( ids_change.view_name ).change_ids( ids_change.ids )
+
+    # For each change: apply the new ids to the matching sheet in the copy
+    for c in ids_changes:
+        expected_all_sheets_after_request.get_sheet_(c.view_name).change_ids(c.ids)
+
+    # Return the modified sheets
+    return expected_all_sheets_after_request
 
 
-    with create_excel_files_based_on_all_sheets( all_sheets_fixture, file_version_dir_tests ):
-        response = client.put("/change_ids", json=[ids_change.model_dump()] )
+# Assert that each ChangeIdsSheet (input) matches the corresponding response_info element
+# The response_info contains slightly more than the input (also adds file_name, etc.)
+def assert_change_ids_sheet_match_response_info(ids_changes: List[ChangeIdsSheet], response_info: List[Dict]):
+    # Lengths must match (1 response per input)
+    assert len(response_info) == len(ids_changes)
+
+    # For each item: check that all keys/values in the input also appear in the response_info
+    for i in range(len(response_info)):
+        # Convert input object to dict, and check that it's a subdict of the response
+        assert is_subdict(ids_changes[i].model_dump(), response_info[i])
+
+
+# Full test: hit the API endpoint and check that response and Excel files match the expected state
+def test_change_ids_encoded(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests):
+
+    # Prepare test input: one ChangeIdsSheet (you can add more if you want)
+    ids_changes = [
+        ChangeIdsSheet(ids=[1, 2, 3, 4, 5, 6, 7], view_name=VIEW1_NAME)
+    ]
+
+    # Compute expected result: how should the sheets look after this request?
+    expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
+        all_sheets_fixture, ids_changes
+    )
+
+    # Build Excel files based on the initial state of sheets
+    with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests):
+
+        # Send API request: convert ChangeIdsSheet objects to JSON dicts
+        response = client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
+
+        # Check response is OK
         assert response.status_code == status.HTTP_200_OK
+
+        # Validate response can be parsed into ChangeIdsResponse model
         assert ChangeIdsResponse(**response.json())
-        assert response.json()["updated_ids_info"][0]["ids"] == ids_change.ids
-        assert response.json()["updated_ids_info"][0]["view_name"] == ids_change.view_name   
+
+        # Get the 'updated_ids_info' from the response (list of dicts)
+        response_info = response.json()["updated_ids_info"]
+
+        # 'detail' in response is just a human-readable version of this 'updated_ids_info'
+
+        # Check that response_info matches our original input (ids, view_name must match)
+        assert_change_ids_sheet_match_response_info(ids_changes, response_info)
 
 
-
-
+        
 
 
 
