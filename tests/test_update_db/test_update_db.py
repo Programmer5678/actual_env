@@ -198,13 +198,141 @@ def does_contain_duplicates(ids_changes : List[ChangeIdsSheet] ):
 
     return False
 
+
+
+
+
+# Define test cases for parameterize
+change_ids_test_cases = [
+
+    # # T1: ChangeIds view1 to 1 2 3 4 5 6
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[1, 2, 3, 4, 5, 6], view_name=VIEW1_NAME)
+    # ], id="T1_basic_change_view1"),
+
+    # # T2: ChangeIds view2 to 8, 4, 1 (same ids)
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[8, 4, 1], view_name=VIEW2_NAME)
+    # ], id="T2_basic_change_view2"),
+
+    # # T3: ChangeIds view4 from empty → 4,5
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[4, 5], view_name=VIEW4_NAME)
+    # ], id="T3_add_ids_to_empty"),
+
+    # # T4: ChangeIds view1 to empty []
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[], view_name=VIEW1_NAME)
+    # ], id="T4_clear_sheet"),
+
+    # # T5: Multiple changes (view1→[], view2→8,4,1, view4→4,5)
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[], view_name=VIEW1_NAME),
+    #     ChangeIdsSheet(ids=[8, 4, 1], view_name=VIEW2_NAME),
+    #     ChangeIdsSheet(ids=[4, 5], view_name=VIEW4_NAME)
+    # ], id="T5_multiple_changes"),
+
+    # T6: Add id not in table (view3→1,10)
+    pytest.param([
+        ChangeIdsSheet(ids=[1, 10], view_name=VIEW3_NAME)
+    ], id="T6_add_nonexistent_id_one_sheet"),
+
+    # # T7: Add same nonexistent id in 2 sheets (id=10)
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[10], view_name=VIEW1_NAME),
+    #     ChangeIdsSheet(ids=[10], view_name=VIEW2_NAME)
+    # ], id="T7_add_same_nonexistent_id_multiple_sheets"),
+
+    # # T8: Add different nonexistent ids in 2 sheets
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[10], view_name=VIEW1_NAME),
+    #     ChangeIdsSheet(ids=[11], view_name=VIEW2_NAME)
+    # ], id="T8_add_different_nonexistent_ids"),
+
+    # # T9: Invalid change — duplicates in same sheet
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[1, 1], view_name=VIEW1_NAME)
+    # ], id="T9_invalid_duplicates"),
+
+    # # T10: Mixed valid/invalid (view1 invalid, view2 valid)
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[1, 1], view_name=VIEW1_NAME),
+    #     ChangeIdsSheet(ids=[5], view_name=VIEW2_NAME)
+    # ], id="T10_mixed_valid_invalid"),
+
+    # # T11: Reorder existing ids
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[4, 1, 6], view_name=VIEW1_NAME)
+    # ], id="T11_reorder_ids"),
+
+    # # T12: Stress test — large number of ids (view4)
+    # pytest.param([
+    #     ChangeIdsSheet(ids=list(range(1, 151)), view_name=VIEW4_NAME)
+    # ], id="T12_large_number_of_ids"),
+
+    # # T14: Same ids in multiple views (cross-view duplicates allowed?)
+    # pytest.param([
+    #     ChangeIdsSheet(ids=[1, 2, 3], view_name=VIEW1_NAME),
+    #     ChangeIdsSheet(ids=[1, 2, 3], view_name=VIEW2_NAME)
+    # ], id="T14_same_ids_multiple_views"),
+
+    # # T15: Empty change request (no sheets)
+    # pytest.param([], id="T15_empty_request"),
+]
+
+@pytest.mark.parametrize("ids_changes", change_ids_test_cases)
+def test_change_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests, ids_changes):
+
+    expected_error = does_contain_duplicates(ids_changes)
+
+    # Compute expected result: how should the sheets look after this request?
+    expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
+        all_sheets_fixture, ids_changes
+    )
+
+    # Build Excel files based on the initial state of sheets
+    with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests):
+
+        # Send API request: convert ChangeIdsSheet objects to JSON dicts
+        response = client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
+
+        if expected_error:
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+            return
+
+        # Check response is OK
+        assert response.status_code == status.HTTP_200_OK
+
+        # Validate response can be parsed into ChangeIdsResponse model
+        assert ChangeIdsResponse(**response.json())
+
+        # Get the 'updated_ids_info' from the response (list of dicts)
+        response_info = response.json()["updated_ids_info"]
+
+        # Check that response_info matches our original input (ids, view_name must match)
+        assert_change_ids_sheet_match_response_info(ids_changes, response_info)
+
+        assert_request_succeeded_as_expected(
+            response,
+            cursor_with_all_views,
+            expected_all_sheets_after_request,
+            file_version_dir_tests
+        )
+
+
+
+
+
+# from handle_ids import convert_what_to_add_to_what_to_change
 # # Full test: hit the API endpoint and check that response and Excel files match the expected state
-# def test_change_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests):
+# def test_add_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests):
 
 #     # Prepare test input: one ChangeIdsSheet (you can add more if you want)
-#     ids_changes = [
-#         ChangeIdsSheet(ids=[1, 2, 3, 4, 5, 6, 100], view_name=VIEW1_NAME)
+#     ids_additions = [
+#         ChangeIdsSheet(ids=[7], view_name=VIEW1_NAME)
 #     ]
+
+#     ids_changes = convert_what_to_add_to_what_to_change(ids_additions, cursor_with_all_views) 
 
 #     expected_error = does_contain_duplicates(ids_changes)
 
@@ -243,58 +371,6 @@ def does_contain_duplicates(ids_changes : List[ChangeIdsSheet] ):
 #             expected_all_sheets_after_request,
 #             file_version_dir_tests
 #         )
-
-
-
-
-from handle_ids import convert_what_to_add_to_what_to_change
-# Full test: hit the API endpoint and check that response and Excel files match the expected state
-def test_add_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests):
-
-    # Prepare test input: one ChangeIdsSheet (you can add more if you want)
-    ids_additions = [
-        ChangeIdsSheet(ids=[7], view_name=VIEW1_NAME)
-    ]
-
-    ids_changes = convert_what_to_add_to_what_to_change(ids_additions, cursor_with_all_views) 
-
-    expected_error = does_contain_duplicates(ids_changes)
-
-    # Compute expected result: how should the sheets look after this request?
-    expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-        all_sheets_fixture, ids_changes
-    )
-
-    # Build Excel files based on the initial state of sheets
-    with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests):
-
-        # Send API request: convert ChangeIdsSheet objects to JSON dicts
-        response = client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
-
-        if expected_error:
-            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-            return
-
-        # Check response is OK
-        assert response.status_code == status.HTTP_200_OK
-
-        # Validate response can be parsed into ChangeIdsResponse model
-        assert ChangeIdsResponse(**response.json())
-
-        # Get the 'updated_ids_info' from the response (list of dicts)
-        response_info = response.json()["updated_ids_info"]
-
-        # 'detail' in response is just a human-readable version of this 'updated_ids_info'
-
-        # Check that response_info matches our original input (ids, view_name must match)
-        assert_change_ids_sheet_match_response_info(ids_changes, response_info)
-
-        assert_request_succeeded_as_expected(
-            response,
-            cursor_with_all_views,
-            expected_all_sheets_after_request,
-            file_version_dir_tests
-        )
 
 
 
