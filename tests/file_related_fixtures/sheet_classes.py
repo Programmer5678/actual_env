@@ -40,7 +40,8 @@ class Sheet:
 
     def change_ids(self, ids : List[int]  ):
 
-        self.view_info.set_ids(ids) # set the ids 
+        self.view_info.set_ids(ids)
+        # self.view_info.set_ids(list( dict.fromkeys(ids) )) # set the ids 
         self.extract_sheet_df_from_table_df()
 
     

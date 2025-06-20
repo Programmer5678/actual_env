@@ -77,6 +77,22 @@ def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
     return r
 
 
+#for each UpdateIdsSheet get all the ids NOT in what_to_remove --> so new ids = ids in sheet - ids_to_remove
+#thats how we convert what_to_remvoe to what_to_change
+def convert_what_to_remove_to_what_to_change(what_to_remove: List[UpdateIdsSheet], cursor) -> List[UpdateIdsSheet]:
+
+    def f(w: UpdateIdsSheet):
+        new_ids = [
+            id_ for id_ in get_ids_from_view(cursor, w.view_name) 
+            if id_ not in w.ids
+        ] # get all the ids not in view already
+        new_ids = list(dict.fromkeys(new_ids))  # remove dups but keep order
+        return UpdateIdsSheet(ids=new_ids, view_name=w.view_name)
+
+    return [f(w) for w in what_to_remove]
+
+    
+
 # For each "change", queries old_ids in view --> then adds to the UpdateIdsSheet.ids (new ids to add)
 def convert_what_to_add_to_what_to_change(what_to_add: List[UpdateIdsSheet], cursor) -> List[UpdateIdsSheet]:
 
@@ -129,15 +145,7 @@ def remove_ids_in_excel(dependencies, what_to_remove: List[UpdateIdsSheet]):
     For each view: get current IDs, subtract w.ids, update views.
     """
 
-    def f(w: UpdateIdsSheet):
-        new_ids = [
-            id_ for id_ in get_ids_from_view(dependencies.cur, w.view_name)
-            if id_ not in w.ids
-        ]
-        new_ids = list(dict.fromkeys(new_ids))  # remove dups but keep order
-        return UpdateIdsSheet(ids=new_ids, view_name=w.view_name)
-
-    what_to_change = [f(w) for w in what_to_remove]
+    what_to_change = convert_what_to_remove_to_what_to_change(what_to_remove, dependencies.cur)
 
     return change_ids_in_excel(dependencies, what_to_change)
 
