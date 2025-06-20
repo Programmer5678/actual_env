@@ -25,6 +25,8 @@ from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
 from api.models.schemas import ChangeIdsSheet, ChangeIdsResponse
 from typing import List, Dict
 
+from tests.conftest import ContextForTests
+
 @contextmanager
 def mute_stdout():
     saved_stdout = sys.stdout
@@ -137,27 +139,28 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
 #     inconsistent_conflict_blank,
 #     inconsistent_conflict_different_cells,
 # ])
+# def test_simple_changes(test_context: ContextForTests, changes_from_default):
 
-# def test_simple_changes(client, cursor_with_all_views, all_sheets_fixture, changes_from_default, file_version_dir_tests):
 #     # Build the state for this test case (inputs + expectations)
-#     state = SimpleChangesTestState(all_sheets_fixture, changes_from_default)
+#     state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
 
 #     # Generate Excel files in a temp directory, based on the changed sheets.
 #     # Then run update_db and assert the system behaves as expected.
-#     with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, file_version_dir_tests):
-
+#     with create_excel_files_based_on_all_sheets(state.all_sheets_after_implementing_changes, test_context.file_version_dir_tests):
 
 #         # Perform the update_db request.
 #         with mute_stdout():
-#             response = client.put("/update_db")
+#             response = test_context.client.put("/update_db")
 
 #         # Assert that the request succeeded or failed as expected.
 #         assert_request_worked_as_expected(
 #             response,
-#             cursor_with_all_views,
+#             test_context.cursor_with_all_views,
 #             state,
-#             file_version_dir_tests
+#             test_context.file_version_dir_tests
 #         )
+
+
 
 
 # check if all keys in subdict are in dict and all values in subdict match dict
@@ -260,11 +263,6 @@ def build_rows_with_ids(new_ids: set, column_names) -> pd.DataFrame:
         row["id"] = id
         rows.append(row)
     return pd.DataFrame(rows)
-
-
-
-
-
 
 
 
@@ -401,33 +399,34 @@ def update_table_df(all_sheets_fixture: ExcelSheetBundle, expected_mytb_df: pd.D
 from view_info import ViewInfo
 
 @pytest.mark.parametrize("ids_changes", change_ids_test_cases)
-def test_change_ids(client, cursor_with_all_views, all_sheets_fixture: ExcelSheetBundle, file_version_dir_tests, 
-mytb_df, ids_changes):
+def test_change_ids(test_context: ContextForTests, ids_changes):
 
-
+    # Determine if the request should fail due to duplicate IDs
     expected_error = does_contain_duplicates(ids_changes)
 
-    expected_mytb_df = compute_expected_mytb_df(mytb_df, ids_changes) 
+    # Compute expected mytb_df after this request
+    expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
 
     # Compute expected result: how should the sheets look after this request?
     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-        update_table_df(all_sheets_fixture, expected_mytb_df)
-        , ids_changes
+        update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
+        ids_changes
     )
 
-    print( expected_all_sheets_after_request )
+    print(expected_all_sheets_after_request)
 
     # Build Excel files based on the initial state of sheets
-    with create_excel_files_based_on_all_sheets(all_sheets_fixture, file_version_dir_tests):
+    with create_excel_files_based_on_all_sheets(test_context.all_sheets_fixture, test_context.file_version_dir_tests):
 
         # Send API request: convert ChangeIdsSheet objects to JSON dicts
-        response = client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
+        response = test_context.client.put("/change_ids", json=[x.model_dump() for x in ids_changes])
 
+        # If error is expected → check that response is 422
         if expected_error:
             assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
             return
 
-        # Check response is OK
+        # Otherwise, check that request succeeded
         assert response.status_code == status.HTTP_200_OK
 
         # Validate response can be parsed into ChangeIdsResponse model
@@ -439,12 +438,14 @@ mytb_df, ids_changes):
         # Check that response_info matches our original input (ids, view_name must match)
         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
 
+        # Final check: database state matches expectations
         assert_request_succeeded_as_expected(
             response,
-            cursor_with_all_views,
+            test_context.cursor_with_all_views,
             expected_all_sheets_after_request,
-            file_version_dir_tests
+            test_context.file_version_dir_tests
         )
+
 
 
 

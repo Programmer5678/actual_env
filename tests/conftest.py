@@ -5,6 +5,7 @@ from api.dependencies import Dependencies, get_dependencies, open_db, finish_db
 from .common_fixtures import *
 from .db_fixtures import *
 from .file_related_fixtures.excel_fixtures import *
+from dataclasses import dataclass
 
 # Fixture to provide a database cursor for use in tests
 @pytest.fixture
@@ -37,3 +38,21 @@ def client(cursor, file_version_dir_tests):
     finally:
         # Clean up by clearing the dependency overrides after the test
         app.dependency_overrides.clear()
+
+@dataclass
+class ContextForTests:
+    client: any
+    cursor_with_all_views: any
+    all_sheets_fixture: any  # ExcelSheetBundle
+    file_version_dir_tests: any
+    mytb_df: any  # pd.DataFrame
+
+@pytest.fixture
+def test_context(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests, mytb_df):
+    return ContextForTests(
+        client=client,
+        cursor_with_all_views=cursor_with_all_views,
+        all_sheets_fixture=all_sheets_fixture,
+        file_version_dir_tests=file_version_dir_tests,
+        mytb_df=mytb_df
+    )
