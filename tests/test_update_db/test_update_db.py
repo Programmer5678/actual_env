@@ -51,6 +51,18 @@ class ApiResponseValidation:
     assert_response_fn: Optional[Callable] = None
 
 
+@dataclass
+class UpdateIdsInputsToCalculateResponseValidation:
+    """
+    Holds all inputs required to compute the expected ApiResponseValidation
+    for an update_ids type test.
+
+    Used by run_update_ids_test.
+    """
+    sheet_updates_for_api: List[UpdateIdsSheet]
+    compute_ids_changes_fn: Callable
+    should_error_on_duplicates: bool = False
+    compute_ids_changes_kwargs: Optional[dict] = None
 
 
 
@@ -108,45 +120,43 @@ def run_api_test(
 
 def run_update_ids_test(
     test_context: ContextForTests,
-    sheet_updates_for_api: List[UpdateIdsSheet],  # input sheets for API
-    url: str,  # API endpoint URL
-    method: Literal["post", "put"],  # HTTP method
-    compute_ids_changes_fn: Callable,  # function to compute IDs changes for expected state
-    should_error_on_duplicates: bool = False,
-    compute_ids_changes_kwargs: Optional[dict] = None,
-    payload: Optional[dict | list] = None  # optional explicit payload (usually derived from sheet_updates_for_api)
+    inputs_to_calc_validation: UpdateIdsInputsToCalculateResponseValidation,
+    url: str,
+    method: Literal["post", "put"],
+    payload: Optional[dict | list] = None
 ):
     """
     Generalized test runner for any 'update_ids' type API.
-    
-    It computes the expected response validation, then calls run_api_test with ApiResponseValidation.
+
+    It computes the expected ApiResponseValidation using the given inputs,
+    then runs the API test.
     """
-    compute_ids_changes_kwargs = compute_ids_changes_kwargs or {}
+    compute_ids_changes_kwargs = inputs_to_calc_validation.compute_ids_changes_kwargs or {}
 
     # Compute actual ID changes for expected results
-    ids_changes = compute_ids_changes_fn(
-        sheet_updates_for_api,
+    ids_changes = inputs_to_calc_validation.compute_ids_changes_fn(
+        inputs_to_calc_validation.sheet_updates_for_api,
         test_context.cursor_with_all_views,
         **compute_ids_changes_kwargs
     )
 
-    # Determine expected error status code if duplicates and error expected
+    # Determine expected error status code if duplicates
     expected_error_status_code = (
         status.HTTP_422_UNPROCESSABLE_ENTITY
-        if (should_error_on_duplicates and does_contain_duplicates(ids_changes))
+        if (inputs_to_calc_validation.should_error_on_duplicates and does_contain_duplicates(ids_changes))
         else None
     )
 
-    # Compute expected mytb_df after the changes
+    # Compute expected mytb_df after changes
     expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
 
-    # Compute expected sheets after the request
+    # Compute expected sheets after request
     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
         update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
         ids_changes
     )
 
-    # Define the assert_response_fn to validate ChangeIdsResponse model and contents
+    # Define the assert_response_fn
     def assert_response_fn(response):
         parsed = ChangeIdsResponse(**response.json())
         assert parsed
@@ -154,7 +164,7 @@ def run_update_ids_test(
         response_info = response.json()["updated_ids_info"]
         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
 
-    # Build the ApiResponseValidation instance
+    # Build ApiResponseValidation
     response_validation = ApiResponseValidation(
         expected_error_status_code=expected_error_status_code,
         expected_success_status_code=status.HTTP_200_OK,
@@ -162,7 +172,7 @@ def run_update_ids_test(
         assert_response_fn=assert_response_fn
     )
 
-    # Run the generalized API test with the new response_validation class
+    # Run the API test
     run_api_test(
         test_context=test_context,
         excel_sheets_for_context=test_context.all_sheets_fixture,
@@ -171,6 +181,8 @@ def run_update_ids_test(
         payload=payload,
         response_validation=response_validation
     )
+
+
 
 
 
@@ -611,20 +623,6 @@ change_ids_test_cases = [
 ]
 from view_info import ViewInfo
 
-@pytest.mark.parametrize("ids_changes", change_ids_test_cases)
-def test_change_ids(test_context: ContextForTests, ids_changes):
-    run_update_ids_test(
-        test_context,
-        ids_changes,
-        url="/change_ids",
-        method="put",
-        compute_ids_changes_fn=lambda x, cursor: x,
-        should_error_on_duplicates=True, 
-        payload = [x.model_dump() for x in ids_changes]
-    )
-
-
-
 
 
 
@@ -811,68 +809,105 @@ add_ids_test_cases = [
     ], id="T16_large_number_of_new_ids_added"),
 ]
 
-from handle_ids import convert_what_to_add_to_what_to_change
+
+
+
+
+
+
+
+def make_inputs_to_calc_validation(
+    sheet_updates,
+    compute_fn,
+    should_error_on_duplicates=False,
+    compute_kwargs=None
+):
+    return UpdateIdsInputsToCalculateResponseValidation(
+        sheet_updates_for_api=sheet_updates,
+        compute_ids_changes_fn=compute_fn,
+        should_error_on_duplicates=should_error_on_duplicates,
+        compute_ids_changes_kwargs=compute_kwargs
+    )
+
+from handle_ids import convert_what_to_add_to_what_to_change, convert_what_to_remove_to_what_to_change, remove_dups
+
+# --- Test: change_ids
+@pytest.mark.parametrize("ids_changes", change_ids_test_cases)
+def test_change_ids(test_context: ContextForTests, ids_changes):
+    run_update_ids_test(
+        test_context=test_context,
+        inputs_to_calc_validation=make_inputs_to_calc_validation(
+            ids_changes,
+            compute_fn=lambda x, cursor: x,
+            should_error_on_duplicates=True
+        ),
+        url="/change_ids",
+        method="put",
+        payload=[x.model_dump() for x in ids_changes]
+    )
+
+
+# --- Test: add_ids
 @pytest.mark.parametrize("ids_additions", add_ids_test_cases)
-# Full test: hit the API endpoint and check that response and Excel files match the expected state
 def test_add_ids(test_context: ContextForTests, ids_additions):
     run_update_ids_test(
-        test_context,
-        ids_additions,
+        test_context=test_context,
+        inputs_to_calc_validation=make_inputs_to_calc_validation(
+            ids_additions,
+            compute_fn=convert_what_to_add_to_what_to_change,
+            should_error_on_duplicates=True
+        ),
         url="/add_ids",
         method="post",
-        compute_ids_changes_fn=convert_what_to_add_to_what_to_change,
-        should_error_on_duplicates=True, 
         payload=[x.model_dump() for x in ids_additions]
     )
 
 
-
-
-
-
-from handle_ids import remove_dups
+# --- Test: change_ids_allow_dups_in_input
 @pytest.mark.parametrize("ids_changes_allow_dups", change_ids_test_cases)
 def test_change_ids_allow_dups_in_input(test_context: ContextForTests, ids_changes_allow_dups):
     run_update_ids_test(
-        test_context,
-        ids_changes_allow_dups,
+        test_context=test_context,
+        inputs_to_calc_validation=make_inputs_to_calc_validation(
+            ids_changes_allow_dups,
+            compute_fn=lambda x, cursor: remove_dups(x)
+        ),
         url="/change_ids_allow_dups_in_input",
         method="put",
-        compute_ids_changes_fn=lambda x, cursor: remove_dups(x), 
         payload=[x.model_dump() for x in ids_changes_allow_dups]
     )
 
 
-
-
-from handle_ids import convert_what_to_add_to_what_to_change
+# --- Test: add_ids_allow_dups_in_input
 @pytest.mark.parametrize("ids_additions_allow_dups", add_ids_test_cases)
-# Full test: hit the API endpoint and check that response and Excel files match the expected state
 def test_add_ids_allow_dups_in_input(test_context: ContextForTests, ids_additions_allow_dups):
     run_update_ids_test(
-        test_context,
-        ids_additions_allow_dups,
+        test_context=test_context,
+        inputs_to_calc_validation=make_inputs_to_calc_validation(
+            ids_additions_allow_dups,
+            compute_fn=convert_what_to_add_to_what_to_change,
+            compute_kwargs={"remove_duplicates": True}
+        ),
         url="/add_ids_allow_dups_in_input",
         method="put",
-        compute_ids_changes_fn=convert_what_to_add_to_what_to_change,
-        compute_ids_changes_kwargs={"remove_duplicates": True},
         payload=[x.model_dump() for x in ids_additions_allow_dups]
-
     )
 
 
-from handle_ids import convert_what_to_remove_to_what_to_change
+# --- Test: remove_ids
 @pytest.mark.parametrize("ids_getting_removed", remove_ids_test_cases)
 def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
     run_update_ids_test(
-        test_context,
-        ids_getting_removed,
+        test_context=test_context,
+        inputs_to_calc_validation=make_inputs_to_calc_validation(
+            ids_getting_removed,
+            compute_fn=convert_what_to_remove_to_what_to_change
+        ),
         url="/remove_ids",
         method="put",
-        compute_ids_changes_fn=convert_what_to_remove_to_what_to_change,
         payload=[x.model_dump() for x in ids_getting_removed]
-
     )
+
 
 
 
