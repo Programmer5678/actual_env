@@ -8,7 +8,7 @@ import pytest
 from fastapi import status
 
 from ..common_fixtures import create_file
-from .assert_request_worked_as_expected import assert_request_worked_as_expected, assert_request_succeeded_as_expected
+from .assert_request_worked_as_expected import assert_request_succeeded_as_expected
 from .context_managers import create_excel_files_based_on_all_sheets
 from tests.changes_from_default_excels import (
     AllChangesFromDefaultExcels,
@@ -30,6 +30,8 @@ from typing import Callable, Optional, List, Literal, Dict, Union
 
 from dataclasses import dataclass
 
+from handle_ids import convert_what_to_add_to_what_to_change, convert_what_to_remove_to_what_to_change, remove_dups
+from view_info import ViewInfo
 
 
 
@@ -214,6 +216,12 @@ def run_update_ids_test(
 
 
 
+
+
+
+
+
+
 @contextmanager
 def mute_stdout():
     saved_stdout = sys.stdout
@@ -223,6 +231,11 @@ def mute_stdout():
     finally:
         sys.stdout.close()
         sys.stdout = saved_stdout
+
+
+
+
+
 
 
 
@@ -595,69 +608,18 @@ add_ids_test_cases = [
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-@pytest.mark.parametrize("changes_from_default", changes_from_default )
-def test_simple_changes(test_context: ContextForTests, changes_from_default):
-    """
-    Test a simple set of changes via /update_db API.
-
-    It builds the test state (expected sheets + input sheets),
-    runs /update_db, and asserts the system behaves as expected.
-    """
-    state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
-
-    response_validation = ApiResponseValidation(
-        expected_error_status_code=state.expected_error,
-        expected_success_status_code=status.HTTP_204_NO_CONTENT,
-        expected_final_sheets=state.expected_all_sheets_after_request,
-        assert_response_fn=None  # No extra assertions needed here
-    )
-
-    request_input = ApiRequestInput(
-        excel_sheets_for_context=state.all_sheets_after_implementing_changes,
-        api_method="put",
-        api_url="/update_db",
-        payload=None
-    )
-
-    run_api_test(
-        test_context=test_context,
-        request_input=request_input,
-        response_validation=response_validation
-    )
-
-
-
-
-def assert_request_worked_as_expected(response, success_status_code, cursor_with_all_views, state, file_version_dir_tests):
-    if state.expected_error:
-        assert_request_failed_as_expected(response, state.expected_error)
-        return
-
-    assert_request_succeeded_as_expected(
-        response,
-        status.HTTP_204_NO_CONTENT,
-        cursor_with_all_views,
-        state.expected_all_sheets_after_request,
-        file_version_dir_tests
-    )
-
-
 # check if all keys in subdict are in dict and all values in subdict match dict
 def is_subdict(a, b):
     return all(k in b and v == b[k] for k, v in a.items())
 
 
+
+def does_contain_duplicates(ids_changes : List[UpdateIdsSheet] ):
+    for c in ids_changes:
+        if len(set(c.ids) ) < len(c.ids): #contains dups
+            return True 
+
+    return False
 
 # Create a deep copy of the sheets and apply the id changes
 def get_expected_sheets_after_change_ids_request(all_sheets_fixture: ExcelSheetBundle, ids_changes: List[UpdateIdsSheet]):
@@ -684,12 +646,6 @@ def assert_change_ids_sheet_match_response_info(ids_changes: List[UpdateIdsSheet
         assert is_subdict(ids_changes[i].model_dump(), response_info[i])
 
 
-def does_contain_duplicates(ids_changes : List[UpdateIdsSheet] ):
-    for c in ids_changes:
-        if len(set(c.ids) ) < len(c.ids): #contains dups
-            return True 
-
-    return False
 
 
 
@@ -698,9 +654,7 @@ def does_contain_duplicates(ids_changes : List[UpdateIdsSheet] ):
 
 
 
-
-
-
+#change ids helpers
 
 import pandas as pd
 
@@ -820,6 +774,35 @@ def update_table_df(all_sheets_fixture: ExcelSheetBundle, expected_mytb_df: pd.D
 
 
 
+@pytest.mark.parametrize("changes_from_default", changes_from_default )
+def test_simple_changes(test_context: ContextForTests, changes_from_default):
+    """
+    Test a simple set of changes via /update_db API.
+
+    It builds the test state (expected sheets + input sheets),
+    runs /update_db, and asserts the system behaves as expected.
+    """
+    state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=state.expected_error,
+        expected_success_status_code=status.HTTP_204_NO_CONTENT,
+        expected_final_sheets=state.expected_all_sheets_after_request,
+        assert_response_fn=None  # No extra assertions needed here
+    )
+
+    request_input = ApiRequestInput(
+        excel_sheets_for_context=state.all_sheets_after_implementing_changes,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
 
 
 
@@ -829,7 +812,6 @@ def update_table_df(all_sheets_fixture: ExcelSheetBundle, expected_mytb_df: pd.D
 
 
 
-from view_info import ViewInfo
 
 
 
@@ -845,6 +827,27 @@ from view_info import ViewInfo
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#update ids test functions 
 
 def make_inputs_to_calc_validation(
     sheet_updates,
@@ -858,9 +861,6 @@ def make_inputs_to_calc_validation(
         should_error_on_duplicates=should_error_on_duplicates,
         compute_ids_changes_kwargs=compute_kwargs
     )
-
-
-from handle_ids import convert_what_to_add_to_what_to_change, convert_what_to_remove_to_what_to_change, remove_dups
 
 # --- Test: change_ids
 @pytest.mark.parametrize("ids_changes", change_ids_test_cases)
@@ -967,214 +967,3 @@ def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#this function:
-# assert resposne is succcessful - 204
-# makes sure db is consistent - the views in the views table exist as views
-# makes sure directory contains the exact files that are in db
-# makes sure files match fixtures
-#       file names in dir are as expected from fixtures
-#       file contents match fixtures
-# makes sure db matches fixtures. both conntent and view count
-
-# def test_perfect_files(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests):
-
-#     with create_excel_files_based_on_all_sheets(all_sheets_fixture , file_version_dir_tests):
-    
-#         response = client.put("/update_db")
-
-#         if response.status_code != status.HTTP_204_NO_CONTENT:
-#             print("\n\n\nresponse.json() = \n", response.json())
-
-#         assert response.status_code == status.HTTP_204_NO_CONTENT
-#         assert_db_consistent(cursor_with_all_views) # is the views table consistnet with the actual views
-
-#         assert_match_sheet_fixtures_files( all_sheets_fixture , file_version_dir_tests) # do the sheet fixtures match the excels?
-
-
-#         assert_match_sheet_fixtures_db(cursor_with_all_views, all_sheets_fixture.get_all_sheets() ) 
-#         #make sure the sheet fixures match the views of database 
-
-
-
-
-
-# @pytest.mark.parametrize( "changes_from_default_excels, changes"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# def test_new_f(all_sheets_fixture):
-#     print(all_sheets_fixture.files_dict, "\n\n\n", all_sheets_fixture.get_all_sheets(), "\n\n\n",  all_sheets_fixture.get_all_file_names() )
-    
-# def test_update_db(client):
-#     assert client.put("/update_db").status_code == status.HTTP_204_NO_CONTENT
-
-# def test_created_view(cursor_with_all_views):
-#     cursor_with_all_views.execute("select * from views")
-#     print(cursor_with_all_views.fetchall())
-#     cursor_with_all_views.execute("select * from view1")
-#     print(cursor_with_all_views.fetchall())
-#     cursor_with_all_views.execute("select * from view2")
-#     print(cursor_with_all_views.fetchall())
-#     cursor_with_all_views.execute("select * from view3")
-#     print(cursor_with_all_views.fetchall())
-#     cursor_with_all_views.execute("select * from view4")
-#     print(cursor_with_all_views.fetchall())
-
-# def test_view1_df( view1_df ):
-#     print("view1_df:\n", view1_df)
-
-# def test_read_juan_file( created_excel_file_path_file1 ):
-#     subprocess.run(["python", "myprint.py", created_excel_file_path_file1], check=True)
-
-# def test_read_files_v2(created_sheet_fixture_dict):
-#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file1.xlsx"], check=True)
-#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file2.xlsx"], check=True)
-#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/file3.xlsx"], check=True)
-
-# def test_created_mytb_excel_file(cursor, created_mytb_excel_file):
-#     subprocess.run(["python", "myprint.py", "file_version_dir_tests/mytb.xlsx"], check=True)
-
-# def test_created_table(cursor_with_created_mytb):
-#     cursor_with_created_mytb.execute("""
-#         SELECT
-#             column_name,
-#             data_type,
-#             character_maximum_length,
-#             is_nullable,
-#             column_default
-#         FROM
-#             information_schema.columns
-#         WHERE
-#             table_name = 'mytb';
-#     """)
-#     print(cursor_with_created_mytb.fetchall())
-
-#     cursor_with_created_mytb.execute("SELECT * FROM mytb;")
-#     print(cursor_with_created_mytb.fetchall())
-
-
-
-
-# @pytest.mark.parametrize("payload", [ 
-#     ([{
-#         "ids" : [7, 70, 5, 1, 3, 100],
-#         "view_name" : VIEW1_NAME
-#     }])
-    
-#     ])
-# def test_change_ids(client, payload):
-#     response = client.put("/change_ids" , json=payload )
-#     assert response.status_code == status.HTTP_200_OK
-    
-
-# @pytest.mark.parametrize("payload", [ 
-#     ([{
-#         "ids" : [90],
-#         "view_name" : VIEW1_NAME
-#     }])
-    
-#     ])
-# def test_add_idss(client, payload):
-#     response = client.post("/add_ids", json=payload)
-#     # print(response.json())
-#     assert response.status_code == status.HTTP_200_OK
-
-
-# @pytest.mark.parametrize("payload", [ 
-#     ([{
-#         "ids" : [7, 70, 5, 1, 3, 100, 7, 70, 5, 1, 3, 100],
-#         "view_name" : VIEW1_NAME
-#     }])
-    
-#     ])
-# def test_change_ids_allow_dups_in_input(client, payload):
-#     response = client.put("/change_ids_allow_dups_in_input", json=payload)
-#     assert response.status_code == status.HTTP_200_OK
-
-
-# @pytest.mark.parametrize("payload", [ 
-#     ([{
-#         "ids" : [90, 90,90,90, 70],
-#         "view_name" : VIEW1_NAME
-#     }])
-    
-#     ])
-# def test_add_ids_allow_dups_in_input(client, payload):
-#     response = client.put("/add_ids_allow_dups_in_input", json=payload)
-#     assert response.status_code == status.HTTP_200_OK
-
-
-# @pytest.mark.parametrize("payload", [ 
-#     ([{
-#         "ids" : [90, 100],
-#         "view_name" : VIEW1_NAME
-#     }])
-    
-#     ])
-# def test_remove_ids(client, payload):
-#     response = client.put("/remove_ids", json=payload)
-#     assert response.status_code == status.HTTP_200_OK
