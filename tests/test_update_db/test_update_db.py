@@ -29,10 +29,6 @@ from typing import Callable, Optional, List, Literal, Dict
 from tests.conftest import ContextForTests
 
 
-
-
-
-
 from dataclasses import dataclass
 
 @dataclass
@@ -120,6 +116,7 @@ def run_api_test(
 
 def run_update_ids_test(
     test_context: ContextForTests,
+    excel_sheets_for_context: List[Sheet],  # NOW required, next to test_context
     inputs_to_calc_validation: UpdateIdsInputsToCalculateResponseValidation,
     url: str,
     method: Literal["post", "put"],
@@ -175,12 +172,14 @@ def run_update_ids_test(
     # Run the API test
     run_api_test(
         test_context=test_context,
-        excel_sheets_for_context=test_context.all_sheets_fixture,
+        excel_sheets_for_context=excel_sheets_for_context,
         api_method=method,
         api_url=url,
         payload=payload,
         response_validation=response_validation
     )
+
+
 
 
 
@@ -829,6 +828,7 @@ def make_inputs_to_calc_validation(
         compute_ids_changes_kwargs=compute_kwargs
     )
 
+
 from handle_ids import convert_what_to_add_to_what_to_change, convert_what_to_remove_to_what_to_change, remove_dups
 
 # --- Test: change_ids
@@ -836,6 +836,7 @@ from handle_ids import convert_what_to_add_to_what_to_change, convert_what_to_re
 def test_change_ids(test_context: ContextForTests, ids_changes):
     run_update_ids_test(
         test_context=test_context,
+        excel_sheets_for_context=test_context.all_sheets_fixture,
         inputs_to_calc_validation=make_inputs_to_calc_validation(
             ids_changes,
             compute_fn=lambda x, cursor: x,
@@ -846,12 +847,12 @@ def test_change_ids(test_context: ContextForTests, ids_changes):
         payload=[x.model_dump() for x in ids_changes]
     )
 
-
 # --- Test: add_ids
 @pytest.mark.parametrize("ids_additions", add_ids_test_cases)
 def test_add_ids(test_context: ContextForTests, ids_additions):
     run_update_ids_test(
         test_context=test_context,
+        excel_sheets_for_context=test_context.all_sheets_fixture,
         inputs_to_calc_validation=make_inputs_to_calc_validation(
             ids_additions,
             compute_fn=convert_what_to_add_to_what_to_change,
@@ -862,12 +863,12 @@ def test_add_ids(test_context: ContextForTests, ids_additions):
         payload=[x.model_dump() for x in ids_additions]
     )
 
-
 # --- Test: change_ids_allow_dups_in_input
 @pytest.mark.parametrize("ids_changes_allow_dups", change_ids_test_cases)
 def test_change_ids_allow_dups_in_input(test_context: ContextForTests, ids_changes_allow_dups):
     run_update_ids_test(
         test_context=test_context,
+        excel_sheets_for_context=test_context.all_sheets_fixture,
         inputs_to_calc_validation=make_inputs_to_calc_validation(
             ids_changes_allow_dups,
             compute_fn=lambda x, cursor: remove_dups(x)
@@ -877,12 +878,12 @@ def test_change_ids_allow_dups_in_input(test_context: ContextForTests, ids_chang
         payload=[x.model_dump() for x in ids_changes_allow_dups]
     )
 
-
 # --- Test: add_ids_allow_dups_in_input
 @pytest.mark.parametrize("ids_additions_allow_dups", add_ids_test_cases)
 def test_add_ids_allow_dups_in_input(test_context: ContextForTests, ids_additions_allow_dups):
     run_update_ids_test(
         test_context=test_context,
+        excel_sheets_for_context=test_context.all_sheets_fixture,
         inputs_to_calc_validation=make_inputs_to_calc_validation(
             ids_additions_allow_dups,
             compute_fn=convert_what_to_add_to_what_to_change,
@@ -893,12 +894,12 @@ def test_add_ids_allow_dups_in_input(test_context: ContextForTests, ids_addition
         payload=[x.model_dump() for x in ids_additions_allow_dups]
     )
 
-
 # --- Test: remove_ids
 @pytest.mark.parametrize("ids_getting_removed", remove_ids_test_cases)
 def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
     run_update_ids_test(
         test_context=test_context,
+        excel_sheets_for_context=test_context.all_sheets_fixture,
         inputs_to_calc_validation=make_inputs_to_calc_validation(
             ids_getting_removed,
             compute_fn=convert_what_to_remove_to_what_to_change
@@ -907,6 +908,7 @@ def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
         method="put",
         payload=[x.model_dump() for x in ids_getting_removed]
     )
+
 
 
 
