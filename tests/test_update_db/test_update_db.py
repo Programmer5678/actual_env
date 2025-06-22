@@ -20,16 +20,24 @@ from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_s
 from tests.test_function_helpers.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from .test_state_class import SimpleChangesTestState
-from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
-
-from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
-from typing import Callable, Optional, List, Literal, Dict
-
-
 from tests.conftest import ContextForTests
+
+from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
+from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
+
+from typing import Callable, Optional, List, Literal, Dict, Union
 
 
 from dataclasses import dataclass
+
+
+
+@dataclass
+class ApiRequestInput:
+    excel_sheets_for_context: List[Sheet]  # sheets used to generate Excel files
+    api_method: Literal["post", "put"]     # POST or PUT
+    api_url: str                           # endpoint URL
+    payload: Optional[dict | list] = None  # request payload (dict or list of dicts)
 
 @dataclass
 class ApiResponseValidation:
@@ -66,31 +74,23 @@ class UpdateIdsInputsToCalculateResponseValidation:
 
 def run_api_test(
     test_context: ContextForTests,
-    excel_sheets_for_context: List[Sheet],  # request stuff
-    api_method: Literal["post", "put"],     # request stuff
-    api_url: str,                           # request stuff
-    payload: Optional[dict | list] = None, # request stuff
-    response_validation: ApiResponseValidation = ApiResponseValidation()
+    request_input: ApiRequestInput,
+    response_validation: ApiResponseValidation
 ):
     """
     Generalized test runner for any API endpoint that follows this pattern:
-
+    
     - Prepare Excel files → run API request → assert response → assert DB state.
-
-    Parameters:
-    - excel_sheets_for_context: The sheets to use when creating Excel files for this test.
-    - api_method: 'post' or 'put'
-    - api_url: endpoint URL to hit
-    - payload: payload to send in the request (dict or list of dicts)
-    - response_validation: an ApiResponseValidation instance with expected results and asserts
     """
-    with create_excel_files_based_on_all_sheets(excel_sheets_for_context, test_context.file_version_dir_tests):
-
+    with create_excel_files_based_on_all_sheets(
+        request_input.excel_sheets_for_context, 
+        test_context.file_version_dir_tests
+    ):
         with mute_stdout():
-            if api_method == "post":
-                response = test_context.client.post(api_url, json=payload)
+            if request_input.api_method == "post":
+                response = test_context.client.post(request_input.api_url, json=request_input.payload)
             else:
-                response = test_context.client.put(api_url, json=payload)
+                response = test_context.client.put(request_input.api_url, json=request_input.payload)
 
         # If error is expected, assert error status code and stop
         if response_validation.expected_error_status_code:
@@ -114,9 +114,11 @@ def run_api_test(
         )
 
 
+
+
 def run_update_ids_test(
     test_context: ContextForTests,
-    excel_sheets_for_context: List[Sheet],  # NOW required, next to test_context
+    excel_sheets_for_context: List[Sheet],
     inputs_to_calc_validation: UpdateIdsInputsToCalculateResponseValidation,
     url: str,
     method: Literal["post", "put"],
@@ -169,49 +171,20 @@ def run_update_ids_test(
         assert_response_fn=assert_response_fn
     )
 
-    # Run the API test
-    run_api_test(
-        test_context=test_context,
+    # Build ApiRequestInput
+    request_input = ApiRequestInput(
         excel_sheets_for_context=excel_sheets_for_context,
         api_method=method,
         api_url=url,
-        payload=payload,
-        response_validation=response_validation
+        payload=payload
     )
 
-
-
-
-
-
-
-def test_simple_changes(test_context: ContextForTests, changes_from_default):
-    """
-    Test a simple set of changes via /update_db API.
-
-    It builds the test state (expected sheets + input sheets),
-    runs /update_db, and asserts the system behaves as expected.
-    """
-    state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
-
-    response_validation = ApiResponseValidation(
-        expected_error_status_code=state.expected_error,
-        expected_success_status_code=status.HTTP_204_NO_CONTENT,
-        expected_final_sheets=state.expected_all_sheets_after_request,
-        assert_response_fn=None  # No extra assertions needed here
-    )
-
+    # Run the API test
     run_api_test(
         test_context=test_context,
-        excel_sheets_for_context=state.all_sheets_after_implementing_changes,
-        api_method="put",
-        api_url="/update_db",
+        request_input=request_input,
         response_validation=response_validation
     )
-
-
-
-
 
 @contextmanager
 def mute_stdout():
@@ -325,7 +298,6 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
     inconsistent_conflict_blank,
     inconsistent_conflict_different_cells,
 ])
-
 def test_simple_changes(test_context: ContextForTests, changes_from_default):
     """
     Test a simple set of changes via /update_db API.
@@ -342,14 +314,18 @@ def test_simple_changes(test_context: ContextForTests, changes_from_default):
         assert_response_fn=None  # No extra assertions needed here
     )
 
-    run_api_test(
-        test_context=test_context,
+    request_input = ApiRequestInput(
         excel_sheets_for_context=state.all_sheets_after_implementing_changes,
         api_method="put",
         api_url="/update_db",
-        response_validation=response_validation
+        payload=None
     )
 
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
 
 
 
