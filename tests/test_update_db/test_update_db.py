@@ -29,38 +29,55 @@ from typing import Callable, Optional, List, Literal, Dict
 from tests.conftest import ContextForTests
 
 
-def run_api_test(
-    test_context: ContextForTests, 
-    excel_sheets_for_context: List[Sheet], #request stuff 
-    api_method: Literal["post", "put"], #request stuff
-    api_url: str, #request stuff 
-    payload: Optional[dict | list] = None, # request stuff - which argument we are passing - calculated using the sheet_updates_for_api but more "direct"
-    #thinking of this - we can lump sheet_updates_for_api as logically part of the request. i mean like these stuff are everything we use for the "request"
-    # input + dependencies
-    expected_error_status_code: Optional[int] = None, #response validation stuff
-    expected_success_status_code: int = status.HTTP_200_OK, #response validation stuff 
-    expected_final_sheets: Optional[List[Sheet]] = None, #response validation stuff
-    assert_response_fn: Optional[Callable] = None #response validation stuff
 
-    #all inputs can be lumped into test context, request stuff and response stuff /
+
+
+
+from dataclasses import dataclass
+
+@dataclass
+class ApiResponseValidation:
+    """
+    Represents how to validate the API response for a test.
+
+    - expected_error_status_code: if provided → test should expect an error with this status code.
+    - expected_success_status_code: expected status code when request succeeds.
+    - expected_final_sheets: expected sheets state in DB after request.
+    - assert_response_fn: optional function to do additional checks on response content.
+    """
+    expected_error_status_code: Optional[int] = None
+    expected_success_status_code: int = status.HTTP_200_OK
+    expected_final_sheets: Optional[List[Sheet]] = None
+    assert_response_fn: Optional[Callable] = None
+
+
+
+
+
+
+
+def run_api_test(
+    test_context: ContextForTests,
+    excel_sheets_for_context: List[Sheet],  # request stuff
+    api_method: Literal["post", "put"],     # request stuff
+    api_url: str,                           # request stuff
+    payload: Optional[dict | list] = None, # request stuff
+    response_validation: ApiResponseValidation = ApiResponseValidation()
 ):
     """
     Generalized test runner for any API endpoint that follows this pattern:
-    
+
     - Prepare Excel files → run API request → assert response → assert DB state.
-    
+
     Parameters:
     - excel_sheets_for_context: The sheets to use when creating Excel files for this test.
     - api_method: 'post' or 'put'
     - api_url: endpoint URL to hit
     - payload: payload to send in the request (dict or list of dicts)
-    - expected_error_status_code: If provided → test expects an error with this status code.
-    - expected_success_status_code: Expected success code (defaults to 200 OK).
-    - expected_final_sheets: The expected final state of the sheets after the request.
-    - assert_response_fn: Optional callback to do extra assertions on the API response.
+    - response_validation: an ApiResponseValidation instance with expected results and asserts
     """
     with create_excel_files_based_on_all_sheets(excel_sheets_for_context, test_context.file_version_dir_tests):
-        
+
         with mute_stdout():
             if api_method == "post":
                 response = test_context.client.post(api_url, json=payload)
@@ -68,80 +85,68 @@ def run_api_test(
                 response = test_context.client.put(api_url, json=payload)
 
         # If error is expected, assert error status code and stop
-        if expected_error_status_code:
-            assert response.status_code == expected_error_status_code
+        if response_validation.expected_error_status_code:
+            assert response.status_code == response_validation.expected_error_status_code
             return
 
         # Assert success status code
-        assert response.status_code == expected_success_status_code
+        assert response.status_code == response_validation.expected_success_status_code
 
         # Optional extra checks on response content
-        if assert_response_fn:
-            assert_response_fn(response)
+        if response_validation.assert_response_fn:
+            response_validation.assert_response_fn(response)
 
         # Final check: DB state matches expectations
         assert_request_succeeded_as_expected(
             response,
-            expected_success_status_code,
+            response_validation.expected_success_status_code,
             test_context.cursor_with_all_views,
-            expected_final_sheets,
+            response_validation.expected_final_sheets,
             test_context.file_version_dir_tests
         )
 
+
 def run_update_ids_test(
     test_context: ContextForTests,
-    sheet_updates_for_api: List[UpdateIdsSheet], # response stuff 
-    url: str, #request stuff
-    method: Literal["post", "put"], # request stuff
-    compute_ids_changes_fn: Callable, #this is the compute ids class --> this part computes the update ids --> later used to calculate the expected ids
-    # we can lump all the calculate expected stuff inside a class method to make it clear we are calculting the expected response
-    should_error_on_duplicates: bool = False, #error on duplicates - response validation part 
-    compute_ids_changes_kwargs: Optional[dict] = None, #this is the compute ids class --> this part is args in compute_ids_changes_fn
-    payload: Optional[dict | list] = None,    # the response validation here is completely differnet then in run_api_tests...like not one single argument.
-    # because all of what we are doing in this function is calculate the correct response validation no?
-    # ABSOLUTELY. so we can create a function that take these 3 in and calcs the response validation required which should match the response validation class
-    # in run_api_test! so this function can be a 2
+    sheet_updates_for_api: List[UpdateIdsSheet],  # input sheets for API
+    url: str,  # API endpoint URL
+    method: Literal["post", "put"],  # HTTP method
+    compute_ids_changes_fn: Callable,  # function to compute IDs changes for expected state
+    should_error_on_duplicates: bool = False,
+    compute_ids_changes_kwargs: Optional[dict] = None,
+    payload: Optional[dict | list] = None  # optional explicit payload (usually derived from sheet_updates_for_api)
 ):
     """
     Generalized test runner for any 'update_ids' type API.
     
-    It converts sheet_updates_for_api → ids_changes, builds expected state,
-    runs the request, and asserts response + DB state.
-    
-    Parameters:
-    - sheet_updates_for_api: list of UpdateIdsSheet objects (input to API)
-    - url: API endpoint URL (e.g. '/change_ids' or '/add_ids')
-    - method: 'post' or 'put'
-    - compute_ids_changes_fn: function to compute actual ids_changes from sheet_updates_for_api
-    - should_error_on_duplicates: if True, expects 422 error if duplicate IDs are detected
-    - compute_ids_changes_kwargs: extra kwargs for compute_ids_changes_fn
+    It computes the expected response validation, then calls run_api_test with ApiResponseValidation.
     """
     compute_ids_changes_kwargs = compute_ids_changes_kwargs or {}
 
-    # Compute the actual ID changes for this request
+    # Compute actual ID changes for expected results
     ids_changes = compute_ids_changes_fn(
-        sheet_updates_for_api, 
-        test_context.cursor_with_all_views, 
+        sheet_updates_for_api,
+        test_context.cursor_with_all_views,
         **compute_ids_changes_kwargs
     )
 
-    # Determine if this request should result in error (422) due to duplicates
+    # Determine expected error status code if duplicates and error expected
     expected_error_status_code = (
         status.HTTP_422_UNPROCESSABLE_ENTITY
         if (should_error_on_duplicates and does_contain_duplicates(ids_changes))
         else None
     )
 
-    # Compute expected mytb_df after this request
+    # Compute expected mytb_df after the changes
     expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
 
-    # Compute expected sheets after request
+    # Compute expected sheets after the request
     expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
         update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
         ids_changes
     )
 
-    # Define extra checks on API response (parse and verify ChangeIdsResponse)
+    # Define the assert_response_fn to validate ChangeIdsResponse model and contents
     def assert_response_fn(response):
         parsed = ChangeIdsResponse(**response.json())
         assert parsed
@@ -149,38 +154,50 @@ def run_update_ids_test(
         response_info = response.json()["updated_ids_info"]
         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
 
-    # Run the full test
-    run_api_test(
-        test_context=test_context,
-        excel_sheets_for_context=test_context.all_sheets_fixture,
-        api_method=method,
-        api_url=url,
-        payload=payload,
+    # Build the ApiResponseValidation instance
+    response_validation = ApiResponseValidation(
         expected_error_status_code=expected_error_status_code,
         expected_success_status_code=status.HTTP_200_OK,
         expected_final_sheets=expected_all_sheets_after_request,
         assert_response_fn=assert_response_fn
     )
 
+    # Run the generalized API test with the new response_validation class
+    run_api_test(
+        test_context=test_context,
+        excel_sheets_for_context=test_context.all_sheets_fixture,
+        api_method=method,
+        api_url=url,
+        payload=payload,
+        response_validation=response_validation
+    )
 
-# def test_simple_changes(test_context: ContextForTests, changes_from_default):
-#     """
-#     Test a simple set of changes via /update_db API.
 
-#     It builds the test state (expected sheets + input sheets),
-#     runs /update_db, and asserts the system behaves as expected.
-#     """
-#     state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
 
-#     run_api_test(
-#         test_context=test_context,
-#         excel_sheets_for_context=state.all_sheets_after_implementing_changes,
-#         api_method="put",
-#         api_url="/update_db",
-#         expected_error_status_code=state.expected_error,
-#         expected_success_status_code=status.HTTP_204_NO_CONTENT,
-#         expected_final_sheets=state.expected_all_sheets_after_request
-#     )
+def test_simple_changes(test_context: ContextForTests, changes_from_default):
+    """
+    Test a simple set of changes via /update_db API.
+
+    It builds the test state (expected sheets + input sheets),
+    runs /update_db, and asserts the system behaves as expected.
+    """
+    state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=state.expected_error,
+        expected_success_status_code=status.HTTP_204_NO_CONTENT,
+        expected_final_sheets=state.expected_all_sheets_after_request,
+        assert_response_fn=None  # No extra assertions needed here
+    )
+
+    run_api_test(
+        test_context=test_context,
+        excel_sheets_for_context=state.all_sheets_after_implementing_changes,
+        api_method="put",
+        api_url="/update_db",
+        response_validation=response_validation
+    )
+
 
 
 
@@ -297,6 +314,7 @@ inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
     inconsistent_conflict_blank,
     inconsistent_conflict_different_cells,
 ])
+
 def test_simple_changes(test_context: ContextForTests, changes_from_default):
     """
     Test a simple set of changes via /update_db API.
@@ -306,15 +324,22 @@ def test_simple_changes(test_context: ContextForTests, changes_from_default):
     """
     state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
 
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=state.expected_error,
+        expected_success_status_code=status.HTTP_204_NO_CONTENT,
+        expected_final_sheets=state.expected_all_sheets_after_request,
+        assert_response_fn=None  # No extra assertions needed here
+    )
+
     run_api_test(
         test_context=test_context,
         excel_sheets_for_context=state.all_sheets_after_implementing_changes,
         api_method="put",
         api_url="/update_db",
-        expected_error_status_code=state.expected_error,
-        expected_success_status_code=status.HTTP_204_NO_CONTENT,
-        expected_final_sheets=state.expected_all_sheets_after_request
+        response_validation=response_validation
     )
+
+
 
 
 
@@ -488,83 +513,6 @@ def update_table_df(all_sheets_fixture: ExcelSheetBundle, expected_mytb_df: pd.D
 
 
 
-
-
-def run_update_ids_test(
-    test_context: ContextForTests,
-    sheet_updates_for_api: List[UpdateIdsSheet], # response stuff 
-    url: str, #request stuff
-    method: Literal["post", "put"], # request stuff
-    compute_ids_changes_fn: Callable, #this is the compute ids class --> this part computes the update ids --> later used to calculate the expected ids
-    # we can lump all the calculate expected stuff inside a class method to make it clear we are calculting the expected response
-    should_error_on_duplicates: bool = False, #error on duplicates - response validation part 
-    compute_ids_changes_kwargs: Optional[dict] = None, #this is the compute ids class --> this part is args in compute_ids_changes_fn
-    payload: Optional[dict | list] = None, 
-    # request stuff - which argument we are passing - calculated using the sheet_updates_for_api but more "direct"
-    # the response validation here is completely differnet then in run_api_tests...like not one single argument.
-    # because all of what we are doing in this function is calculate the correct response validation no?
-    # ABSOLUTELY. so we can create a function that take these 3 in and calcs the response validation required which should match the response validation class
-    # in run_api_test! so this function can be a 2
-):
-    """
-    Generalized test runner for any 'update_ids' type API.
-    
-    It converts sheet_updates_for_api → ids_changes, builds expected state,
-    runs the request, and asserts response + DB state.
-    
-    Parameters:
-    - sheet_updates_for_api: list of UpdateIdsSheet objects (input to API)
-    - url: API endpoint URL (e.g. '/change_ids' or '/add_ids')
-    - method: 'post' or 'put'
-    - compute_ids_changes_fn: function to compute actual ids_changes from sheet_updates_for_api
-    - should_error_on_duplicates: if True, expects 422 error if duplicate IDs are detected
-    - compute_ids_changes_kwargs: extra kwargs for compute_ids_changes_fn
-    """
-    compute_ids_changes_kwargs = compute_ids_changes_kwargs or {}
-
-    # Compute the actual ID changes for this request
-    ids_changes = compute_ids_changes_fn(
-        sheet_updates_for_api, 
-        test_context.cursor_with_all_views, 
-        **compute_ids_changes_kwargs
-    )
-
-    # Determine if this request should result in error (422) due to duplicates
-    expected_error_status_code = (
-        status.HTTP_422_UNPROCESSABLE_ENTITY
-        if (should_error_on_duplicates and does_contain_duplicates(ids_changes))
-        else None
-    )
-
-    # Compute expected mytb_df after this request
-    expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
-
-    # Compute expected sheets after request
-    expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-        update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
-        ids_changes
-    )
-
-    # Define extra checks on API response (parse and verify ChangeIdsResponse)
-    def assert_response_fn(response):
-        parsed = ChangeIdsResponse(**response.json())
-        assert parsed
-
-        response_info = response.json()["updated_ids_info"]
-        assert_change_ids_sheet_match_response_info(ids_changes, response_info)
-
-    # Run the full test
-    run_api_test(
-        test_context=test_context,
-        excel_sheets_for_context=test_context.all_sheets_fixture,
-        api_method=method,
-        api_url=url,
-        payload=payload,
-        expected_error_status_code=expected_error_status_code,
-        expected_success_status_code=status.HTTP_200_OK,
-        expected_final_sheets=expected_all_sheets_after_request,
-        assert_response_fn=assert_response_fn
-    )
 
 
 
