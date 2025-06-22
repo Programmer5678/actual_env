@@ -38,7 +38,7 @@ def run_api_test(
     - Prepare Excel files → run API request → assert response → assert DB state.
     """
     with create_excel_files_based_on_all_sheets(
-        request_input.excel_sheets_for_context,
+        request_input.sheets_for_request,
         test_context.file_version_dir_tests
     ):
         with mute_stdout():
@@ -74,7 +74,7 @@ def run_api_test(
 
 def run_update_ids_test(
     test_context,
-    inputs_to_calc_validation: UpdateIdsInputsToCalculateResponseValidation,
+    inputs_to_calc_response_validation: UpdateIdsInputsToCalculateResponseValidation,
     request_input: ApiRequestInput
 ) -> None:
     """
@@ -83,11 +83,11 @@ def run_update_ids_test(
     It computes the expected ApiResponseValidation using the given inputs,
     then runs the API test.
     """
-    compute_ids_changes_kwargs = inputs_to_calc_validation.compute_ids_changes_kwargs or {}
+    compute_ids_changes_kwargs = inputs_to_calc_response_validation.compute_ids_changes_kwargs or {}
 
     # Compute actual ID changes for expected results
-    ids_changes = inputs_to_calc_validation.compute_ids_changes_fn(
-        inputs_to_calc_validation.sheet_updates_for_api,
+    ids_changes = inputs_to_calc_response_validation.compute_ids_changes_fn(
+        inputs_to_calc_response_validation.sheet_updates_for_api,
         test_context.cursor_with_all_views,
         **compute_ids_changes_kwargs
     )
@@ -95,7 +95,7 @@ def run_update_ids_test(
     # Determine expected error status code if duplicates
     expected_error_status_code = (
         status.HTTP_422_UNPROCESSABLE_ENTITY
-        if (inputs_to_calc_validation.should_error_on_duplicates and does_contain_duplicates(ids_changes))
+        if (inputs_to_calc_response_validation.should_error_on_duplicates and does_contain_duplicates(ids_changes))
         else None
     )
 

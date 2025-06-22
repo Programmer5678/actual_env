@@ -49,14 +49,31 @@ from view_info import ViewInfo
 
 
 
-#classes
 
 @dataclass
 class ApiRequestInput:
-    excel_sheets_for_context: List[Sheet]  # sheets used to generate Excel files
+    sheets_for_request: List[Sheet]  # sheets used to generate Excel files
     api_method: Literal["post", "put"]     # POST or PUT
     api_url: str                           # endpoint URL
-    payload: Optional[dict | list] = None  # request payload (dict or list of dicts)
+    payload: Optional[list] = None         # request payload (list of dicts)
+
+    @classmethod
+    def create_update_ids(
+        cls, 
+        *, 
+        test_context : ContextForTests, 
+        api_method: Literal["post", "put"], 
+        api_url: str, 
+        ids_updates: List[UpdateIdsSheet]
+    ):
+        return cls(
+            sheets_for_request=test_context.all_sheets_fixture,
+            api_method=api_method, 
+            api_url=api_url,
+            payload=[x.model_dump() for x in ids_updates]
+        )
+
+
 
 @dataclass
 class ApiResponseValidation:
@@ -105,8 +122,6 @@ class UpdateIdsInputsToCalculateResponseValidation:
 
 
 
-
-
 # run tests abstractions
 
 def run_api_test(
@@ -120,7 +135,7 @@ def run_api_test(
     - Prepare Excel files → run API request → assert response → assert DB state.
     """
     with create_excel_files_based_on_all_sheets(
-        request_input.excel_sheets_for_context, 
+        request_input.sheets_for_request, 
         test_context.file_version_dir_tests
     ):
         with mute_stdout():
@@ -151,9 +166,33 @@ def run_api_test(
         )
 
 
+# --- Helper: determine expected error status code ---
+def get_expected_error_status_code_for_ids_request(ids_changes, should_error_on_duplicates):
+    # Determine expected error status code if duplicates
+    return (
+        status.HTTP_422_UNPROCESSABLE_ENTITY
+        if (should_error_on_duplicates and does_contain_duplicates(ids_changes)) 
+        #only error if should error on dups and contains dups
+        else None
+    )
+
+# --- Helper: compute expected mytb_df and sheets after request ---
+def get_expected_final_sheets_after_ids_request_wrapper(test_context: ContextForTests, ids_changes):
+    # Compute expected mytb_df after changes
+    expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
+
+    # Compute expected sheets after request
+    # update the table df - make sure the table contains all the ids it needs before
+    return get_expected_sheets_after_change_ids_request(
+        update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
+        ids_changes
+    )
+
+
+# --- Main test runner for any "update_ids" type API ---
 def run_update_ids_test(
     test_context: ContextForTests,
-    inputs_to_calc_validation: UpdateIdsInputsToCalculateResponseValidation,
+    inputs_to_calc_response_validation: UpdateIdsInputsToCalculateResponseValidation,
     request_input: ApiRequestInput
 ):
     """
@@ -162,31 +201,30 @@ def run_update_ids_test(
     It computes the expected ApiResponseValidation using the given inputs,
     then runs the API test.
     """
-    compute_ids_changes_kwargs = inputs_to_calc_validation.compute_ids_changes_kwargs or {}
+
+    # --- Step 1: compute expected ids_changes ---
+    compute_ids_changes_kwargs = inputs_to_calc_response_validation.compute_ids_changes_kwargs or {}
 
     # Compute actual ID changes for expected results
-    ids_changes = inputs_to_calc_validation.compute_ids_changes_fn(
-        inputs_to_calc_validation.sheet_updates_for_api,
+    ids_changes = inputs_to_calc_response_validation.compute_ids_changes_fn(
+        inputs_to_calc_response_validation.sheet_updates_for_api,
         test_context.cursor_with_all_views,
         **compute_ids_changes_kwargs
     )
 
-    # Determine expected error status code if duplicates
-    expected_error_status_code = (
-        status.HTTP_422_UNPROCESSABLE_ENTITY
-        if (inputs_to_calc_validation.should_error_on_duplicates and does_contain_duplicates(ids_changes))
-        else None
+    # --- Step 2: determine expected error status code if duplicates ---
+    expected_error_status_code = get_expected_error_status_code_for_ids_request(
+        ids_changes=ids_changes,
+        should_error_on_duplicates=inputs_to_calc_response_validation.should_error_on_duplicates
     )
 
-    # Compute expected mytb_df after changes
-    expected_mytb_df = compute_expected_mytb_df(test_context.mytb_df, ids_changes)
-
-    # Compute expected sheets after request
-    expected_all_sheets_after_request = get_expected_sheets_after_change_ids_request(
-        update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
-        ids_changes
+    # --- Step 3: compute expected mytb_df and sheets after API ---
+    expected_all_sheets_after_request = get_expected_final_sheets_after_ids_request_wrapper(
+        test_context=test_context,
+        ids_changes=ids_changes
     )
 
+    # --- Step 4: build ApiResponseValidation ---
     # Define the assert_response_fn
     def assert_response_fn(response):
         parsed = ChangeIdsResponse(**response.json())
@@ -195,7 +233,6 @@ def run_update_ids_test(
         response_info = response.json()["updated_ids_info"]
         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
 
-    # Build ApiResponseValidation
     response_validation = ApiResponseValidation(
         expected_error_status_code=expected_error_status_code,
         expected_success_status_code=status.HTTP_200_OK,
@@ -203,13 +240,12 @@ def run_update_ids_test(
         assert_response_fn=assert_response_fn
     )
 
-    # Run the API test
+    # --- Step 5: run the API test ---
     run_api_test(
         test_context=test_context,
         request_input=request_input,
         response_validation=response_validation
     )
-
 
 
 
@@ -792,7 +828,7 @@ def test_simple_changes(test_context: ContextForTests, changes_from_default):
     )
 
     request_input = ApiRequestInput(
-        excel_sheets_for_context=state.all_sheets_after_implementing_changes,
+        sheets_for_request=state.all_sheets_after_implementing_changes,
         api_method="put",
         api_url="/update_db",
         payload=None
@@ -845,11 +881,8 @@ def test_simple_changes(test_context: ContextForTests, changes_from_default):
 
 
 
-
-
-#update ids test functions 
-
-def make_inputs_to_calc_validation(
+# Helper to create validation input object for run_update_ids_test
+def make_inputs_to_calc_response_validation(
     sheet_updates,
     compute_fn,
     should_error_on_duplicates=False,
@@ -862,19 +895,22 @@ def make_inputs_to_calc_validation(
         compute_ids_changes_kwargs=compute_kwargs
     )
 
+
 # --- Test: change_ids
+# Sends PUT request to /change_ids
+# Verifies response matches expected changes (with duplicates error check)
 @pytest.mark.parametrize("ids_changes", change_ids_test_cases)
 def test_change_ids(test_context: ContextForTests, ids_changes):
-    request_input = ApiRequestInput(
-        excel_sheets_for_context=test_context.all_sheets_fixture,
+    request_input = ApiRequestInput.create_update_ids(
+        test_context=test_context,
         api_method="put",
         api_url="/change_ids",
-        payload=[x.model_dump() for x in ids_changes]
+        ids_updates=ids_changes
     )
 
     run_update_ids_test(
         test_context=test_context,
-        inputs_to_calc_validation=make_inputs_to_calc_validation(
+        inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_changes,
             compute_fn=lambda x, cursor: x,
             should_error_on_duplicates=True
@@ -884,18 +920,20 @@ def test_change_ids(test_context: ContextForTests, ids_changes):
 
 
 # --- Test: add_ids
+# Sends POST request to /add_ids
+# Verifies response adds IDs correctly (with duplicates error check)
 @pytest.mark.parametrize("ids_additions", add_ids_test_cases)
 def test_add_ids(test_context: ContextForTests, ids_additions):
-    request_input = ApiRequestInput(
-        excel_sheets_for_context=test_context.all_sheets_fixture,
+    request_input = ApiRequestInput.create_update_ids(
+        test_context=test_context,
         api_method="post",
         api_url="/add_ids",
-        payload=[x.model_dump() for x in ids_additions]
+        ids_updates=ids_additions
     )
 
     run_update_ids_test(
         test_context=test_context,
-        inputs_to_calc_validation=make_inputs_to_calc_validation(
+        inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_additions,
             compute_fn=convert_what_to_add_to_what_to_change,
             should_error_on_duplicates=True
@@ -905,18 +943,20 @@ def test_add_ids(test_context: ContextForTests, ids_additions):
 
 
 # --- Test: change_ids_allow_dups_in_input
+# Sends PUT request to /change_ids_allow_dups_in_input
+# Verifies response allows duplicates and handles them by removing
 @pytest.mark.parametrize("ids_changes_allow_dups", change_ids_test_cases)
 def test_change_ids_allow_dups_in_input(test_context: ContextForTests, ids_changes_allow_dups):
-    request_input = ApiRequestInput(
-        excel_sheets_for_context=test_context.all_sheets_fixture,
+    request_input = ApiRequestInput.create_update_ids(
+        test_context=test_context,
         api_method="put",
         api_url="/change_ids_allow_dups_in_input",
-        payload=[x.model_dump() for x in ids_changes_allow_dups]
+        ids_updates=ids_changes_allow_dups
     )
 
     run_update_ids_test(
         test_context=test_context,
-        inputs_to_calc_validation=make_inputs_to_calc_validation(
+        inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_changes_allow_dups,
             compute_fn=lambda x, cursor: remove_dups(x)
         ),
@@ -925,18 +965,20 @@ def test_change_ids_allow_dups_in_input(test_context: ContextForTests, ids_chang
 
 
 # --- Test: add_ids_allow_dups_in_input
+# Sends PUT request to /add_ids_allow_dups_in_input
+# Verifies response allows duplicates and removes them using kwargs
 @pytest.mark.parametrize("ids_additions_allow_dups", add_ids_test_cases)
 def test_add_ids_allow_dups_in_input(test_context: ContextForTests, ids_additions_allow_dups):
-    request_input = ApiRequestInput(
-        excel_sheets_for_context=test_context.all_sheets_fixture,
+    request_input = ApiRequestInput.create_update_ids(
+        test_context=test_context,
         api_method="put",
         api_url="/add_ids_allow_dups_in_input",
-        payload=[x.model_dump() for x in ids_additions_allow_dups]
+        ids_updates=ids_additions_allow_dups
     )
 
     run_update_ids_test(
         test_context=test_context,
-        inputs_to_calc_validation=make_inputs_to_calc_validation(
+        inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_additions_allow_dups,
             compute_fn=convert_what_to_add_to_what_to_change,
             compute_kwargs={"remove_duplicates": True}
@@ -946,18 +988,20 @@ def test_add_ids_allow_dups_in_input(test_context: ContextForTests, ids_addition
 
 
 # --- Test: remove_ids
+# Sends PUT request to /remove_ids
+# Verifies response correctly removes specified IDs
 @pytest.mark.parametrize("ids_getting_removed", remove_ids_test_cases)
 def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
-    request_input = ApiRequestInput(
-        excel_sheets_for_context=test_context.all_sheets_fixture,
+    request_input = ApiRequestInput.create_update_ids(
+        test_context=test_context,
         api_method="put",
         api_url="/remove_ids",
-        payload=[x.model_dump() for x in ids_getting_removed]
+        ids_updates=ids_getting_removed
     )
 
     run_update_ids_test(
         test_context=test_context,
-        inputs_to_calc_validation=make_inputs_to_calc_validation(
+        inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_getting_removed,
             compute_fn=convert_what_to_remove_to_what_to_change
         ),
