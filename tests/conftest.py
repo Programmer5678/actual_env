@@ -43,7 +43,7 @@ def client(cursor, file_version_dir_tests):
 class ContextForTests:
     client: any
     cursor_with_all_views: any
-    all_sheets_fixture: any  # ExcelSheetBundle
+    all_sheets_fixture: any # ExcelSheetBundle
     file_version_dir_tests: any
     mytb_df: any  # pd.DataFrame
 

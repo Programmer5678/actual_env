@@ -880,7 +880,57 @@ def test_perfect_update_db(test_context: ContextForTests):
         response_validation=response_validation
     )
 
+#test changing ids to well... the current ids. so returns success of course 
+def test_boobs_update_db_success(test_context: ContextForTests):
 
+    sheets = copy.deepcopy(test_context.all_sheets_fixture)
+    sheets.get_sheet("file1", "view1").change_ids( [6, 1, 4] )
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=None,
+        expected_success_status_code=status.HTTP_204_NO_CONTENT,
+        expected_final_sheets=test_context.all_sheets_fixture, 
+        assert_response_body_fn=None 
+    )
+
+    request_input = ApiRequestInput(
+        sheets_for_request=sheets,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
+
+
+def test_tits_update_db(test_context: ContextForTests):
+
+    sheets = copy.deepcopy(test_context.all_sheets_fixture)
+    sheets.get_sheet("file1", "view1").change_ids( [6, 1, 5] )
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,
+        expected_success_status_code = None,
+        expected_final_sheets=None, ########## NO NEED HERE - WE ARE TESTING PURELY ERRORS 
+        assert_response_body_fn=None  
+    )
+
+    request_input = ApiRequestInput(
+        sheets_for_request=sheets,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
 
 
 
