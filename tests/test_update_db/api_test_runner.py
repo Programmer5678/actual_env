@@ -37,7 +37,7 @@ def run_api_test(
 
     - Prepare Excel files → run API request → assert response → assert DB state.
     """
-    with create_excel_files_based_on_all_sheets(
+    with create_temp_excel_files_based_on_all_sheets(
         request_input.sheets_for_request,
         test_context.file_version_dir_tests
     ):

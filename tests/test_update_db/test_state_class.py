@@ -10,7 +10,7 @@ from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_s
 from contextlib import ExitStack, contextmanager
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from typing import List
-from ..common_fixtures import create_file
+from ..common_fixtures import create_temp_file
 import pandas as pd
 import subprocess
 

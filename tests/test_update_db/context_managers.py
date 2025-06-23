@@ -3,7 +3,7 @@ from typing import List
 import pandas as pd
 
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
-from ..common_fixtures import create_file
+from ..common_fixtures import create_temp_file
 
 @contextmanager
 def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
@@ -13,7 +13,7 @@ def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_di
     Args:
         sheets (List[Sheet]): List of Sheet objects, each containing a DataFrame and view metadata.
         file_name (str): Base name for the generated Excel file (without extension).
-        file_version_dir_tests: Directory path to create the file in (used by create_file()).
+        file_version_dir_tests: Directory path to create the file in (used by create_temp_file()).
 
     Yields:
         Dict[str, List[Sheet]]: A dictionary mapping the file name to the list of sheets.
@@ -21,7 +21,7 @@ def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_di
     """
 
     # Create a temporary file with .xlsx extension in the specified directory
-    with create_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name + ".xlsx") as file_path:
+    with create_temp_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name + ".xlsx") as file_path:
 
         # Open a pandas ExcelWriter to write multiple sheets into the Excel file
         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
@@ -34,7 +34,7 @@ def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_di
 
 
 @contextmanager
-def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_version_dir_tests):
+def create_temp_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_version_dir_tests):
     """
     Context manager that creates multiple Excel files from an ExcelSheetBundle.
     
@@ -42,7 +42,7 @@ def create_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_ve
 
     Args:
         all_sheets (ExcelSheetBundle): Object that provides access to multiple files and their sheets.
-        file_version_dir_tests: Directory path to create the files in (used by create_file()).
+        file_version_dir_tests: Directory path to create the files in (used by create_temp_file()).
 
     Yields:
         None: This context is for side effects only (file creation); does not yield any value.

@@ -7,9 +7,9 @@ import pandas as pd
 import pytest
 from fastapi import status
 
-from ..common_fixtures import create_file
+from ..common_fixtures import create_temp_file
 from .assert_request_worked_as_expected import assert_request_succeeded_as_expected
-from .context_managers import create_excel_files_based_on_all_sheets
+from .context_managers import create_temp_excel_files_based_on_all_sheets
 from tests.changes_from_default_excels import (
     AllChangesFromDefaultExcels,
     ChangeFromDefaultExcel,
@@ -136,7 +136,7 @@ def run_api_test(
     
     - Prepare Excel files → run API request → assert response → assert DB state.
     """
-    with create_excel_files_based_on_all_sheets(
+    with create_temp_excel_files_based_on_all_sheets(
         request_input.sheets_for_request, 
         test_context.file_version_dir_tests
     ):
@@ -155,7 +155,7 @@ def run_api_test(
         assert response.status_code == response_validation.expected_success_status_code
 
         # Optional extra checks on response content
-        if response_validation.assert_response_body_fn:
+        if response_validation.assert_response_body_fn: 
             response_validation.assert_response_body_fn(response)
 
         # Final check: DB state matches expectations
@@ -166,6 +166,11 @@ def run_api_test(
             response_validation.expected_final_sheets,
             test_context.file_version_dir_tests
         )
+
+
+
+
+
 
 
 # --- Helper: determine expected error status code ---
@@ -823,7 +828,7 @@ def update_table_df(all_sheets_fixture: ExcelSheetBundle, expected_mytb_df: pd.D
 
 
 @pytest.mark.parametrize("changes_from_default", changes_from_default )
-def test_simple_changes(test_context: ContextForTests, changes_from_default):
+def test_simple_changes_update_db(test_context: ContextForTests, changes_from_default):
     """
     Test a simple set of changes via /update_db API.
 
@@ -852,7 +857,28 @@ def test_simple_changes(test_context: ContextForTests, changes_from_default):
         response_validation=response_validation
     )
 
+#test put /update_db with not changes at all
+def test_perfect_update_db(test_context: ContextForTests):
 
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=False,
+        expected_success_status_code=status.HTTP_204_NO_CONTENT,
+        expected_final_sheets=test_context.all_sheets_fixture,
+        assert_response_body_fn=None  # No assertions needed for response body as we expected a 204 no content- no body
+    )
+
+    request_input = ApiRequestInput(
+        sheets_for_request=test_context.all_sheets_fixture,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
 
 
 

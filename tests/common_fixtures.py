@@ -44,7 +44,7 @@ def file3_name():
 
 # Context manager to safely create a temporary file for testing
 @contextmanager
-def create_file(file_name, file_version_dir_tests):
+def create_temp_file(file_name, file_version_dir_tests):
     fileObject = None
     file_path = file_version_dir_tests + "/" + file_name
 
