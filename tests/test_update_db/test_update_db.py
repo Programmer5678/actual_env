@@ -37,9 +37,7 @@ from view_info import ViewInfo
 from .sheet_dataframe_utils import compute_expected_mytb_df, update_table_df
 
 
-
-
-
+from df_helpers import compare_dataframes_sorted
 
 
 
@@ -777,8 +775,8 @@ def test_perfect_update_db(test_context: ContextForTests):
 def test_boobs_update_db_success(test_context: ContextForTests):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
-    sheets.get_sheet("file1", "view1").change_ids_disregarding_content( {6, 1, 4} ) 
-    sheets.get_sheet("file1", "view1").change_cols_disregarding_content( {"id", "col5", "col1", "col2"} )
+    sheets.get_sheet("file1", "view1").change_ids_disregarding_content( [6, 1, 4] ) 
+    sheets.get_sheet("file1", "view1").change_cols_disregarding_content( ["id", "col5","col1", "col2"] )
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=None,
@@ -803,12 +801,57 @@ def test_boobs_update_db_success(test_context: ContextForTests):
 
 
 
-def test_tits_update_db(test_context: ContextForTests):
+def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
-    # sheets.get_sheet("file1", "view1").change_ids_disregarding_content( {6, 1, 5} )
 
-    sheets.get_sheet("file1", "view1").change_cols_disregarding_content( {"id", "col5", "col1", "mwahaha"} )
+    sheet_to_change = sheets.get_sheet("file1", "view1")
+    old_df = sheet_to_change.sheet_df
+
+    s = {"supposed", "to", "fuck", "this", "up" , "id"}
+    sheet_to_change.change_cols_disregarding_content( s )
+    new_df = sheet_to_change.sheet_df
+
+    if "id" in s and compare_dataframes_sorted(old_df,new_df):
+        raise Exception("""this test only tests substantial changes. The input has not caused a real change,
+         either because of a bug int the test function or because the input passed is exactly what is already in fixtures""") 
+
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,
+        expected_success_status_code = None,
+        expected_final_sheets=None, ########## NO NEED HERE - WE ARE TESTING PURELY ERRORS 
+        assert_response_body_fn=None  
+    )
+
+    request_input = ApiRequestInput(
+        sheets_for_request=sheets,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
+
+def test_modify_sheet_ids_error_in_update_db(test_context: ContextForTests):
+
+    sheets = copy.deepcopy(test_context.all_sheets_fixture)
+
+    sheet_to_change = sheets.get_sheet("file1", "view1")
+    old_df = sheet_to_change.sheet_df
+
+    sheet_to_change.change_ids_disregarding_content( {6, 1, 5} )
+    new_df = sheet_to_change.sheet_df
+
+
+    if compare_dataframes_sorted(old_df,new_df):
+        raise Exception("""this test only tests substantial changes. The input has not caused a real change,
+         either because of a bug int the test function or because the input passed is exactly what is already in fixtures""") # reword
+
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,

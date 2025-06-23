@@ -39,7 +39,7 @@ def compute_expected_mytb_df(mytb_df: pd.DataFrame, ids_changes: List[UpdateIdsS
         A new DataFrame including all original rows plus rows for new IDs added.
     """
     all_ids = get_all_ids_in_change(ids_changes)
-    return add_empty_rows_for_new_ids(mytb_df, all_ids)
+    return add_empty_rows_for_new_ids(mytb_df, list(all_ids))
 
 
 

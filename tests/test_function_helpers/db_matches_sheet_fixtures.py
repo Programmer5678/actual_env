@@ -1,6 +1,6 @@
 from psycopg import sql
 from utils import get_df_from_cursor
-from .utils import compare_dataframes_sorted
+from df_helpers import compare_dataframes_sorted
 
 #make sure that view name , file_name in the fixture is the same as it is the db - views table
 def assert_match_sheet_fixture_file_name_and_db_file_name(cursor, view_info_fixture):

@@ -2,7 +2,7 @@ from legal_excel import does_dir_contain_files_as_expected
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 from fn_to_excel_fn import file_name_to_excel_file_name
 import pandas as pd
-from .utils import compare_dataframes_sorted
+from df_helpers import compare_dataframes_sorted
 
 
 
