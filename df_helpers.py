@@ -2,23 +2,63 @@ import pandas as pd
 from typing import List, Set
 
 
+
+
+
+def get_new_cols_to_add(df : pd.DataFrame,  updated_cols_set: Set[str]) -> Set[str] :
+    existing = set(df.columns)
+    return updated_cols_set - existing
+
+def add_empty_cols_for_new_cols( df : pd.DataFrame, updated_cols_set: Set[str] ):
+
+
+    nonexisting_cols = get_new_cols_to_add( df, updated_cols_set )
+
+    res = df.copy()
+
+    for c in nonexisting_cols: # create the new empty columns
+        res[ c ] = ''
+    
+    return res
+
+def build_rows_with_only_ids_filled(new_ids: Set[int], column_names: List[str]) -> pd.DataFrame:
+    """
+    Construct a DataFrame with one empty row per new ID, filling only the "id" column.
+
+    Args:
+        new_ids: Set of new IDs to add as rows.
+        column_names: Iterable of column names for the DataFrame.
+
+    Returns:
+        A DataFrame containing rows with only the "id" set, other columns as ''.
+    """
+    template = {col: "" for col in column_names}
+    rows = []
+    for id_ in new_ids:
+        row = template.copy()
+        row["id"] = id_
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+
 def filter_df_ids(df : pd.DataFrame, ids : Set[int] ) -> pd.DataFrame:
     return df[ df['id'].isin(ids) ]
 
 
-def get_new_ids_to_add(mytb_df: pd.DataFrame, all_ids_in_change: Set[int]) -> Set[int]:
+def get_new_ids_to_add(df: pd.DataFrame, updated_ids_set: Set[int]) -> Set[int]:
     """
     Determine which IDs from the changes are not yet present in the existing DataFrame.
 
     Args:
-        mytb_df: Original DataFrame containing existing rows with an "id" column.
-        all_ids_in_change: Set of IDs from the change requests.
+        df: Original DataFrame containing existing rows with an "id" column.
+        updated_ids_set: Set of new IDs to add
 
     Returns:
-        A set of IDs that are in all_ids_in_change but missing from mytb_df.
+        A set of IDs that are in updated_ids_set but missing from df.
     """
-    existing = set(mytb_df["id"])
-    return all_ids_in_change - existing
+    existing = set(df["id"])
+    return updated_ids_set - existing
 
 def build_rows_with_only_ids_filled(new_ids: Set[int], column_names: List[str]) -> pd.DataFrame:
     """

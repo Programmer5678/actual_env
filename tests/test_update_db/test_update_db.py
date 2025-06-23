@@ -778,6 +778,7 @@ def test_boobs_update_db_success(test_context: ContextForTests):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
     sheets.get_sheet("file1", "view1").change_ids_disregarding_content( {6, 1, 4} ) 
+    sheets.get_sheet("file1", "view1").change_cols_disregarding_content( {"id", "col5", "col1", "col2"} )
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=None,
@@ -805,9 +806,9 @@ def test_boobs_update_db_success(test_context: ContextForTests):
 def test_tits_update_db(test_context: ContextForTests):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
-    sheets.get_sheet("file1", "view1").change_ids_disregarding_content( {6, 1, 5} )
+    # sheets.get_sheet("file1", "view1").change_ids_disregarding_content( {6, 1, 5} )
 
-    # sheets.get_sheet("file1", "view1").change_col_names( ["id", "col5", "col1", "col2", "mwahaha"] )
+    sheets.get_sheet("file1", "view1").change_cols_disregarding_content( {"id", "col5", "col1", "mwahaha"} )
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,

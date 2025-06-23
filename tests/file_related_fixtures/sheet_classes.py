@@ -4,7 +4,7 @@ from typing import List
 from view_info import ViewInfo
 import pandas as pd
 
-from df_helpers import add_empty_rows_for_new_ids, filter_df_ids
+from df_helpers import add_empty_rows_for_new_ids, filter_df_ids, add_empty_cols_for_new_cols
 
 
 
@@ -56,7 +56,11 @@ class Sheet:
         self.sheet_df = add_empty_rows_for_new_ids(self.sheet_df, ids) # add the new ids --> empty row
         self.sheet_df = filter_df_ids( self.sheet_df, ids ) # filter the ids (so old ids thats arent in ids go )
 
-    
+
+    def change_cols_disregarding_content(self, col_names):
+        self.sheet_df = add_empty_cols_for_new_cols( self.sheet_df , col_names )
+        self.sheet_df = self.sheet_df[list(col_names)] # filter only the columns passed (so old columns thats arent in col_names go )
+
     def change_ids(self, ids : List[int]  ):
 
         self.view_info.set_ids(ids)
