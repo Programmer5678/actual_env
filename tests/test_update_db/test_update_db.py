@@ -711,7 +711,7 @@ def assert_change_ids_sheet_match_response_info(ids_changes: List[UpdateIdsSheet
 
 import pandas as pd
 
-def get_all_ids_in_change(ids_changes) -> set:
+def get_all_ids_in_change(ids_changes: List[UpdateIdsSheet]):
     """
     Extract all unique IDs present in the list of UpdateIdsSheet objects.
 
@@ -880,11 +880,12 @@ def test_perfect_update_db(test_context: ContextForTests):
         response_validation=response_validation
     )
 
-#test changing ids to well... the current ids. so returns success of course 
+#test changing ids to well... the current ids. and column names to current ids as well.
+# so returns success of course 
 def test_boobs_update_db_success(test_context: ContextForTests):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
-    sheets.get_sheet("file1", "view1").change_ids( [6, 1, 4] )
+    sheets.get_sheet("file1", "view1").change_ids_disregarding_content( {6, 1, 4} ) 
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=None,
@@ -907,10 +908,14 @@ def test_boobs_update_db_success(test_context: ContextForTests):
     )
 
 
+
+
 def test_tits_update_db(test_context: ContextForTests):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
-    sheets.get_sheet("file1", "view1").change_ids( [6, 1, 5] )
+    sheets.get_sheet("file1", "view1").change_ids_disregarding_content( {6, 1, 5} )
+
+    # sheets.get_sheet("file1", "view1").change_col_names( ["id", "col5", "col1", "col2", "mwahaha"] )
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,

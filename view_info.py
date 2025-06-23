@@ -127,5 +127,8 @@ class ViewInfo:
     def set_ids(self, ids : List[int]):
         self.ids = ids
 
+    def set_col_names(self, col_names : List[str]):
+        self.col_names = col_names
+
 
 

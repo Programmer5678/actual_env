@@ -4,6 +4,9 @@ from typing import List
 from view_info import ViewInfo
 import pandas as pd
 
+from df_helpers import add_empty_rows_for_new_ids, filter_df_ids
+
+
 
 # takes in a ViewInfo(so name of view, ids, col_names) and a table df 
 # --> extract df of view(not from table sql from the table_df fixture!)
@@ -38,14 +41,39 @@ class Sheet:
             if change.col_name in self.sheet_df.columns:
                 self.sheet_df.loc[self.sheet_df['id'] == change.id, change.col_name] = change.cell_value
 
-    def change_ids(self, ids : List[int]  ):
+    # for free use of sheet_df(unconstrained by table_df unlike
+    # in the init function where sheet_df is extracted from table df) , we leave an option to diable the self.table_df. 
+    def disable_table_df(self):
+        self.table_df = "DISABLED"
 
-        self.view_info.set_ids(ids)
-        # self.view_info.set_ids(list( dict.fromkeys(ids) )) # set the ids 
-        self.extract_sheet_df_from_table_df()
+    # "disregarding contents" because we disable the table df,
+    # and the new ids dont have content from db
+    #in practice, all new ids are just empty rows(except the ids) so we should 
+    #not call this function if we care about the contents of the sheet_df (not just the ids and column names)
+    def change_ids_disregarding_content(self, ids):
+
+        self.disable_table_df()
+        self.sheet_df = add_empty_rows_for_new_ids(self.sheet_df, ids) # add the new ids --> empty row
+        self.sheet_df = filter_df_ids( self.sheet_df, ids ) # filter the ids (so old ids thats arent in ids go )
+
+        
+
+    # def change_ids(self, ids : List[int]  ):
+
+    #     self.disable_table_df()
+
+    #     self.view_info.set_ids(ids)
+    #     self.extract_sheet_df_from_table_df()
 
     
+    # def change_col_names(self, col_names : List[str]  ):
 
+    #     self.disable_table_df()
+
+    #     self.view_info.set_col_names( col_names )
+    #     self.extract_sheet_df_from_table_df()
+
+    
 
 
 class ExcelSheetBundle:
