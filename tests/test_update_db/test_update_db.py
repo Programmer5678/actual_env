@@ -800,7 +800,7 @@ def test_boobs_update_db_success(test_context: ContextForTests):
 
 
 
-
+# @pytest.mark.parametrize("" , )
 def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
@@ -808,7 +808,7 @@ def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests):
     sheet_to_change = sheets.get_sheet("file1", "view1")
     old_df = sheet_to_change.sheet_df
 
-    s = {"supposed", "to", "fuck", "this", "up" , "id"}
+    s = ["supposed", "to", "fuck", "this", "up" , "id"]
     sheet_to_change.change_cols_disregarding_content( s )
     new_df = sheet_to_change.sheet_df
 
@@ -844,7 +844,7 @@ def test_modify_sheet_ids_error_in_update_db(test_context: ContextForTests):
     sheet_to_change = sheets.get_sheet("file1", "view1")
     old_df = sheet_to_change.sheet_df
 
-    sheet_to_change.change_ids_disregarding_content( {6, 1, 5} )
+    sheet_to_change.change_ids_disregarding_content( [6, 1, 5] )
     new_df = sheet_to_change.sheet_df
 
 

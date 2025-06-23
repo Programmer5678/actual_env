@@ -63,4 +63,4 @@ def register_exception_handlers(app: FastAPI):
 
     @app.exception_handler(InvalidColumnOrderError)
     def invalid_column_order_handler(request: Request, exc: InvalidColumnOrderError):
-        return JSONResponse(status_code=422, content={"detail": f"The first column in the Excel file must be 'id'. InvalidColumnOrderError domain error message: {str(exc)}"})
+        return JSONResponse(status_code=424, content={"detail": f"The first column in the Excel file must be 'id'. InvalidColumnOrderError domain error message: {str(exc)}"})
