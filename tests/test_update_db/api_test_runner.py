@@ -60,8 +60,8 @@ def run_api_test(
         assert response.status_code == response_validation.expected_success_status_code
 
         # Optional extra checks on response content
-        if response_validation.assert_response_fn:
-            response_validation.assert_response_fn(response)
+        if response_validation.assert_response_body_fn:
+            response_validation.assert_response_body_fn(response)
 
         # Final check: DB state matches expectations
         assert_request_succeeded_as_expected(
@@ -107,8 +107,8 @@ def run_update_ids_test(
         test_context.all_sheets_fixture, expected_mytb_df
     )
 
-    # Define the assert_response_fn
-    def assert_response_fn(response):
+    # Define the assert_response_body_fn
+    def assert_response_body_fn(response):
         parsed = ChangeIdsResponse(**response.json())
         assert parsed
 
@@ -120,7 +120,7 @@ def run_update_ids_test(
         expected_error_status_code=expected_error_status_code,
         expected_success_status_code=status.HTTP_200_OK,
         expected_final_sheets=expected_all_sheets_after_request,
-        assert_response_fn=assert_response_fn
+        assert_response_body_fn=assert_response_body_fn
     )
 
     # Run the API test

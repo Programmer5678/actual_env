@@ -33,7 +33,7 @@ def get_new_ids_to_add(mytb_df: pd.DataFrame, all_ids_in_change: Set[int]) -> Se
     existing = set(mytb_df["id"])
     return all_ids_in_change - existing
 
-def build_rows_with_ids(new_ids: Set[int], column_names: List[str]) -> pd.DataFrame:
+def build_rows_with_only_ids_filled(new_ids: Set[int], column_names: List[str]) -> pd.DataFrame:
     """
     Construct a DataFrame with one empty row per new ID, filling only the "id" column.
 
@@ -71,7 +71,7 @@ def compute_expected_mytb_df(mytb_df: pd.DataFrame, ids_changes: List[UpdateIdsS
     """
     all_ids = get_all_ids_in_change(ids_changes)
     new_ids = get_new_ids_to_add(mytb_df, all_ids)
-    new_rows = build_rows_with_ids(new_ids, list(mytb_df.columns))
+    new_rows = build_rows_with_only_ids_filled(new_ids, list(mytb_df.columns))
     return pd.concat([mytb_df, new_rows], ignore_index=True)
 
 def update_table_df(all_sheets: ExcelSheetBundle, expected_mytb_df: pd.DataFrame) -> ExcelSheetBundle:

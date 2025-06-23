@@ -49,7 +49,8 @@ from view_info import ViewInfo
 
 
 
-
+#this isnt just the api request body( = payload), the url and method 
+# , but also the sheets of files at time of requests
 @dataclass
 class ApiRequestInput:
     sheets_for_request: List[Sheet]  # sheets used to generate Excel files
@@ -58,7 +59,8 @@ class ApiRequestInput:
     payload: Optional[list] = None         # request payload (list of dicts)
 
     @classmethod
-    def create_update_ids(
+    def create_update_ids( #create an api request input from a test context
+    # (the sheet fixtures attribue) and id updates ( this is the payload/body of request )
         cls, 
         *, 
         test_context : ContextForTests, 
@@ -83,12 +85,12 @@ class ApiResponseValidation:
     - expected_error_status_code: if provided → test should expect an error with this status code.
     - expected_success_status_code: expected status code when request succeeds.
     - expected_final_sheets: expected sheets state in DB after request.
-    - assert_response_fn: optional function to do additional checks on response content.
+    - assert_response_body_fn: optional function to do additional checks on response content.
     """
     expected_error_status_code: Optional[int] = None
     expected_success_status_code: int = status.HTTP_200_OK
     expected_final_sheets: Optional[List[Sheet]] = None
-    assert_response_fn: Optional[Callable] = None
+    assert_response_body_fn: Optional[Callable] = None
 
 
 @dataclass
@@ -153,8 +155,8 @@ def run_api_test(
         assert response.status_code == response_validation.expected_success_status_code
 
         # Optional extra checks on response content
-        if response_validation.assert_response_fn:
-            response_validation.assert_response_fn(response)
+        if response_validation.assert_response_body_fn:
+            response_validation.assert_response_body_fn(response)
 
         # Final check: DB state matches expectations
         assert_request_succeeded_as_expected(
@@ -225,19 +227,23 @@ def run_update_ids_test(
     )
 
     # --- Step 4: build ApiResponseValidation ---
-    # Define the assert_response_fn
-    def assert_response_fn(response):
+    # Define the assert_response_body_fn. this is an update ids specific function
+    # it makes sure the response info matches(info: these are the changes in the ids blah blah)
+    # the actual changes in ids passed into body(ids_changes)
+    def assert_response_body_fn(response):
         parsed = ChangeIdsResponse(**response.json())
         assert parsed
 
         response_info = response.json()["updated_ids_info"]
         assert_change_ids_sheet_match_response_info(ids_changes, response_info)
 
+    # the full response validation object. including status codes, the response body itself
+    #, the expected sheets(this should be extensively validated - both the files and the db must match the expected sheets)
     response_validation = ApiResponseValidation(
         expected_error_status_code=expected_error_status_code,
         expected_success_status_code=status.HTTP_200_OK,
         expected_final_sheets=expected_all_sheets_after_request,
-        assert_response_fn=assert_response_fn
+        assert_response_body_fn=assert_response_body_fn
     )
 
     # --- Step 5: run the API test ---
@@ -644,12 +650,17 @@ add_ids_test_cases = [
 
 
 
+
+
+
+
 # check if all keys in subdict are in dict and all values in subdict match dict
 def is_subdict(a, b):
     return all(k in b and v == b[k] for k, v in a.items())
 
 
 
+# check if any id changes contain duplicates
 def does_contain_duplicates(ids_changes : List[UpdateIdsSheet] ):
     for c in ids_changes:
         if len(set(c.ids) ) < len(c.ids): #contains dups
@@ -657,7 +668,8 @@ def does_contain_duplicates(ids_changes : List[UpdateIdsSheet] ):
 
     return False
 
-# Create a deep copy of the sheets and apply the id changes
+# Create a deep copy of the sheets and apply the id changes. this assumes the table in the 
+# UpdateIdsSheet sheets was already updates
 def get_expected_sheets_after_change_ids_request(all_sheets_fixture: ExcelSheetBundle, ids_changes: List[UpdateIdsSheet]):
     # Deep copy so we can simulate changes without affecting the original
     expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
@@ -725,7 +737,7 @@ def get_new_ids_to_add(mytb_df: pd.DataFrame, all_ids_in_change: set) -> set:
     return all_ids_in_change - all_ids_df
 
 
-def build_rows_with_ids(new_ids: set, column_names) -> pd.DataFrame:
+def build_rows_with_only_ids_filled(new_ids: set, column_names) -> pd.DataFrame:
     """
     Construct a DataFrame with one empty row per new ID, filling only the "id" column.
 
@@ -765,7 +777,7 @@ def compute_expected_mytb_df(mytb_df: pd.DataFrame, ids_changes) -> pd.DataFrame
     """
     all_ids_in_change = get_all_ids_in_change(ids_changes)
     new_ids_mytb = get_new_ids_to_add(mytb_df, all_ids_in_change)
-    new_rows_df = build_rows_with_ids(new_ids_mytb, mytb_df.columns)
+    new_rows_df = build_rows_with_only_ids_filled(new_ids_mytb, mytb_df.columns)
 
     expected_mytb_df = pd.concat(
         [mytb_df, new_rows_df],
@@ -824,7 +836,7 @@ def test_simple_changes(test_context: ContextForTests, changes_from_default):
         expected_error_status_code=state.expected_error,
         expected_success_status_code=status.HTTP_204_NO_CONTENT,
         expected_final_sheets=state.expected_all_sheets_after_request,
-        assert_response_fn=None  # No extra assertions needed here
+        assert_response_body_fn=None  # No assertions needed for response body as we expected a 204 no content- no body
     )
 
     request_input = ApiRequestInput(
