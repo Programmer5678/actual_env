@@ -56,23 +56,11 @@ class Sheet:
         self.sheet_df = add_empty_rows_for_new_ids(self.sheet_df, ids) # add the new ids --> empty row
         self.sheet_df = filter_df_ids( self.sheet_df, ids ) # filter the ids (so old ids thats arent in ids go )
 
-        
-
-    # def change_ids(self, ids : List[int]  ):
-
-    #     self.disable_table_df()
-
-    #     self.view_info.set_ids(ids)
-    #     self.extract_sheet_df_from_table_df()
-
     
-    # def change_col_names(self, col_names : List[str]  ):
+    def change_ids(self, ids : List[int]  ):
 
-    #     self.disable_table_df()
-
-    #     self.view_info.set_col_names( col_names )
-    #     self.extract_sheet_df_from_table_df()
-
+        self.view_info.set_ids(ids)
+        self.extract_sheet_df_from_table_df()
     
 
 

@@ -7,8 +7,6 @@ from api.models.schemas import UpdateIdsSheet
 from df_helpers import get_new_ids_to_add, add_empty_rows_for_new_ids
 
 
-
-
 def get_all_ids_in_change(ids_changes: List[UpdateIdsSheet]) -> Set[int]:
     """
     Extract all unique IDs present in the list of UpdateIdsSheet objects.
