@@ -5,13 +5,15 @@ from view_info import ViewInfo
 import pandas as pd
 
 from df_helpers import add_empty_rows_for_new_ids, filter_df_ids, add_empty_cols_for_new_cols
-
-
+# , df_reverse_row_order, df_reverse_col_order
 
 # takes in a ViewInfo(so name of view, ids, col_names) and a table df 
 # --> extract df of view(not from table sql from the table_df fixture!)
 def extract_view_df_from_table_df(view: ViewInfo, table_df):
-    return table_df[table_df['id'].isin(view.ids)][view.col_names]
+
+    # set the index to id so i can use view.ids to index the rows, then reset and fitler columns as well :)
+    return table_df.set_index('id').loc[view.ids].reset_index()[view.col_names]
+
 
 class Sheet:
 
@@ -24,6 +26,15 @@ class Sheet:
         self.sheet_df = extract_view_df_from_table_df(view=self.view_info, table_df=self.table_df)
         #extract from the table_df the sheet_df based on view_info.ids, view_info.col_names
 
+    # reverse row order
+    def reverse_row_order(self): 
+        self.view_info.ids.reverse() 
+        self.extract_sheet_df_from_table_df()
+
+    # reverse col order except the id column(first column)
+    def reverse_col_order_except_first(self):
+        self.view_info.col_names = self.view_info.col_names[:1] + self.view_info.col_names[:0:-1]
+        self.extract_sheet_df_from_table_df()
 
     def get_file_sheet_belongs_to(self):
         res = self.view_info.file_name
@@ -71,6 +82,32 @@ class Sheet:
 class ExcelSheetBundle:
     # Maps file names (str) to a list of Sheet objects from that file
     files_dict: dict[str, List[Sheet]]
+
+
+    # reverse col order of all sheets except the id column(first column)
+    def reverse_col_order_except_first_all_sheets(self):
+        for sheet in self.get_all_sheets():
+            sheet.reverse_col_order_except_first()
+
+    # reverse row order of all sheets
+    def reverse_row_order_all_sheets(self):
+        for sheet in self.get_all_sheets():
+            sheet.reverse_row_order()
+
+    # reverse the order of dictionary(currently used to test shuffling doesnt fuck the update_db calls )
+    def reverse_file_order(self):
+        self.files_dict = defaultdict(list, dict(reversed(list(self.files_dict.items()))))
+
+    # reverse the sheet order of items of dict
+    def reverse_sheet_order(self):
+        for k in self.files_dict.keys():
+            self.files_dict[k] = list(reversed(self.files_dict[k]))
+
+    def total_shuffle(self):
+        self.reverse_col_order_except_first_all_sheets()
+        self.reverse_row_order_all_sheets()
+        self.reverse_file_order()
+        self.reverse_sheet_order()
 
     def __init__(self, all_sheets: List[Sheet]):
         # defaultdict creates an empty list for any new key automatically

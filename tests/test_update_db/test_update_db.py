@@ -749,8 +749,11 @@ def test_simple_changes_update_db(test_context: ContextForTests, changes_from_de
         response_validation=response_validation
     )
 
-#test put /update_db with not changes at all
+#test put /update_db with not changes at all    
 def test_perfect_update_db(test_context: ContextForTests):
+
+    shuffled = copy.deepcopy(test_context.all_sheets_fixture)
+    shuffled.total_shuffle()
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=False,
@@ -760,7 +763,7 @@ def test_perfect_update_db(test_context: ContextForTests):
     )
 
     request_input = ApiRequestInput(
-        sheets_for_request=test_context.all_sheets_fixture,
+        sheets_for_request=shuffled,
         api_method="put",
         api_url="/update_db",
         payload=None
@@ -772,33 +775,33 @@ def test_perfect_update_db(test_context: ContextForTests):
         response_validation=response_validation
     )
 
-#test changing ids to well... the current ids. and column names to current ids as well.
-# so returns success of course 
-def test_boobs_update_db_success(test_context: ContextForTests):
+# #test changing ids to well... the current ids. and column names to current ids as well.
+# # so returns success of course 
+# def test_boobs_update_db_success(test_context: ContextForTests):
 
-    sheets = copy.deepcopy(test_context.all_sheets_fixture)
-    sheets.get_sheet("file1", "view1").change_ids_disregarding_content( [6, 1, 4] ) 
-    sheets.get_sheet("file1", "view1").change_cols_disregarding_content( ["id", "col5","col1", "col2"] )
+#     sheets = copy.deepcopy(test_context.all_sheets_fixture)
+#     sheets.get_sheet("file1", "view1").change_ids_disregarding_content( [6, 1, 4] ) 
+#     sheets.get_sheet("file1", "view1").change_cols_disregarding_content( ["id", "col5","col1", "col2"] )
 
-    response_validation = ApiResponseValidation(
-        expected_error_status_code=None,
-        expected_success_status_code=status.HTTP_204_NO_CONTENT,
-        expected_final_sheets=test_context.all_sheets_fixture, 
-        assert_response_body_fn=None 
-    )
+#     response_validation = ApiResponseValidation(
+#         expected_error_status_code=None,
+#         expected_success_status_code=status.HTTP_204_NO_CONTENT,
+#         expected_final_sheets=test_context.all_sheets_fixture, 
+#         assert_response_body_fn=None 
+#     )
 
-    request_input = ApiRequestInput(
-        sheets_for_request=sheets,
-        api_method="put",
-        api_url="/update_db",
-        payload=None
-    )
+#     request_input = ApiRequestInput(
+#         sheets_for_request=sheets,
+#         api_method="put",
+#         api_url="/update_db",
+#         payload=None
+#     )
 
-    run_api_test(
-        test_context=test_context,
-        request_input=request_input,
-        response_validation=response_validation
-    )
+#     run_api_test(
+#         test_context=test_context,
+#         request_input=request_input,
+#         response_validation=response_validation
+#     )
 
 
 

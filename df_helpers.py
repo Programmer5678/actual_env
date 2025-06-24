@@ -129,3 +129,15 @@ def add_empty_rows_for_new_ids(df: pd.DataFrame, updated_ids: List[int]) -> pd.D
     df_with_new_rows_appended = pd.concat([df, new_rows], ignore_index=True)
 
     return df_with_new_rows_appended.set_index('id').loc[all_ids].reset_index() # preserve order of updated_ids
+
+
+
+
+# need to define a new function - reverse rows in df + reverse cols in df
+
+
+# def df_reverse_row_order(df : pd.DataFrame):
+#     return df.iloc[::-1] 
+
+# def df_reverse_col_order(df: pd.DataFrame):
+#     return df[df.columns[::-1]]
