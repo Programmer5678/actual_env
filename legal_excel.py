@@ -9,7 +9,7 @@ from get_view_names_of_file_from_views_table import get_view_names_of_file_from_
 
 import subprocess
 
-def reformat_spaces_string(s): 
+def reformat_whitespaces_string(s): 
 #convert whitespaces to single space for consistent formatting, and of course remove from start and end
     return " ".join( filter(lambda x : x != '', s.split() ) ) #split => get array of words and empty strings
     # => filter remove the empty strings, join => convert the array of words to string

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from collections import defaultdict, namedtuple
 from typing import Set, Tuple, DefaultDict
 from fastapi import status
-from reformat import reformat_spaces_string
+from reformat import reformat_whitespaces_string
 import copy
 
 
@@ -63,7 +63,7 @@ class AllChangesFromDefaultExcels:
         self.apply_map_in_place( 
             lambda change_value: ChangeValue(
                 sheet_name=change_value.sheet_name,
-                cell_value=reformat_spaces_string(change_value.cell_value)
+                cell_value=reformat_whitespaces_string(change_value.cell_value)
             )
         )
 

@@ -5,7 +5,7 @@ from domain_errors import *
 def replace_nan_with_empty(dataframe):
     return dataframe.map(lambda x : '' if pd.isna(x) else x)  # update df ---> now '' as empty not NaN
 
-def reformat_spaces_string(s): 
+def reformat_whitespaces_string(s): 
 
     # string with only spaces is converted to empty string!
 
@@ -14,9 +14,9 @@ def reformat_spaces_string(s):
     # => filter remove the empty strings, join => convert the array of words to string
 
 # reformat all spaces in df
-def reformat_spaces_df(dataframe):
-    x = dataframe.map(reformat_spaces_string)
-    x.columns = x.columns.map(reformat_spaces_string)
+def reformat_whitespaces_df(dataframe):
+    x = dataframe.map(reformat_whitespaces_string)
+    x.columns = x.columns.map(reformat_whitespaces_string)
     return x
 
 # convert column callled id to integer column. 
@@ -52,9 +52,31 @@ def remove_trailing_empty_rows(df):
     return cur  # return the cleaned DataFrame
         
 
+def remove_trailing_whitespace_columns(df):
+    # Get a list of all column names
+    cols = list(df.columns)
+
+    # Loop until there are no columns left or break early
+    while len(cols):
+        col_name = cols[-1]  # Take the last column name
+
+        # Check two conditions:
+        # 1) Column name is empty after trimming whitespace or contains "Unnamed"
+        # 2) The entire column's data consists only of empty strings
+        if (reformat_whitespaces_string(col_name) == "" or "Unnamed" in col_name) \
+           and (df[col_name].astype(str) == "").all():
+            cols.pop()  # Remove the last column from the list
+        else:
+            break  # Stop if last column does not meet removal criteria
+
+    # Return the DataFrame with the filtered list of columns
+    return df[cols]
+
+
 def reformat_df(dataframe):
 
-    return convert_id_column_to_int ( remove_trailing_empty_rows ( reformat_spaces_df(replace_nan_with_empty(
-        convert_column_names_to_str(dataframe)))))
+    return convert_id_column_to_int ( remove_trailing_whitespace_columns (remove_trailing_empty_rows ( reformat_whitespaces_df(replace_nan_with_empty(
+        convert_column_names_to_str(dataframe))))))
+
 
      
