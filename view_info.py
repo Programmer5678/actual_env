@@ -25,7 +25,7 @@ class ViewInfo:
     # Attributes represent information about a view (sheet):
     # - name: the view/sheet name
     # - col_names: list of column names in the view
-    # - ids: list of relevant row IDs
+    # - ids: list of relevant row IDs.
     # - file_name: the Excel file this view belongs to (base name)
     # - file_version_dir: directory containing versions of the Excel file
     # - excel_file_name: full path (file_version_dir + file_name) for the Excel

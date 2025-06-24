@@ -109,4 +109,6 @@ def add_empty_rows_for_new_ids(df: pd.DataFrame, all_ids: List[int]) -> pd.DataF
     """
     new_ids = get_new_ids_to_add(df, all_ids)
     new_rows = build_rows_with_only_ids_filled(new_ids, list(df.columns))
-    return pd.concat([df, new_rows], ignore_index=True)
+    df_with_new_rows_appended = pd.concat([df, new_rows], ignore_index=True)
+
+    return df_with_new_rows_appended.set_index('id').loc[all_ids].reset_index() # preserve order of all_ids

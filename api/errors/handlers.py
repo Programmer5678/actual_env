@@ -55,11 +55,11 @@ def register_exception_handlers(app: FastAPI):
 
     @app.exception_handler(EmptyRowError)
     def empty_row_handler(request: Request, exc: EmptyRowError):
-        return JSONResponse(status_code=422, content={"detail": f"An Excel row is completely empty. EmptyRowError domain error message: {str(exc)}"})
+        return JSONResponse(status_code=424, content={"detail": f"An Excel row is completely empty. EmptyRowError domain error message: {str(exc)}"})
 
     @app.exception_handler(EmptyColumnError)
     def empty_column_handler(request: Request, exc: EmptyColumnError):
-        return JSONResponse(status_code=422, content={"detail": f"An Excel column is empty or unnamed. EmptyColumnError domain error message: {str(exc)}"})
+        return JSONResponse(status_code=424, content={"detail": f"An Excel column is empty or unnamed. EmptyColumnError domain error message: {str(exc)}"})
 
     @app.exception_handler(InvalidColumnOrderError)
     def invalid_column_order_handler(request: Request, exc: InvalidColumnOrderError):

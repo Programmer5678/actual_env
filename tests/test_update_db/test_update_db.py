@@ -144,6 +144,8 @@ def run_api_test(
             else:
                 response = test_context.client.put(request_input.api_url, json=request_input.payload)
 
+
+
         # If error is expected, assert error status code and stop
         if response_validation.expected_error_status_code:
             assert response.status_code == response_validation.expected_error_status_code
@@ -804,16 +806,20 @@ def test_boobs_update_db_success(test_context: ContextForTests):
 
 #empty test missing
 #test id not first column + columns dont match
-# @pytest.mark.parametrize("updated_cols" ,
-#  [ [], # no cols :()
-#    ["supposed", "to", "fuck", "this", "up" , "id"], # id should be first
-#    ["col5", "col1", "col2" , "id"], # id should be first
-#    [ "id", "wrong col", "another wrong col" ], # wrong column
-#    [ "id", "col5", "col1", "col2", "extra col" ] # extra column
-#   ] )
-@pytest.mark.parametrize("updated_cols" ,
- [ [None] # emtpy column
-  ] )
+@pytest.mark.parametrize("updated_cols", [
+    [],  # no cols :()
+    ["supposed", "to", "fuck", "this", "up", "id"],  # id should be first
+    ["col5", "col1", "col2", "id"],  # id should be first
+    ["id", "wrong col", "another wrong col"],  # wrong column
+    ["id", "col5", "col1", "col2", "extra col"],  # extra column
+    ["   ", "col5", "col1", "col2"],  # blank column at start
+    ["id", "", "col5", "col1", "col2"],  # blank column
+    pytest.param(
+        ["id", "col5", "col1", "col2", "", "", "   "],
+        marks=pytest.mark.xfail(reason="Trailing blank columns"),
+    ),
+])
+
 def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests, updated_cols : List[str]):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
@@ -828,10 +834,6 @@ def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests, 
         raise Exception("""this test only tests substantial changes. The input has not caused a real change,
          either because of a bug int the test function or because the input passed is exactly what is already in fixtures""") 
 
-    print("Old df: \n", old_df)
-    print("New df: \n", new_df)
-
-    return
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,
@@ -854,13 +856,26 @@ def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests, 
     )
 
 
+@pytest.mark.parametrize("updated_ids", [
+    [],  # no ids
+    [6, 1, 4, 100],  # non-existing id in table
+    [6, 1, 4, 2],  # non-existing id in sheet
+    [6],  # missing ids
+    ["", 6, 1, 4], #  empty row start
+    ["  ", 6, 1, 4], #empty row(whitspaces) - start
+    [6, "", 1, 4], #  empty row middle
+    [6, 1, "  ", 4], #empty row(whitspaces) - middle
+    [6, 1, 4, "string"], #invalid id - string 
 
-@pytest.mark.parametrize("updated_ids" ,
- [ [], # no ids 
-   [6, 1, 4, 100],  # non existing id in table
-   [6, 1, 4, 2 ], # non existing id in sheet 
-   [ 6 ] # missing ids
-  ] )
+    pytest.param( # this is a legal input as ids --> just means trailing empty row
+        [6, 1, 4, ""],  
+        marks=pytest.mark.xfail(reason="Trailing blank/invalid ids"),
+    ),
+    pytest.param(
+        [6, 1, 4, "", "", "    "], # this is a legal input as ids --> just means trailing empty(including whitespaces actually) rows
+        marks=pytest.mark.xfail(reason="Trailing blank/invalid ids"),
+    ),
+])
 def test_modify_sheet_ids_error_in_update_db(test_context: ContextForTests, updated_ids : List[int] ):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
@@ -871,10 +886,12 @@ def test_modify_sheet_ids_error_in_update_db(test_context: ContextForTests, upda
     sheet_to_change.change_ids_disregarding_content( updated_ids )
     new_df = sheet_to_change.sheet_df
 
+    print("before: \n", old_df)
+    print("after: \n", new_df)
 
-    if compare_dataframes_sorted(old_df,new_df):
-        raise Exception("""this test only tests substantial changes. The input has not caused a real change,
-         either because of a bug int the test function or because the input passed is exactly what is already in fixtures""") # reword
+    # if compare_dataframes_sorted(old_df,new_df):
+    #     raise Exception("""this test only tests substantial changes. The input has not caused a real change,
+    #      either because of a bug int the test function or because the input passed is exactly what is already in fixtures""") # reword
 
 
     response_validation = ApiResponseValidation(
