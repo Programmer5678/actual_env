@@ -96,19 +96,36 @@ def build_rows_with_only_ids_filled(new_ids: List[int], column_names: List[str])
 
 
 
-def add_empty_rows_for_new_ids(df: pd.DataFrame, all_ids: List[int]) -> pd.DataFrame:
+
+
+def add_empty_rows_for_new_ids(df: pd.DataFrame, updated_ids: List[int]) -> pd.DataFrame:
     """
     Append new rows with only 'id' populated for any IDs not already in the DataFrame.
 
     Args:
         df: Original DataFrame.
-        all_ids: List of IDs to ensure are in the DataFrame.
+        updated_ids: List of IDs to ensure are in the DataFrame.
 
     Returns:
         DataFrame with original and newly added empty rows (where needed).
     """
-    new_ids = get_new_ids_to_add(df, all_ids)
+
+    # Example run:
+    # df ids =  1 2 3 4 5
+    # updated_ids = 2 4 6 7
+    # --> new_ids = 6 7 (ids that are totally new - need new empty row appended)
+    # old_ids = 1 3 5 (ids that were in the df ids but arent in the updated ids. those will still be in the table)
+    # all_ids = 1 3 5 2 4 6 7 (the values are updated_ids union df ids. but the order? 
+    #all the updated ids in the end and original order of updated_ids preserved)
+
+    new_ids = get_new_ids_to_add(df, updated_ids) #ids that are in updated_ids but not df ids
+    
+    old_ids =  [id for id in list(df["id"]) if id not in updated_ids ] #ids not in updated_ids
+    all_ids =  old_ids + updated_ids #these are the ids, the old_ids(ids that are not in updated_ids) first 
+    #then the updated_ids in the original order
+
     new_rows = build_rows_with_only_ids_filled(new_ids, list(df.columns))
+
     df_with_new_rows_appended = pd.concat([df, new_rows], ignore_index=True)
 
-    return df_with_new_rows_appended.set_index('id').loc[all_ids].reset_index() # preserve order of all_ids
+    return df_with_new_rows_appended.set_index('id').loc[all_ids].reset_index() # preserve order of updated_ids
