@@ -6,6 +6,9 @@ def replace_nan_with_empty(dataframe):
     return dataframe.map(lambda x : '' if pd.isna(x) else x)  # update df ---> now '' as empty not NaN
 
 def reformat_spaces_string(s): 
+
+    # string with only spaces is converted to empty string!
+
     # convert whitespaces to single space for consistent formatting, and of course remove from start and end
     return " ".join(filter(lambda x : x != '', str(s).split()))  # split => get array of words and empty strings
     # => filter remove the empty strings, join => convert the array of words to string
@@ -33,6 +36,25 @@ def convert_column_names_to_str(df):
     df.columns.map(str)
     return df
 
+
+def remove_trailing_empty_rows(df):
+
+    cur = df.copy()     
+
+    while len(cur):  # while there are still rows
+        # check if last row is all empty strings
+        if (cur.iloc[-1] == "").all():
+            # remove last row
+            cur = cur.iloc[:-1]
+            continue  # check next last row
+        break  # last row is not empty, stop
+
+    return cur  # return the cleaned DataFrame
+        
+
 def reformat_df(dataframe):
-    return convert_id_column_to_int(reformat_spaces_df(replace_nan_with_empty(
-        convert_column_names_to_str(dataframe))))
+
+    return convert_id_column_to_int ( remove_trailing_empty_rows ( reformat_spaces_df(replace_nan_with_empty(
+        convert_column_names_to_str(dataframe)))))
+
+     

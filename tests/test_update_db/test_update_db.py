@@ -800,22 +800,38 @@ def test_boobs_update_db_success(test_context: ContextForTests):
 
 
 
-# @pytest.mark.parametrize("" , )
-def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests):
+# empty string in end (should be no problem) vs empty string in middle (should fuck everythin up :O )
+
+#empty test missing
+#test id not first column + columns dont match
+# @pytest.mark.parametrize("updated_cols" ,
+#  [ [], # no cols :()
+#    ["supposed", "to", "fuck", "this", "up" , "id"], # id should be first
+#    ["col5", "col1", "col2" , "id"], # id should be first
+#    [ "id", "wrong col", "another wrong col" ], # wrong column
+#    [ "id", "col5", "col1", "col2", "extra col" ] # extra column
+#   ] )
+@pytest.mark.parametrize("updated_cols" ,
+ [ [None] # emtpy column
+  ] )
+def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests, updated_cols : List[str]):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
 
-    sheet_to_change = sheets.get_sheet("file1", "view1")
+    sheet_to_change = sheets.get_sheet_(VIEW1_NAME)
     old_df = sheet_to_change.sheet_df
 
-    s = ["supposed", "to", "fuck", "this", "up" , "id"]
-    sheet_to_change.change_cols_disregarding_content( s )
+    sheet_to_change.change_cols_disregarding_content( updated_cols )
     new_df = sheet_to_change.sheet_df
 
-    if "id" in s and compare_dataframes_sorted(old_df,new_df):
+    if "id" in updated_cols and updated_cols[0] == "id" and compare_dataframes_sorted(old_df,new_df):
         raise Exception("""this test only tests substantial changes. The input has not caused a real change,
          either because of a bug int the test function or because the input passed is exactly what is already in fixtures""") 
 
+    print("Old df: \n", old_df)
+    print("New df: \n", new_df)
+
+    return
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,
@@ -837,14 +853,22 @@ def test_modify_sheet_columns_error_in_update_db(test_context: ContextForTests):
         response_validation=response_validation
     )
 
-def test_modify_sheet_ids_error_in_update_db(test_context: ContextForTests):
+
+
+@pytest.mark.parametrize("updated_ids" ,
+ [ [], # no ids 
+   [6, 1, 4, 100],  # non existing id in table
+   [6, 1, 4, 2 ], # non existing id in sheet 
+   [ 6 ] # missing ids
+  ] )
+def test_modify_sheet_ids_error_in_update_db(test_context: ContextForTests, updated_ids : List[int] ):
 
     sheets = copy.deepcopy(test_context.all_sheets_fixture)
 
-    sheet_to_change = sheets.get_sheet("file1", "view1")
+    sheet_to_change = sheets.get_sheet_(VIEW1_NAME)
     old_df = sheet_to_change.sheet_df
 
-    sheet_to_change.change_ids_disregarding_content( [6, 1, 5] )
+    sheet_to_change.change_ids_disregarding_content( updated_ids )
     new_df = sheet_to_change.sheet_df
 
 

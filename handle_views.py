@@ -1,7 +1,7 @@
 from db_lifecycle import *
 from domain_errors import *
 from view_info import ViewInfo, WhatToFill
-
+from typing import List
 
 def get_ids_from_view(cur, view_name):
     cur.execute("select ids from views where name = %s", (view_name,))
@@ -109,7 +109,33 @@ def is_shared_info(id, col_name, cur):
     return len( cur.fetchmany(size=2) ) == 2 # at least 2 rows share this information
 
 
-def get_all_views_from_views_table(dependencies):
+
+
+
+
+
+def convert_db_row_to_view_info(row, file_version_dir) -> ViewInfo:
+    """
+    Converts a single database row into a ViewInfo object.
+
+    - Initializes ViewInfo with the row's 'name' and a WhatToFill object
+      indicating that col_names, ids, and file_name should NOT be filled via DB.
+      (They will be set manually below.)
+    - Copies all attributes from the row into the ViewInfo instance.
+    - Sets the file version directory on the ViewInfo.
+    """
+    res = ViewInfo(row.name, WhatToFill(col_names=False, ids=False, file_name=False))
+
+    # Copy all columns from the row dict to the ViewInfo instance
+    for k, v in row._asdict().items():
+        setattr(res, k, v)
+
+    # Set the directory where Excel files versions are stored
+    res.set_file_version_dir(file_version_dir)
+
+    return res
+
+def get_all_views_from_views_table(dependencies) -> List[ViewInfo]:
     """
     Fetches all rows from the 'views' table and returns a list of ViewInfo objects.
 
@@ -124,29 +150,8 @@ def get_all_views_from_views_table(dependencies):
     # Execute SQL query to select all records from the 'views' table
     dependencies.cur.execute("select * from views")
 
-    def f(row):
-        """
-        Converts a single database row into a ViewInfo object.
-
-        - Initializes ViewInfo with the row's 'name' and a WhatToFill object
-          indicating that col_names, ids, and file_name should NOT be filled via DB.
-          (They will be set manually below.)
-        - Copies all attributes from the row into the ViewInfo instance.
-        - Sets the file version directory on the ViewInfo.
-        """
-        res = ViewInfo(row.name, WhatToFill(col_names=False, ids=False, file_name=False))
-
-        # Copy all columns from the row dict to the ViewInfo instance
-        for k, v in row._asdict().items():
-            setattr(res, k, v)
-
-        # Set the directory where Excel files versions are stored
-        res.set_file_version_dir(dependencies.file_version_dir)
-
-        return res
-
     # Fetch all rows from the cursor, transform each into ViewInfo, and return the list
-    return [f(row) for row in dependencies.cur.fetchall()]
+    return [convert_db_row_to_view_info(row, dependencies.file_version_dir ) for row in dependencies.cur.fetchall()]
 
 
 
