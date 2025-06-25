@@ -39,6 +39,8 @@ from .sheet_dataframe_utils import compute_expected_mytb_df, update_table_df
 
 from df_helpers import compare_dataframes_sorted
 
+from collections import namedtuple
+
 
 
 
@@ -714,6 +716,155 @@ def assert_change_ids_sheet_match_response_info(ids_changes: List[UpdateIdsSheet
 
 
 
+#test put /update_db with not changes at all    
+def test_perfect_update_db(test_context: ContextForTests):
+
+    shuffled = copy.deepcopy(test_context.all_sheets_fixture)
+    shuffled.total_shuffle()
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=None,
+        expected_success_status_code=status.HTTP_204_NO_CONTENT,
+        expected_final_sheets=test_context.all_sheets_fixture,
+        assert_response_body_fn=None  # No assertions needed for response body as we expected a 204 no content- no body
+    )
+
+    request_input = ApiRequestInput(
+        sheets_for_request=shuffled,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
+
+
+
+
+
+
+
+# Define the namedtuple for identifying sheets
+SheetNameAndFileName = namedtuple("SheetNameAndFileName", ["sheet_name", "file_name"])
+
+import pytest
+from collections import namedtuple
+import copy
+
+SheetNameAndFileName = namedtuple("SheetNameAndFileName", ["sheet_name", "file_name"])
+
+@pytest.mark.parametrize("sheets_to_copy, sheets_to_remove", [
+    # --- Case 1: Remove one sheet, Copy one sheet ---
+    (
+        [SheetNameAndFileName("view1", "file1")],
+        [SheetNameAndFileName("view2", "file1")]
+    ),
+    # --- Case 2: Remove only sheet in file ---
+    (
+        [],
+        [SheetNameAndFileName("view3", "file2")]
+    ),
+    # --- Case 3: Remove all sheets from multiple files ---
+    (
+        [],
+        [
+            SheetNameAndFileName("view1", "file1"),
+            SheetNameAndFileName("view2", "file1"),
+            SheetNameAndFileName("view3", "file2"),
+        ]
+    ),
+])
+def test_missing_or_too_many_sheets(test_context: ContextForTests, sheets_to_copy, sheets_to_remove):
+    # Deepcopy the fixture to avoid modifying the original
+    copy_all_sheets_fixture = copy.deepcopy(test_context.all_sheets_fixture)
+
+    for sheet_to_remove in sheets_to_remove:
+        copy_all_sheets_fixture.remove_sheet(sheet_to_remove.file_name, sheet_to_remove.sheet_name)
+
+    # Loop over each (sheet_name, file_name) pair and copy the sheet
+    for sheet_to_copy in sheets_to_copy:
+        # Deep copy the sheet object so we don't affect the original
+        copied_sheet = copy.deepcopy(
+            test_context.all_sheets_fixture.get_sheet(sheet_to_copy.file_name, sheet_to_copy.sheet_name)
+        )
+
+        # Modify the sheet name to indicate it's a copy
+        copied_sheet.view_info.name += "_copy"
+
+        # Add the copied sheet to the 'copy_all_sheets_fixture' under file1
+        copy_all_sheets_fixture.add_sheet(sheet_to_copy.file_name, copied_sheet)
+
+    # print( copy_all_sheets_fixture.str_func_all_sheet_dfs() )
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=424,
+        expected_success_status_code=None,
+        expected_final_sheets=None,
+        assert_response_body_fn=None
+    )
+
+    request_input = ApiRequestInput(
+        sheets_for_request=copy_all_sheets_fixture,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -749,31 +900,7 @@ def test_simple_changes_update_db(test_context: ContextForTests, changes_from_de
         response_validation=response_validation
     )
 
-#test put /update_db with not changes at all    
-def test_perfect_update_db(test_context: ContextForTests):
 
-    shuffled = copy.deepcopy(test_context.all_sheets_fixture)
-    shuffled.total_shuffle()
-
-    response_validation = ApiResponseValidation(
-        expected_error_status_code=False,
-        expected_success_status_code=status.HTTP_204_NO_CONTENT,
-        expected_final_sheets=test_context.all_sheets_fixture,
-        assert_response_body_fn=None  # No assertions needed for response body as we expected a 204 no content- no body
-    )
-
-    request_input = ApiRequestInput(
-        sheets_for_request=shuffled,
-        api_method="put",
-        api_url="/update_db",
-        payload=None
-    )
-
-    run_api_test(
-        test_context=test_context,
-        request_input=request_input,
-        response_validation=response_validation
-    )
 
 # #test changing ids to well... the current ids. and column names to current ids as well.
 # # so returns success of course 
@@ -1080,6 +1207,18 @@ def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
         ),
         request_input=request_input
     )
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

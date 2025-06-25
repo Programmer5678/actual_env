@@ -154,6 +154,7 @@ class ExcelSheetBundle:
             raise Exception(
                 f"There should be exactly one sheet named '{sheet_name}'{file_part}, but found {len(filtered_sheets)}"
             )
+
         return filtered_sheets[0]
 
     def get_sheet_(self, sheet_name: str) -> Sheet:
@@ -194,5 +195,27 @@ class ExcelSheetBundle:
 
     def str_func_all_sheet_dfs(self):
         return "\n".join([str(x.sheet_df) for x in self.get_all_sheets() ]) 
+
+
+
+
+
+    def remove_sheet(self, file_name, sheet_name):
+        # Find the sheet object that matches the given file and sheet name
+        sheet_to_remove = self.get_sheet(file_name, sheet_name)
+        
+        # Get the name of the sheet to remove (from its view_info)
+        sheet_to_remove_name = sheet_to_remove.view_info.name 
+        
+        # Update the file's sheet list to exclude the one with the matching name
+        self.files_dict[file_name] = [
+            sheet for sheet in self.files_dict[file_name]
+            if sheet.view_info.name != sheet_to_remove_name
+        ]
+
+    def add_sheet(self, file_name, sheet: Sheet):
+        # Add the given sheet to the list of sheets for the given file
+        self.files_dict[file_name].append(sheet)
+
 
 
