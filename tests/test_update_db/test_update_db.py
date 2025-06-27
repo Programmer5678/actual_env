@@ -162,11 +162,9 @@ def run_api_test(
 
         # Final check: DB state matches expectations
         assert_request_succeeded_as_expected(
+            test_context,
             response,
-            response_validation.expected_success_status_code,
-            test_context.cursor_with_all_views,
-            response_validation.expected_final_sheets,
-            test_context.file_version_dir_tests
+            response_validation
         )
 
 
