@@ -20,27 +20,9 @@ from tests.changes_from_default_excels import (
     ExpectedChangesInExcelsAfterUpdateDB,
 )
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
-from tests.test_function_helpers.db_consistent import assert_db_consistent
-from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
-from tests.test_function_helpers.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
-
-
-# def assert_request_worked_as_expected(response, success_status_code, cursor_with_all_views, state, file_version_dir_tests):
-#     if state.expected_error:
-#         assert_request_failed_as_expected(response, state.expected_error)
-#         return
-
-#     assert_request_succeeded_as_expected(
-#         response,
-#         status.HTTP_204_NO_CONTENT,
-#         cursor_with_all_views,
-#         state.expected_all_sheets_after_request,
-#         file_version_dir_tests
-#     )
-
-
-
-
+from tests.assert_request_worked_as_expected.db_consistent import assert_db_consistent
+from tests.assert_request_worked_as_expected.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
+from tests.assert_request_worked_as_expected.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
 
 
 def assert_request_failed_as_expected(response, expected_error):

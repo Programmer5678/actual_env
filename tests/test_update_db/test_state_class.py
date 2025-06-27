@@ -4,9 +4,9 @@ from legal_excel import does_dir_contain_files_as_expected  # Used in assert_dir
 from fn_to_excel_fn import file_name_to_excel_file_name     # Used indirectly via assertions down the call chain
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table  # Referenced (though commented out)
 
-from tests.test_function_helpers.db_consistent import assert_db_consistent
-from tests.test_function_helpers.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
-from tests.test_function_helpers.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
+from tests.assert_request_worked_as_expected.db_consistent import assert_db_consistent
+from tests.assert_request_worked_as_expected.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
+from tests.assert_request_worked_as_expected.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
 from contextlib import ExitStack, contextmanager
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from typing import List
