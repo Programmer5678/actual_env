@@ -64,7 +64,7 @@ def create_temp_file(file_name, file_version_dir_tests):
         if fileObject and not fileObject.closed:
             fileObject.close()
 
-        # Remove the file after the test (commented out for now)
+        # Remove the file after the test
         if os.path.exists(file_path):
             os.remove(file_path)
 

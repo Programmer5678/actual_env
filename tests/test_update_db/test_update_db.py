@@ -748,8 +748,6 @@ def test_perfect_update_db(test_context: ContextForTests):
 
 
 
-# Define the namedtuple for identifying sheets
-SheetNameAndFileName = namedtuple("SheetNameAndFileName", ["sheet_name", "file_name"])
 
 import pytest
 from collections import namedtuple
@@ -757,20 +755,25 @@ import copy
 
 SheetNameAndFileName = namedtuple("SheetNameAndFileName", ["sheet_name", "file_name"])
 
+# Define the namedtuple for identifying sheets
+
 @pytest.mark.parametrize("sheets_to_copy, sheets_to_remove", [
     # --- Case 1: Remove one sheet, Copy one sheet ---
     (
         [SheetNameAndFileName("view1", "file1")],
         [SheetNameAndFileName("view2", "file1")]
     ),
-    # --- Case 2: Remove only sheet in file ---
+    # --- Case 2: Copy sheet, then remove the original ---
     (
-        [],
+        [SheetNameAndFileName("view3", "file2")],
         [SheetNameAndFileName("view3", "file2")]
     ),
-    # --- Case 3: Remove all sheets from multiple files ---
+    # --- Case 3: Copy sheet in file1, and in file2 then remvoe all their originals ---
     (
-        [],
+        [
+            SheetNameAndFileName("view1", "file1"), 
+            SheetNameAndFileName("view3", "file2")
+        ],
         [
             SheetNameAndFileName("view1", "file1"),
             SheetNameAndFileName("view2", "file1"),
@@ -782,8 +785,6 @@ def test_missing_or_too_many_sheets(test_context: ContextForTests, sheets_to_cop
     # Deepcopy the fixture to avoid modifying the original
     copy_all_sheets_fixture = copy.deepcopy(test_context.all_sheets_fixture)
 
-    for sheet_to_remove in sheets_to_remove:
-        copy_all_sheets_fixture.remove_sheet(sheet_to_remove.file_name, sheet_to_remove.sheet_name)
 
     # Loop over each (sheet_name, file_name) pair and copy the sheet
     for sheet_to_copy in sheets_to_copy:
@@ -797,6 +798,14 @@ def test_missing_or_too_many_sheets(test_context: ContextForTests, sheets_to_cop
 
         # Add the copied sheet to the 'copy_all_sheets_fixture' under file1
         copy_all_sheets_fixture.add_sheet(sheet_to_copy.file_name, copied_sheet)
+
+
+
+    for sheet_to_remove in sheets_to_remove:
+        copy_all_sheets_fixture.remove_sheet(sheet_to_remove.file_name, sheet_to_remove.sheet_name)
+
+        if len(copy_all_sheets_fixture.get_sheets_of_file(sheet_to_remove.file_name))  == 0:
+            raise Exception("cannot read from excel without sheets! excel is invalid.")
 
     # print( copy_all_sheets_fixture.str_func_all_sheet_dfs() )
 
