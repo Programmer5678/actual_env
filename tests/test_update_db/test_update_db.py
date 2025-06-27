@@ -716,7 +716,7 @@ def assert_change_ids_sheet_match_response_info(ids_changes: List[UpdateIdsSheet
 
 
 
-#test put /update_db with not changes at all    
+#test put /update_db with no changes at all (besides shuffle)
 def test_perfect_update_db(test_context: ContextForTests):
 
     shuffled = copy.deepcopy(test_context.all_sheets_fixture)
@@ -842,6 +842,115 @@ def test_missing_or_too_many_sheets(test_context: ContextForTests, sheets_to_cop
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def test_no_excel_files(test_context: ContextForTests):
+
+    response = test_context.client.put("/update_db")
+    assert response.status_code  == status.HTTP_424_FAILED_DEPENDENCY
+    assert response.json()["error"] == "FileMismatchError"
+
+
+
+def test_corrupt_excel_files(test_context: ContextForTests):
+
+    with create_temp_excel_files_based_on_all_sheets(
+            test_context.all_sheets_fixture, 
+            test_context.file_version_dir_tests
+        ):
+
+        file_path = test_context.file_version_dir_tests + "/file1.xlsx" 
+
+        with open(file_path, "wb") as f:
+            f.write(b"This is not a valid Excel file.")
+
+        response = test_context.client.put("/update_db")
+        assert response.status_code  == status.HTTP_424_FAILED_DEPENDENCY
+        assert response.json()["error"] == "InvalidExcelFormatError"
+
+
+
+def test_corrupt_excel_files2(test_context: ContextForTests):
+
+
+    with create_temp_excel_files_based_on_all_sheets(
+            test_context.all_sheets_fixture, 
+            test_context.file_version_dir_tests
+        ):
+
+        data = None
+
+        file_path = test_context.file_version_dir_tests + "/file1.xlsx" 
+
+        with open(file_path, "rb") as f:
+            data = f.read()
+
+        with open(file_path, "wb") as f:
+            f.write(data[:50])  # Write only part of the file
+
+
+        response = test_context.client.put("/update_db")
+        assert response.status_code  == status.HTTP_424_FAILED_DEPENDENCY
+        assert response.json()["error"] == "InvalidExcelFormatError"
+
+
+def test_missing_excel_files( test_context : ContextForTests ) :
+
+
+    with create_temp_excel_files_based_on_all_sheets(
+            test_context.all_sheets_fixture, 
+            test_context.file_version_dir_tests
+        ):
+
+        file_path = test_context.file_version_dir_tests + "/file1.xlsx" 
+
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
+        response = test_context.client.put("/update_db")
+        assert response.status_code  == status.HTTP_424_FAILED_DEPENDENCY
+        assert response.json()["error"] == "FileMismatchError"
+
+
+def test_additional_excel_files( test_context : ContextForTests ) :
+
+
+    with create_temp_excel_files_based_on_all_sheets(
+            test_context.all_sheets_fixture, 
+            test_context.file_version_dir_tests
+        ):
+
+        file_path1 = test_context.file_version_dir_tests + "/file1.xlsx" 
+
+        data = None
+        with open(file_path1, "rb") as f:
+            data = f.read()
+
+        with create_temp_file("file4", test_context.file_version_dir_tests ) as file_path4:
+                    
+            with open(file_path4, "wb") as f:
+
+                f.write(data)  # Write only part of the file
+
+            response = test_context.client.put("/update_db")
+
+            assert response.status_code  == status.HTTP_424_FAILED_DEPENDENCY
+            assert response.json()["error"] == "FileMismatchError"
 
 
 
@@ -1024,14 +1133,6 @@ def test_modify_sheet_ids_error_in_update_db(test_context: ContextForTests, upda
 
     sheet_to_change.change_ids_disregarding_content( updated_ids )
     new_df = sheet_to_change.sheet_df
-
-    print("before: \n", old_df)
-    print("after: \n", new_df)
-
-    # if compare_dataframes_sorted(old_df,new_df):
-    #     raise Exception("""this test only tests substantial changes. The input has not caused a real change,
-    #      either because of a bug int the test function or because the input passed is exactly what is already in fixtures""") # reword
-
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=status.HTTP_424_FAILED_DEPENDENCY,
@@ -1216,6 +1317,33 @@ def test_remove_ids(test_context: ContextForTests, ids_getting_removed):
         ),
         request_input=request_input
     )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
