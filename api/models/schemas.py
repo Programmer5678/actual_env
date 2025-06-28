@@ -7,6 +7,15 @@ class UpdateIdsSheet(BaseModel):
     ids: List[int]
     view_name: str
 
+    @staticmethod
+    # check if any id changes contain duplicates
+    def does_contain_duplicates(ids_changes : List["UpdateIdsSheet"] ) -> bool :
+        for c in ids_changes:
+            if len(set(c.ids) ) < len(c.ids): #contains dups
+                return True 
+
+        return False
+
 class ChangeIdsResponse(BaseModel):
     updated_ids_info: List[ChangeIdsExcelTableResult]
     detail : str
@@ -18,4 +27,6 @@ class ChangeIdsResponse(BaseModel):
 
     def get_file_names(self):
         return set( u.file_name for u in self.updated_ids_info )
+
+
 

@@ -14,10 +14,10 @@ from ..common_fixtures import create_temp_file
 from fn_to_excel_fn import file_name_to_excel_file_name
 from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 from legal_excel import does_dir_contain_files_as_expected
-from tests.changes_from_default_excels import (
-    AllChangesFromDefaultExcels,
-    ChangeFromDefaultExcel,
-    ExpectedChangesInExcelsAfterUpdateDB,
+from tests.changes_in_cell_content_excels import (
+    AllChangeInCellContentExcels,
+    ChangeInCellContentExcel,
+    ExpectedChangesInCellContentAfterUpdateDB,
 )
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from tests.assert_request_worked_as_expected.db_consistent import assert_db_consistent

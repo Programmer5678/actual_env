@@ -25,7 +25,7 @@ def get_all_ids_in_change(ids_changes: List[UpdateIdsSheet]) -> Set[int]:
 
 def compute_expected_mytb_df(mytb_df: pd.DataFrame, ids_changes: List[UpdateIdsSheet]) -> pd.DataFrame:
     """
-    Return the expected DataFrame after applying changes.
+    Return the expected DataFrame after applying UpdateIdsSheet changes.
 
     This function:
     - Extracts all unique IDs from the changes.
@@ -44,7 +44,7 @@ def compute_expected_mytb_df(mytb_df: pd.DataFrame, ids_changes: List[UpdateIdsS
 
 
 
-def update_table_df(all_sheets: ExcelSheetBundle, expected_mytb_df: pd.DataFrame) -> ExcelSheetBundle:
+def replace_table_df_in_all_sheets(all_sheets: ExcelSheetBundle, expected_mytb_df: pd.DataFrame) -> ExcelSheetBundle:
     """
     Return a new ExcelSheetBundle where each Sheet has its table_df replaced with expected_mytb_df.
 

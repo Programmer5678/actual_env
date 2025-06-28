@@ -1,4 +1,4 @@
-from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB, AllChangesFromDefaultExcels
+from tests.changes_in_cell_content_excels import ExpectedChangesInCellContentAfterUpdateDB, AllChangeInCellContentExcels
 from collections import defaultdict
 from typing import List
 from view_info import ViewInfo
@@ -46,7 +46,7 @@ class Sheet:
     def set_file_sheet_belongs_to(self, file_name):
         self.view_info.file_name = file_name
 
-    def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
+    def implement_changes(self, changes : ExpectedChangesInCellContentAfterUpdateDB):
 
         for change in changes.changes:
             if change.col_name in self.sheet_df.columns:
@@ -163,7 +163,7 @@ class ExcelSheetBundle:
     def get_sheet(self, file_name: str, sheet_name: str) -> Sheet:
         return self._get_single_sheet(self.get_sheets_of_file(file_name), sheet_name, file_name)
 
-    def implement_changes(self, changes : ExpectedChangesInExcelsAfterUpdateDB):
+    def implement_changes(self, changes : ExpectedChangesInCellContentAfterUpdateDB):
         # Check that the changes object does not have any errors before proceeding.
         # This ensures data integrity and prevents applying invalid changes.
         if changes.error:
@@ -176,7 +176,7 @@ class ExcelSheetBundle:
             # This encapsulates the logic and allows each sheet to apply changes to its DataFrame.
             sheet.implement_changes(changes)
 
-    def implement_changes_from_default_excel(self, changes : AllChangesFromDefaultExcels):
+    def implement_changes_in_cell_content_excel(self, changes : AllChangeInCellContentExcels):
         # Iterate over all changes indexed by (id, col_name) keys
 
 

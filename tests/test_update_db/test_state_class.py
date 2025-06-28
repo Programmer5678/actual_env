@@ -16,25 +16,25 @@ import subprocess
 
 import copy
 
-from tests.changes_from_default_excels import ExpectedChangesInExcelsAfterUpdateDB, AllChangesFromDefaultExcels, ChangeFromDefaultExcel
+from tests.changes_in_cell_content_excels import ExpectedChangesInCellContentAfterUpdateDB, AllChangeInCellContentExcels, ChangeInCellContentExcel
 
 import sys
 import os
 
 import time
 
-class SimpleChangesTestState:
-    def __init__(self, all_sheets_fixture, changes_from_default):
+class CellContentChangesUpdateDBTestState:
+    def __init__(self, all_sheets_fixture, changes_in_cell_content):
         self.all_sheets_fixture = all_sheets_fixture
-        self.changes_from_default = changes_from_default
+        self.changes_in_cell_content = changes_in_cell_content
 
         # Sheets after applying requested changes (used to create input excels)
         self.all_sheets_after_implementing_changes = copy.deepcopy(all_sheets_fixture)
-        self.all_sheets_after_implementing_changes.implement_changes_from_default_excel(changes_from_default)
+        self.all_sheets_after_implementing_changes.implement_changes_in_cell_content_excel(changes_in_cell_content)
 
 
         # Expected changes that the system should apply after update_db
-        self.expected_changes_after_request = ExpectedChangesInExcelsAfterUpdateDB(changes_from_default)
+        self.expected_changes_after_request = ExpectedChangesInCellContentAfterUpdateDB(changes_in_cell_content)
 
         # If the test should fail — expected error code
         self.expected_error = self.expected_changes_after_request.error

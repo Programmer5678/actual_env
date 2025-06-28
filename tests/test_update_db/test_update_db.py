@@ -9,17 +9,17 @@ from fastapi import status
 
 from ..common_fixtures import create_temp_file
 from tests.assert_request_worked_as_expected.assert_request_worked_as_expected import assert_request_succeeded_as_expected
-from .context_managers import create_temp_excel_files_based_on_all_sheets
-from tests.changes_from_default_excels import (
-    AllChangesFromDefaultExcels,
-    ChangeFromDefaultExcel,
-    ExpectedChangesInExcelsAfterUpdateDB,
+from .create_temp_files_context_managers import create_temp_excel_files_based_on_all_sheets
+from tests.changes_in_cell_content_excels import (
+    AllChangeInCellContentExcels,
+    ChangeInCellContentExcel,
+    ExpectedChangesInCellContentAfterUpdateDB,
 )
 from tests.assert_request_worked_as_expected.db_consistent import assert_db_consistent
 from tests.assert_request_worked_as_expected.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
 from tests.assert_request_worked_as_expected.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files
 from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
-from .test_state_class import SimpleChangesTestState
+from .test_state_class import CellContentChangesUpdateDBTestState
 from tests.conftest import ContextForTests
 
 from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
@@ -34,12 +34,14 @@ from handle_ids import convert_what_to_add_to_what_to_change, convert_what_to_re
 from view_info import ViewInfo
 
 
-from .sheet_dataframe_utils import compute_expected_mytb_df, update_table_df
+from .update_ids_test_df_utils import compute_expected_mytb_df, replace_table_df_in_all_sheets
 
 
 from df_helpers import compare_dataframes_sorted
 
 from collections import namedtuple
+import pytest
+import copy
 
 
 
@@ -48,6 +50,7 @@ from collections import namedtuple
 
 
 
+SheetNameAndFileName = namedtuple("SheetNameAndFileName", ["sheet_name", "file_name"])
 
 #this isnt just the api request body( = payload), the url and method 
 # , but also the sheets of files at time of requests
@@ -173,12 +176,68 @@ def run_api_test(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Create a deep copy of the sheets and apply the id changes. this assumes the table in the 
+# UpdateIdsSheet sheets was already updates
+def get_expected_sheets_after_change_ids_request(all_sheets_fixture: ExcelSheetBundle, ids_changes: List[UpdateIdsSheet]):
+    # Deep copy so we can simulate changes without affecting the original
+    expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
+
+    # For each change: apply the new ids to the matching sheet in the copy
+    for c in ids_changes:
+        expected_all_sheets_after_request.get_sheet_(c.view_name).change_ids(c.ids)
+
+    # Return the modified sheets
+    return expected_all_sheets_after_request
+
+
+
+# Assert that each UpdateIdsSheet (input) matches the corresponding response_info element
+# The response_info contains slightly more than the input (also adds file_name, etc.)
+def assert_change_ids_sheet_match_response_info(ids_changes: List[UpdateIdsSheet], response_info: List[Dict]):
+
+    # check if all keys in subdict are in dict and all values in subdict match dict
+    def is_subdict(a, b):
+        return all(k in b and v == b[k] for k, v in a.items())
+
+    # Lengths must match (1 response per input)
+    assert len(response_info) == len(ids_changes)
+
+    # For each item: check that all keys/values in the input also appear in the response_info
+    for i in range(len(response_info)):
+        # Convert input object to dict, and check that it's a subdict of the response
+        assert is_subdict(ids_changes[i].model_dump(), response_info[i])
+
+
 # --- Helper: determine expected error status code ---
 def get_expected_error_status_code_for_ids_request(ids_changes, should_error_on_duplicates):
     # Determine expected error status code if duplicates
     return (
         status.HTTP_422_UNPROCESSABLE_ENTITY
-        if (should_error_on_duplicates and does_contain_duplicates(ids_changes)) 
+        if (should_error_on_duplicates and UpdateIdsSheet.does_contain_duplicates(ids_changes)) 
         #only error if should error on dups and contains dups
         else None
     )
@@ -191,7 +250,7 @@ def get_expected_final_sheets_after_ids_request_wrapper(test_context: ContextFor
     # Compute expected sheets after request
     # update the table df - make sure the table contains all the ids it needs before
     return get_expected_sheets_after_change_ids_request(
-        update_table_df(test_context.all_sheets_fixture, expected_mytb_df),
+        replace_table_df_in_all_sheets(test_context.all_sheets_fixture, expected_mytb_df),
         ids_changes
     )
 
@@ -269,6 +328,20 @@ def run_update_ids_test(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @contextmanager
 def mute_stdout():
     saved_stdout = sys.stdout
@@ -289,90 +362,90 @@ def mute_stdout():
 
 
 # Simple no change — default state
-simple_no_change = AllChangesFromDefaultExcels({})  
+simple_no_change = AllChangeInCellContentExcels({})  
 # No changes at all. the sheets are the default vanilla sheet_view1_file1, sheet_view2_file1, sheet_view3_file2, sheet_view4_file3 
 # - so the files exact same as db --> so simulate no changes sinse last update_db()
 
 # Changing a cell visible in one view — simplest change
-simple_single_cell_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE")
+simple_single_cell_change = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE")
 })
 
 # Changing same cell multiple sheets of same file — view1 and view2 of file1
-multi_sheet_same_file_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+multi_sheet_same_file_change = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 
 # Duplicate case of multi sheet same file (kept for exact 14 test cases)
-multi_sheet_same_file_change_duplicate = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+multi_sheet_same_file_change_duplicate = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 
 # Changing same cell everywhere
-change_everywhere = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
+change_everywhere = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
 })
 
 # Changing multiple cells at same time
-multi_cell_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
+multi_cell_change = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
 })
 
 # Changing to Hebrew
-hebrew_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
+hebrew_change = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Changing to blank (deleting a cell)
-blank_change = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
+blank_change = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
 })
 
 # Changing from blank to "CHANGE"
-from_blank_to_value = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+from_blank_to_value = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=4, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
 })
 
 # Extra spaces in cell — should be consistent and return success
-extra_spaces_in_cell = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="        CHANGE          "),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+extra_spaces_in_cell = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="        CHANGE          "),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 # Inconsistent changes — 409 conflict
-inconsistent_conflict_1 = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
+inconsistent_conflict_1 = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Inconsistent changes — 409 conflict + change everywhere
-inconsistent_conflict_everywhere = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
+inconsistent_conflict_everywhere = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Inconsistent changes — 409 conflict + change everywhere + change to blank
-inconsistent_conflict_blank = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
+inconsistent_conflict_blank = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
 })
 
 # Inconsistent changes — 409 conflict + different cells
-inconsistent_conflict_different_cells = AllChangesFromDefaultExcels({
-    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeFromDefaultExcel(id=4, col_name="col5", sheet_name=VIEW3_NAME, cell_value="CHANGE2"),
+inconsistent_conflict_different_cells = AllChangeInCellContentExcels({
+    ChangeInCellContentExcel(id=4, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=4, col_name="col5", sheet_name=VIEW3_NAME, cell_value="CHANGE2"),
 })
 
-changes_from_default = [
+changes_in_cell_content = [
     simple_no_change,
     simple_single_cell_change,
     multi_sheet_same_file_change,
@@ -649,54 +722,30 @@ add_ids_test_cases = [
 ]
 
 
-
-
-
-
-
-
-
-
-
-
-# check if all keys in subdict are in dict and all values in subdict match dict
-def is_subdict(a, b):
-    return all(k in b and v == b[k] for k, v in a.items())
-
-
-
-# check if any id changes contain duplicates
-def does_contain_duplicates(ids_changes : List[UpdateIdsSheet] ):
-    for c in ids_changes:
-        if len(set(c.ids) ) < len(c.ids): #contains dups
-            return True 
-
-    return False
-
-# Create a deep copy of the sheets and apply the id changes. this assumes the table in the 
-# UpdateIdsSheet sheets was already updates
-def get_expected_sheets_after_change_ids_request(all_sheets_fixture: ExcelSheetBundle, ids_changes: List[UpdateIdsSheet]):
-    # Deep copy so we can simulate changes without affecting the original
-    expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
-
-    # For each change: apply the new ids to the matching sheet in the copy
-    for c in ids_changes:
-        expected_all_sheets_after_request.get_sheet_(c.view_name).change_ids(c.ids)
-
-    # Return the modified sheets
-    return expected_all_sheets_after_request
-
-
-# Assert that each UpdateIdsSheet (input) matches the corresponding response_info element
-# The response_info contains slightly more than the input (also adds file_name, etc.)
-def assert_change_ids_sheet_match_response_info(ids_changes: List[UpdateIdsSheet], response_info: List[Dict]):
-    # Lengths must match (1 response per input)
-    assert len(response_info) == len(ids_changes)
-
-    # For each item: check that all keys/values in the input also appear in the response_info
-    for i in range(len(response_info)):
-        # Convert input object to dict, and check that it's a subdict of the response
-        assert is_subdict(ids_changes[i].model_dump(), response_info[i])
+update_and_remove_sheets_test_cases = [
+    # --- Case 1: Remove one sheet, Copy one sheet ---
+    (
+        [SheetNameAndFileName("view1", "file1")],
+        [SheetNameAndFileName("view2", "file1")]
+    ),
+    # --- Case 2: Copy sheet, then remove the original ---
+    (
+        [SheetNameAndFileName("view3", "file2")],
+        [SheetNameAndFileName("view3", "file2")]
+    ),
+    # --- Case 3: Copy sheet in file1, and in file2 then remove all their originals ---
+    (
+        [
+            SheetNameAndFileName("view1", "file1"), 
+            SheetNameAndFileName("view3", "file2")
+        ],
+        [
+            SheetNameAndFileName("view1", "file1"),
+            SheetNameAndFileName("view2", "file1"),
+            SheetNameAndFileName("view3", "file2"),
+        ]
+    ),
+]
 
 
 
@@ -714,8 +763,18 @@ def assert_change_ids_sheet_match_response_info(ids_changes: List[UpdateIdsSheet
 
 
 
-#test put /update_db with no changes at all (besides shuffle)
-def test_perfect_update_db(test_context: ContextForTests):
+
+
+
+
+
+
+
+
+
+
+#test put /update_db with no changes at all (besides shuffle - shuffle everything - file order - sheet order - row order - col order)
+def test_shuffled_order_update_db(test_context: ContextForTests):
 
     shuffled = copy.deepcopy(test_context.all_sheets_fixture)
     shuffled.total_shuffle()
@@ -747,38 +806,17 @@ def test_perfect_update_db(test_context: ContextForTests):
 
 
 
-import pytest
-from collections import namedtuple
-import copy
 
-SheetNameAndFileName = namedtuple("SheetNameAndFileName", ["sheet_name", "file_name"])
+
+
+
+
+
+
+
 
 # Define the namedtuple for identifying sheets
-
-@pytest.mark.parametrize("sheets_to_copy, sheets_to_remove", [
-    # --- Case 1: Remove one sheet, Copy one sheet ---
-    (
-        [SheetNameAndFileName("view1", "file1")],
-        [SheetNameAndFileName("view2", "file1")]
-    ),
-    # --- Case 2: Copy sheet, then remove the original ---
-    (
-        [SheetNameAndFileName("view3", "file2")],
-        [SheetNameAndFileName("view3", "file2")]
-    ),
-    # --- Case 3: Copy sheet in file1, and in file2 then remvoe all their originals ---
-    (
-        [
-            SheetNameAndFileName("view1", "file1"), 
-            SheetNameAndFileName("view3", "file2")
-        ],
-        [
-            SheetNameAndFileName("view1", "file1"),
-            SheetNameAndFileName("view2", "file1"),
-            SheetNameAndFileName("view3", "file2"),
-        ]
-    ),
-])
+@pytest.mark.parametrize("sheets_to_copy, sheets_to_remove", update_and_remove_sheets_test_cases)
 def test_missing_or_too_many_sheets(test_context: ContextForTests, sheets_to_copy, sheets_to_remove):
     # Deepcopy the fixture to avoid modifying the original
     copy_all_sheets_fixture = copy.deepcopy(test_context.all_sheets_fixture)
@@ -852,17 +890,6 @@ def test_missing_or_too_many_sheets(test_context: ContextForTests, sheets_to_cop
 
 
 
-
-
-
-
-# test_no_excel_files --> just a put request and make sure we get file mismatch because files are expected in dir before run
-def test_no_excel_files(test_context: ContextForTests):
-    response = test_context.client.put("/update_db")
-    assert response.status_code == status.HTTP_424_FAILED_DEPENDENCY
-    assert response.json()["error"] == "FileMismatchError"
-
-
 # run_error_excel_test_with_different_files --> this function runs tests for errors because the files arent the regular file1 file2 file3 rather corrupt, extra, missing etc.
 def run_error_excel_test_with_different_files(
     test_context: ContextForTests,
@@ -879,6 +906,14 @@ def run_error_excel_test_with_different_files(
         response = test_context.client.put("/update_db")
         assert response.status_code == expected_status
         assert response.json()["error"] == expected_error
+
+
+
+# test_no_excel_files --> just a put request and make sure we get file mismatch because files are expected in dir before run
+def test_no_excel_files(test_context: ContextForTests):
+    response = test_context.client.put("/update_db")
+    assert response.status_code == status.HTTP_424_FAILED_DEPENDENCY
+    assert response.json()["error"] == "FileMismatchError"
 
 
 # test_corrupt_excel_files --> writes gibberish to excel file
@@ -984,15 +1019,15 @@ def test_additional_excel_files(test_context: ContextForTests):
 
 
 
-@pytest.mark.parametrize("changes_from_default", changes_from_default )
-def test_simple_changes_update_db(test_context: ContextForTests, changes_from_default):
+@pytest.mark.parametrize("changes_in_cell_content", changes_in_cell_content )
+def test_cell_content_changes_update_db(test_context: ContextForTests, changes_in_cell_content):
     """
     Test a simple set of changes via /update_db API.
 
     It builds the test state (expected sheets + input sheets),
     runs /update_db, and asserts the system behaves as expected.
     """
-    state = SimpleChangesTestState(test_context.all_sheets_fixture, changes_from_default)
+    state = CellContentChangesUpdateDBTestState(test_context.all_sheets_fixture, changes_in_cell_content)
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=state.expected_error,
@@ -1016,33 +1051,30 @@ def test_simple_changes_update_db(test_context: ContextForTests, changes_from_de
 
 
 
-# #test changing ids to well... the current ids. and column names to current ids as well.
-# # so returns success of course 
-# def test_boobs_update_db_success(test_context: ContextForTests):
 
-#     sheets = copy.deepcopy(test_context.all_sheets_fixture)
-#     sheets.get_sheet("file1", "view1").change_ids_disregarding_content( [6, 1, 4] ) 
-#     sheets.get_sheet("file1", "view1").change_cols_disregarding_content( ["id", "col5","col1", "col2"] )
 
-#     response_validation = ApiResponseValidation(
-#         expected_error_status_code=None,
-#         expected_success_status_code=status.HTTP_204_NO_CONTENT,
-#         expected_final_sheets=test_context.all_sheets_fixture, 
-#         assert_response_body_fn=None 
-#     )
 
-#     request_input = ApiRequestInput(
-#         sheets_for_request=sheets,
-#         api_method="put",
-#         api_url="/update_db",
-#         payload=None
-#     )
 
-#     run_api_test(
-#         test_context=test_context,
-#         request_input=request_input,
-#         response_validation=response_validation
-#     )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

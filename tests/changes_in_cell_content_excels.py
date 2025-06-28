@@ -7,7 +7,7 @@ import copy
 
 
 @dataclass(frozen=True)
-class ChangeFromDefaultExcel:
+class ChangeInCellContentExcel:
     # Represents a single change in an Excel sheet
     id: int              # Unique identifier for the row or record
     col_name: str        # Name of the column where the change occurred
@@ -24,16 +24,16 @@ TargetCell = namedtuple('TargetCell', ['id', 'col_name'])
 ChangeValue = namedtuple('ChangeValue', ['sheet_name', 'cell_value'])
 
 
-class AllChangesFromDefaultExcels:
+class AllChangeInCellContentExcels:
     
-    def __init__(self, changes: Set['ChangeFromDefaultExcel']):
+    def __init__(self, changes: Set['ChangeInCellContentExcel']):
 
         # Stores changes grouped by TargetCell
         # Each entry maps to a set of ChangeValue 
 
         # --> for example we may have ChangeValue sheet_name = view1, cell_value=val1
         # and ChangeValue sheet_name = view2, cell_value=val2 (these are inconsistent changes
-        # and will be handled by ExpectedChangesInExcelsAfterUpdateDB._check_consistent)
+        # and will be handled by ExpectedChangesInCellContentAfterUpdateDB._check_consistent)
         # so both stored in val[ TargetCell(id=1, col_name="col1" for exampe) ] = 
         # { ChangeValue(sheet_name='view1', cell_value = 'val1'), ChangeValue(sheet_name='view2', cell_value = 'val2') }
         self.val: DefaultDict[TargetCell, Set[ChangeValue]] = defaultdict(set)
@@ -68,20 +68,20 @@ class AllChangesFromDefaultExcels:
         )
 
     def get_all_changes(self):
-        # Convert internal val dictionary back into a flat set of ChangeFromDefaultExcel objects
+        # Convert internal val dictionary back into a flat set of ChangeInCellContentExcel objects
         #
         # For each (TargetCell -> Set[ChangeValue]) in self.val:
         #   - TargetCell holds (id, col_name)
         #   - ChangeValue holds (sheet_name, cell_value)
         #
         # For each ChangeValue in the set for a given TargetCell,
-        # produce a ChangeFromDefaultExcel (flattening the grouped structure).
+        # produce a ChangeInCellContentExcel (flattening the grouped structure).
         #
         # Returns:
-        #   A set of ChangeFromDefaultExcel containing all changes
+        #   A set of ChangeInCellContentExcel containing all changes
 
         return set(
-            ChangeFromDefaultExcel(
+            ChangeInCellContentExcel(
                 target_cell.id,
                 target_cell.col_name,
                 change_val.sheet_name,
@@ -95,18 +95,18 @@ class AllChangesFromDefaultExcels:
 'sheet_name'
 'cell_value'
 
-#in the ExpectedChangesInExcelsAfterUpdateDB class, changes arent per sheet. 
+#in the ExpectedChangesInCellContentAfterUpdateDB class, changes arent per sheet. 
 # any change is applied to all sheets. so we store sets of id, col_name and cell_value tuples
 ExpectedChanges = namedtuple('ExpectedChanges', ['id', 'col_name', 'cell_value'])
 
-class ExpectedChangesInExcelsAfterUpdateDB:
+class ExpectedChangesInCellContentAfterUpdateDB:
 
     @staticmethod
-    def convert_allchanges_to_expectedchanges(changes: AllChangesFromDefaultExcels):
+    def convert_allchanges_to_expectedchanges(changes: AllChangeInCellContentExcels):
         return set(  ExpectedChanges(id=s.id, col_name=s.col_name, cell_value=s.cell_value) for s in changes.get_all_changes() )
 
 
-    def __init__(self, changes: AllChangesFromDefaultExcels):
+    def __init__(self, changes: AllChangeInCellContentExcels):
         # Initialize error flag as None (no error)
         self.error = None
         self.changes: Set[ExpectedChanges] = None
