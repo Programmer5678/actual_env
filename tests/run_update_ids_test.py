@@ -11,7 +11,7 @@ from .run_api_tests_related_classes import (
     ApiResponseValidation,
     UpdateIdsInputsToCalculateResponseValidation,
 )
-from .test_update_db.update_ids_test_df_utils import compute_expected_mytb_df, replace_table_df_in_all_sheets
+from .update_ids_test_df_utils import compute_expected_mytb_df, replace_table_df_in_all_sheets
 from .run_api_tests import run_api_test
 
 
