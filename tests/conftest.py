@@ -2,9 +2,9 @@ import pytest
 from api.main import app
 from fastapi.testclient import TestClient
 from api.dependencies import Dependencies, get_dependencies, open_db, finish_db
-from .common_fixtures import *
-from .db_fixtures import *
-from .file_related_fixtures.excel_fixtures import *
+from .fixtures.common_fixtures import *
+from .fixtures.db_fixtures import *
+from .fixtures.file_related_fixtures.excel_fixtures import *
 from dataclasses import dataclass
 
 # Fixture to provide a database cursor for use in tests

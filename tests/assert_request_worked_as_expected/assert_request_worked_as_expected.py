@@ -19,7 +19,7 @@ from tests.changes_in_cell_content_excels import (
     ChangeInCellContentExcel,
     ExpectedChangesInCellContentAfterUpdateDB,
 )
-from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
+from tests.fixtures.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
 from tests.assert_request_worked_as_expected.db_consistent import assert_db_consistent
 from tests.assert_request_worked_as_expected.db_matches_sheet_fixtures import assert_match_sheet_fixtures_db
 from tests.assert_request_worked_as_expected.excels_match_sheet_fixtures import assert_match_sheet_fixtures_files

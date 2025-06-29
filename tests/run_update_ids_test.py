@@ -3,7 +3,7 @@ from typing import List, Dict
 
 from fastapi import status
 
-from tests.file_related_fixtures.sheet_classes import ExcelSheetBundle
+from tests.fixtures.file_related_fixtures.sheet_classes import ExcelSheetBundle
 from tests.conftest import ContextForTests
 from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
 from .run_api_tests_related_classes import (
