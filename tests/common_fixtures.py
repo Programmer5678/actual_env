@@ -42,30 +42,3 @@ def file3_name():
     return "file3"
 
 
-# Context manager to safely create a temporary file for testing
-@contextmanager
-def create_temp_file(file_name, file_version_dir_tests):
-    fileObject = None
-    file_path = file_version_dir_tests + "/" + file_name
-
-    # Prevent accidental overwrite of existing test files
-    if os.path.exists(file_path):
-        raise Exception("pytest - trying to create file that already exists")
-
-    try:
-        # Open file for writing (even if empty) and yield its path
-        fileObject = open(file_path, "w")
-
-
-        fileObject.close()  # Immediately close it to allow external write (e.g., by pandas)
-        yield file_path
-    finally:
-        # Ensure the file is closed before cleanup
-        if fileObject and not fileObject.closed:
-            fileObject.close()
-
-        # Remove the file after the test
-        if os.path.exists(file_path):
-            os.remove(file_path)
-
-            

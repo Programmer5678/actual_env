@@ -3,11 +3,38 @@ from typing import List
 import pandas as pd
 
 from tests.file_related_fixtures.sheet_classes import ExcelSheetBundle, Sheet
+import os
 
-from ..common_fixtures import create_temp_file
+# Context manager to safely create a temporary file for testing
+@contextmanager
+def create_temp_file(file_name, file_version_dir_tests):
+    fileObject = None
+    file_path = file_version_dir_tests + "/" + file_name
+
+    # Prevent accidental overwrite of existing test files
+    if os.path.exists(file_path):
+        raise Exception("pytest - trying to create file that already exists")
+
+    try:
+        # Open file for writing (even if empty) and yield its path
+        fileObject = open(file_path, "w")
+
+
+        fileObject.close()  # Immediately close it to allow external write (e.g., by pandas)
+        yield file_path
+    finally:
+        # Ensure the file is closed before cleanup
+        if fileObject and not fileObject.closed:
+            fileObject.close()
+
+        # Remove the file after the test
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
+        
 
 @contextmanager
-def create_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
+def create_temp_excel_based_on_sheets(sheets: List[Sheet], file_name, file_version_dir_tests):
     """
     Context manager that creates a temporary Excel file containing multiple sheets.
     
@@ -60,7 +87,7 @@ def create_temp_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, fi
 
             # Enter a context manager that creates the Excel file for this set of sheets
             stack.enter_context(
-                create_excel_based_on_sheets(sheets, file_name, file_version_dir_tests)
+                create_temp_excel_based_on_sheets(sheets, file_name, file_version_dir_tests)
             )
 
         # Yield control back to the caller (no value yielded, just managing the context)

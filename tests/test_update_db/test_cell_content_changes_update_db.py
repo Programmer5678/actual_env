@@ -1,0 +1,38 @@
+
+from tests.changes_in_cell_content_excels import CellContentChangesUpdateDBTestState
+from tests.run_api_tests import run_api_test
+from tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
+from tests.parametrize_test_cases_update_db import changes_in_cell_content
+from tests.conftest import ContextForTests
+from fastapi import status
+import pytest
+
+@pytest.mark.parametrize("changes_in_cell_content", changes_in_cell_content )
+def test_cell_content_changes_update_db(test_context: ContextForTests, changes_in_cell_content):
+    """
+    Test a simple set of changes via /update_db API.
+
+    It builds the test state (expected sheets + input sheets),
+    runs /update_db, and asserts the system behaves as expected.
+    """
+    state = CellContentChangesUpdateDBTestState(test_context.all_sheets_fixture, changes_in_cell_content)
+
+    response_validation = ApiResponseValidation(
+        expected_error_status_code=state.expected_error,
+        expected_success_status_code=status.HTTP_204_NO_CONTENT,
+        expected_final_sheets=state.expected_all_sheets_after_request,
+        assert_response_body_fn=None  # No assertions needed for response body as we expected a 204 no content- no body
+    )
+
+    request_input = ApiRequestInput(
+        sheets_for_request=state.all_sheets_after_implementing_changes,
+        api_method="put",
+        api_url="/update_db",
+        payload=None
+    )
+
+    run_api_test(
+        test_context=test_context,
+        request_input=request_input,
+        response_validation=response_validation
+    )

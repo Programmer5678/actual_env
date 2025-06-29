@@ -140,3 +140,35 @@ class ExpectedChangesInCellContentAfterUpdateDB:
 
         # True if exactly one unique cell_value, else False
         return len(cell_values) == 1
+
+
+
+
+
+
+
+#The state of the applying cell content changes in update db test - 
+# this calcluates all_sheets_after_implementing_changes, expected error, expected sheets after request
+# basically this handles the entire state of a cell content test update db call 
+class CellContentChangesUpdateDBTestState:
+    def __init__(self, all_sheets_fixture, changes_in_cell_content):
+        self.all_sheets_fixture = all_sheets_fixture
+        self.changes_in_cell_content = changes_in_cell_content
+
+        # Sheets after applying requested changes (used to create input excels)
+        self.all_sheets_after_implementing_changes = copy.deepcopy(all_sheets_fixture)
+        self.all_sheets_after_implementing_changes.implement_changes_in_cell_content_excel(changes_in_cell_content)
+
+
+        # Expected changes that the system should apply after update_db
+        self.expected_changes_after_request = ExpectedChangesInCellContentAfterUpdateDB(changes_in_cell_content)
+
+        # If the test should fail — expected error code
+        self.expected_error = self.expected_changes_after_request.error
+
+        # Sheets we expect to exist after successful update_db (only if not an error case)
+        if not self.expected_error:
+            self.expected_all_sheets_after_request = copy.deepcopy(all_sheets_fixture)
+            self.expected_all_sheets_after_request.implement_changes(self.expected_changes_after_request)
+        else:
+            self.expected_all_sheets_after_request = None
