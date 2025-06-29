@@ -92,13 +92,9 @@ class AllChangeInCellContentExcels:
         )
 
 
-'sheet_name'
-'cell_value'
-
 #in the ExpectedChangesInCellContentAfterUpdateDB class, changes arent per sheet. 
-# any change is applied to all sheets. so we store sets of id, col_name and cell_value tuples
+# any change is applied to all sheets. so we store sets of id, col_name and cell_value tuples as the expected changes
 ExpectedChanges = namedtuple('ExpectedChanges', ['id', 'col_name', 'cell_value'])
-
 class ExpectedChangesInCellContentAfterUpdateDB:
 
     @staticmethod

@@ -1,7 +1,7 @@
 import pandas as pd
 from typing import List, Set
 
-from .test_update_db import ExcelSheetBundle, Sheet
+from tests.file_related_fixtures.sheet_classes import ExcelSheetBundle, Sheet
 from api.models.schemas import UpdateIdsSheet
 
 from df_helpers import get_new_ids_to_add, add_empty_rows_for_new_ids

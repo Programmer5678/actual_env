@@ -2,7 +2,8 @@ from contextlib import ExitStack, contextmanager
 from typing import List
 import pandas as pd
 
-from tests.file_related_fixtures.sheet_fixtures import ExcelSheetBundle, Sheet
+from tests.file_related_fixtures.sheet_classes import ExcelSheetBundle, Sheet
+
 from ..common_fixtures import create_temp_file
 
 @contextmanager
