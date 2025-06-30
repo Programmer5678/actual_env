@@ -1,8 +1,8 @@
 #test put /update_db with no changes at all (besides shuffle - shuffle everything - file order - sheet order - row order - col order)
 import copy
 from tests.conftest import ContextForTests
-from tests.run_api_tests import run_api_test
-from tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
+from tests.run_api_tests.run_api_tests import run_api_test
+from tests.run_api_tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
 from fastapi import status
 
 def test_shuffled_order_update_db(test_context: ContextForTests):

@@ -3,9 +3,9 @@ import copy
 import pytest
 
 from tests.conftest import ContextForTests
-from tests.run_api_tests import run_api_test
-from tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
-from .parametrize_test_cases_update_db import update_and_remove_sheets_test_cases
+from tests.run_api_tests.run_api_tests import run_api_test
+from tests.run_api_tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
+from .test_cases.parametrize_test_cases_update_db import update_and_remove_sheets_test_cases
 
 
 @pytest.mark.parametrize("sheets_to_copy, sheets_to_remove", update_and_remove_sheets_test_cases)

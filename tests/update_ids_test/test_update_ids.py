@@ -8,8 +8,8 @@ from handle_ids import (
     remove_dups,
 )
 from .run_update_ids_test import run_update_ids_test
-from .run_api_tests_related_classes import ApiRequestInput, UpdateIdsInputsToCalculateResponseValidation
-from .parametrize_test_cases_update_ids import (
+from ..run_api_tests.run_api_tests_related_classes import ApiRequestInput, UpdateIdsInputsToCalculateResponseValidation
+from ..test_cases.parametrize_test_cases_update_ids import (
     change_ids_test_cases,
     remove_ids_test_cases,
     add_ids_test_cases,

@@ -1,8 +1,8 @@
 
 from tests.changes_in_cell_content_excels import CellContentChangesUpdateDBTestState
-from tests.run_api_tests import run_api_test
-from tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
-from tests.parametrize_test_cases_update_db import changes_in_cell_content
+from tests.run_api_tests.run_api_tests import run_api_test
+from tests.run_api_tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
+from tests.test_cases.parametrize_test_cases_update_db import changes_in_cell_content
 from tests.conftest import ContextForTests
 from fastapi import status
 import pytest

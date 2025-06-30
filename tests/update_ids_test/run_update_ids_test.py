@@ -6,15 +6,13 @@ from fastapi import status
 from tests.fixtures.file_related_fixtures.sheet_classes import ExcelSheetBundle
 from tests.conftest import ContextForTests
 from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
-from .run_api_tests_related_classes import (
+from tests.run_api_tests.run_api_tests_related_classes import (
     ApiRequestInput,
     ApiResponseValidation,
     UpdateIdsInputsToCalculateResponseValidation,
 )
 from .update_ids_test_df_utils import compute_expected_mytb_df, replace_table_df_in_all_sheets
-from .run_api_tests import run_api_test
-
-
+from tests.run_api_tests.run_api_tests import run_api_test
 
 
 

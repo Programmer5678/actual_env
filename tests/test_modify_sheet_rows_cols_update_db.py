@@ -3,13 +3,13 @@ from typing import List
 import pytest
 
 from df_helpers import compare_dataframes_sorted
-from tests.run_api_tests import run_api_test
-from tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
+from tests.run_api_tests.run_api_tests import run_api_test
+from tests.run_api_tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
 from tests.view_name_constants import VIEW1_NAME
 
 from fastapi import status
 
-from .parametrize_test_cases_update_db import modify_sheet_cols_test_cases, modify_sheets_ids_test_cases
+from .test_cases.parametrize_test_cases_update_db import modify_sheet_cols_test_cases, modify_sheets_ids_test_cases
 from tests.conftest import ContextForTests
 
 
