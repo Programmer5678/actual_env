@@ -2,7 +2,7 @@ import pytest
 from psycopg import sql
 from handle_views import create_view
 
-from .common_fixtures import mytb_df
+from .misc_fixtures import mytb_df
 from .view_fixtures import view1, view2, view3, view4
 
 # Function to create mytb table with dynamic columns
