@@ -1,0 +1,30 @@
+/* PLEASE NOTE: THESE TAILWIND IMPORTS SHOULD NEVER BE DELETED */
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+/* DO NOT DELETE THESE TAILWIND IMPORTS, OTHERWISE THE STYLING WILL NOT RENDER AT ALL */
+@keyframes lightning-pulse {
+  0% {
+    filter: drop-shadow(0 0 8px rgba(253,224,71,0.5));
+    transform: scale(1);
+  }
+  25% {
+    filter: drop-shadow(0 0 12px rgba(253,224,71,0.8));
+    transform: scale(1.1) rotate(5deg);
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgba(253,224,71,1));
+    transform: scale(1.2) rotate(-5deg);
+  }
+  75% {
+    filter: drop-shadow(0 0 12px rgba(253,224,71,0.8));
+    transform: scale(1.1) rotate(3deg);
+  }
+  100% {
+    filter: drop-shadow(0 0 8px rgba(253,224,71,0.5));
+    transform: scale(1);
+  }
+}
+.lightning-animate {
+  animation: lightning-pulse 1s ease-in-out;
+}
