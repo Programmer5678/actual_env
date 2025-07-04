@@ -2,7 +2,23 @@ import React, { useState } from 'react';
 import { Trash2Icon, ChevronDownIcon, ChevronUpIcon, AlertCircleIcon } from 'lucide-react';
 
 
-const ActionBlock = ({
+interface ActionBlockProps {
+  onDelete: () => void;
+  index: number;
+
+  sheetOptions: string[];
+
+  selectedSheet: string; // we could restrict this to one of sheetOptions, but TypeScript can't infer runtime array values as types
+  updateSelectedSheet: (sheet: string) => void;
+
+  actionRowIds: number[];
+  updateActionRowIds: (rowIds: number[]) => void;
+
+  actionType: any;
+}
+
+
+const ActionBlock: React.FC<ActionBlockProps> = ({
   onDelete,
   index,
 

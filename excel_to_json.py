@@ -99,16 +99,18 @@ def update_database_based_on_df(original_db_df, df, cur):
         original_row = get_original_row(cur_id, original_db_df)
         
         (changed_cols, relevant_values) = get_what_column_value_pairs_are_updated(original_row, row, df.columns)
-        # which column value pairs are UPDATED not RESURRECTED- previously (in) removed now coming back as same/diff value
+
+        print("Changes: ", changed_cols, relevant_values)
 
         #check for each of the changed_cols if it is a double change and if so say fuck it.
         for c,v in zip(changed_cols, relevant_values):
+
             cur.execute(sql.SQL("select {col_name} from mytb where id = %s").format(col_name=sql.Identifier(c)) , (cur_id,))
 
             current_val_before_change = cur.fetchone()[0]
-            original_val = original_row[c].values[0] #what if there is no orginal value and completely new FIX THIS b ug
+            original_val = original_row[c].values[0] 
 
-            
+    
             if v != current_val_before_change and v != original_val and current_val_before_change != original_val:
                 raise DoubleChangeError(
                     f"""Double change detected for id={cur_id}, column={c}: 
