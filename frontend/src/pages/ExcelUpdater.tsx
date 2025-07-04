@@ -14,25 +14,40 @@ interface ActionBlockInfo {
 
 const ExcelUpdater = () => {
 
-  const FETCHING_SHEETS = 'fetching sheets...'
 
-  const [listActionBlockInfo, setListActionBlockInfo] = useState<ActionBlockInfo[]>([
-  {
-    actionBlockId: Date.now(),
-    actionBlockRowIds: [],
-    actionType: 'add',
-    actionSelectedSheet: FETCHING_SHEETS
-  }
-  ]); 
+  const [listActionBlockInfo, setListActionBlockInfo] = useState<ActionBlockInfo[]>([]); 
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const [actionType, setActionType] = useState<ActionType>('add');
 
-  const [sheetOptions, setSheetOptions] = useState<string[]>([FETCHING_SHEETS]); //Sheet options - the options available to select sheets from
-
+  const [sheetOptions, setSheetOptions] = useState<string[]>([]); //Sheet options - the options available to select sheets from
 
   const lightningRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+
+
+  const createActionBlockInfo = () => ({
+              
+    actionBlockId: Date.now(),
+    actionBlockRowIds: [],
+    actionType: 'add',
+    actionSelectedSheet: sheetOptions[0]
+
+  })
+
+  // the default is just one block(with first option selected)
+  useEffect( () => {
+
+    if(sheetOptions.length > 0) {
+
+      setListActionBlockInfo( 
+        [createActionBlockInfo()]
+      )
+
+    }
+
+  }, [sheetOptions] ) //set to default once we fetched the sheetOptions
 
   // Simulate fetching sheet options from an API
   useEffect(() => {
@@ -41,16 +56,6 @@ const ExcelUpdater = () => {
       // Simulating API delay
       setTimeout(() => {
         setSheetOptions(['view1', 'viewtest', 'view3']);
-        setListActionBlockInfo( 
-          [
-            {
-              actionBlockId: Date.now(),
-              actionBlockRowIds: [],
-              actionType: 'add',
-              actionSelectedSheet: sheetOptions[0]
-            }
-          ]
-        )
       }, 500);
     };
     fetchSheetOptions();
@@ -60,12 +65,11 @@ const ExcelUpdater = () => {
 
     setListActionBlockInfo((listActionBlockInfo) => {
       const newListActionBlockInfo = [...listActionBlockInfo];
-      newListActionBlockInfo.push({
-              actionBlockId: Date.now(),
-              actionBlockRowIds: [],
-              actionType: 'add',
-              actionSelectedSheet: sheetOptions[0]
-            });
+
+      if( sheetOptions.length > 0 ) { //Cant create action block if dont have sheet options!
+        newListActionBlockInfo.push(createActionBlockInfo()); //If we do push a fresh action block
+      }
+
       return newListActionBlockInfo;
     });
 
