@@ -8,17 +8,25 @@
     filter: drop-shadow(0 0 8px rgba(253,224,71,0.5));
     transform: scale(1);
   }
-  25% {
-    filter: drop-shadow(0 0 12px rgba(253,224,71,0.8));
-    transform: scale(1.1) rotate(5deg);
+  15% {
+    filter: drop-shadow(0 0 18px rgba(253,224,71,0.9));
+    transform: scale(1.15) rotate(8deg) translateX(2px);
   }
-  50% {
-    filter: drop-shadow(0 0 16px rgba(253,224,71,1));
-    transform: scale(1.2) rotate(-5deg);
+  30% {
+    filter: drop-shadow(0 0 25px rgba(255,255,255,1));
+    transform: scale(1.3) rotate(-10deg) translateY(-3px);
+  }
+  45% {
+    filter: drop-shadow(0 0 20px rgba(253,224,71,1));
+    transform: scale(1.2) rotate(5deg) translateX(-2px);
+  }
+  60% {
+    filter: drop-shadow(0 0 15px rgba(255,255,255,0.9));
+    transform: scale(1.1) rotate(-3deg) translateY(1px);
   }
   75% {
     filter: drop-shadow(0 0 12px rgba(253,224,71,0.8));
-    transform: scale(1.1) rotate(3deg);
+    transform: scale(1.05) rotate(2deg);
   }
   100% {
     filter: drop-shadow(0 0 8px rgba(253,224,71,0.5));
@@ -27,4 +35,8 @@
 }
 .lightning-animate {
   animation: lightning-pulse 1s ease-in-out;
+}
+.lightning-icon {
+  filter: drop-shadow(0 0 4px rgba(253,224,71,0.4));
+  transition: all 0.2s ease;
 }

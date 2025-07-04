@@ -1,23 +1,49 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { PlusIcon, ArrowLeftIcon, CheckCircleIcon, XCircleIcon, ZapIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ActionBlock from '../components/ActionBlock';
+
+
+type ActionType = 'add' | 'update' | 'remove';
+
+interface ActionBlockInfo {
+  actionBlockId: number; // Use number since Date.now() returns a number (timestamp)
+  actionBlockRowIds: number[];
+  actionType: ActionType;
+}
+
 const ExcelUpdater = () => {
 
-
-  const [ listActionBlockInfo, setListActionBlockInfo ] = useState( [
-    {
-      actionBlockId: Date.now(), 
-      actionBlockRowIds: []
-    }
-  ])
+  const [listActionBlockInfo, setListActionBlockInfo] = useState<ActionBlockInfo[]>([
+  {
+    actionBlockId: Date.now(),
+    actionBlockRowIds: [],
+    actionType: 'add'
+  }
+  ]); 
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const [actionType, setActionType] = useState<ActionType>('add');
+
+  const [sheetOptions, setSheetOptions] = useState<string[]>(['fetching sheets...']);
+
 
   const lightningRefs = useRef<Array<HTMLDivElement | null>>([]);
 
-  const addBlock = () => {
+    // Simulate fetching sheet options from an API
+  useEffect(() => {
+    // In a real application, this would be an API call
+    const fetchSheetOptions = () => {
+      // Simulating API delay
+      setTimeout(() => {
+        setSheetOptions(['view1', 'view2', 'view3']);
+      }, 500);
+    };
+    fetchSheetOptions();
+  }, []);
+
+  const addActionBlock = () => {
 
     setListActionBlockInfo((listActionBlockInfo) => {
       const newListActionBlockInfo = [...listActionBlockInfo];
@@ -31,11 +57,16 @@ const ExcelUpdater = () => {
     console.log("current : \n", listActionBlockInfo)
 
   };
-  const removeBlock = (indexToRemove: number) => {
+  const removeActionBlock = (indexToRemove: number) => {
 
     setListActionBlockInfo(listActionBlockInfo.filter((_, index) => index !== indexToRemove));
 
   };
+
+  const handleActionTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setActionType(e.target.value as ActionType);
+  };
+
   const animateLightning = () => {
     lightningRefs.current.forEach(ref => {
       if (ref) {
@@ -53,7 +84,7 @@ const ExcelUpdater = () => {
   const createRequestBody = () => {
     return listActionBlockInfo.map(obj => ({
       view_name: 'view1',
-      ids: obj.actionBlockRowIds
+      ids: obj.actionBlockRowIds,
     }));
   };
 
@@ -93,6 +124,7 @@ const ExcelUpdater = () => {
     setStatus('loading'); // Disables the submit button and shows "Processing..."
 
     const body = createRequestBody(); // Build request body from the current action block info
+    // const { method, uri } = createRequestConfig()
     const { ok, detail } = await sendChangeIdsRequest(body); // Send request and get result
 
     if (ok) {
@@ -105,11 +137,20 @@ const ExcelUpdater = () => {
 
 
 
+
+
   const handleUpdateActionRowIds = (index: number, newActionRowIds: string[]) => {
   setListActionBlockInfo((prev) => {
-    console.log("current listActionBlockInfo before changing anything --> ", prev);
     const updated = structuredClone(prev);
     updated[index].actionBlockRowIds = newActionRowIds;
+    return updated;
+  });
+};
+
+  const handleUpdateActionType = (index: number, newActionType: ActionType[]) => {
+  setListActionBlockInfo((prev) => {
+    const updated = structuredClone(prev);
+    updated[index].actionType = newActionType;
     return updated;
   });
 };
@@ -119,16 +160,21 @@ const ExcelUpdater = () => {
   index: number
 ) => {
 
-  console.log("blockInfo and index and actionBlockRowIds : ", blockInfo , index, blockInfo.actionBlockRowIds )
+    console.log("blockInfo and index and actionBlockRowIds : ", blockInfo , index, blockInfo.actionBlockRowIds )
 
-  return <ActionBlock
-    key={blockInfo.actionBlockId}
-    index={index}
-    onDelete={() => removeBlock(index)}
-    actionRowIds={blockInfo.actionBlockRowIds}
-    updateActionRowIds={(newRowIds) => handleUpdateActionRowIds(index, newRowIds)}
-  />
-};
+    return <ActionBlock
+      key={blockInfo.actionBlockId}
+      index={index}
+      onDelete={() => removeActionBlock(index)}
+
+      sheetOptions={sheetOptions}
+
+      actionRowIds={blockInfo.actionBlockRowIds}
+      updateActionRowIds={(newRowIds) => handleUpdateActionRowIds(index, newRowIds)}
+
+      actionType={blockInfo.actionType}
+    />
+  };
 
 
   return <div className="max-w-3xl mx-auto">
@@ -139,32 +185,42 @@ const ExcelUpdater = () => {
         {/* Lightning icons at corners */}
         <div className="absolute top-4 left-4">
           <div ref={el => lightningRefs.current[0] = el}>
-            <ZapIcon className="h-6 w-6 text-yellow-300 filter drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
+            <ZapIcon className="h-6 w-6 text-yellow-300 lightning-icon" />
           </div>
         </div>
         <div className="absolute top-4 right-4">
           <div ref={el => lightningRefs.current[1] = el}>
-            <ZapIcon className="h-6 w-6 text-yellow-300 filter drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
+            <ZapIcon className="h-6 w-6 text-yellow-300 lightning-icon" />
           </div>
         </div>
         <div className="absolute bottom-4 left-4">
           <div ref={el => lightningRefs.current[2] = el}>
-            <ZapIcon className="h-6 w-6 text-yellow-300 filter drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
+            <ZapIcon className="h-6 w-6 text-yellow-300 lightning-icon" />
           </div>
         </div>
         <div className="absolute bottom-4 right-4">
           <div ref={el => lightningRefs.current[3] = el}>
-            <ZapIcon className="h-6 w-6 text-yellow-300 filter drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
+            <ZapIcon className="h-6 w-6 text-yellow-300 lightning-icon" />
           </div>
         </div>
         <h2 className="text-2xl font-bold text-white mb-6">
           Excel Row Manager
         </h2>
+                <div className="mb-6">
+          <label className="block text-sm font-medium text-gray-200 mb-1">
+            Action Type (applies to all blocks)
+          </label>
+          <select value={actionType} onChange={handleActionTypeChange} className="w-full bg-slate-700 border-slate-600 text-white rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <option value="add">Add</option>
+            <option value="update">Update</option>
+            <option value="remove">Remove</option>
+          </select>
+        </div>
         <p className="text-gray-300 mb-6">
           Add multiple action blocks to add, update, or remove rows from your
           Excel file.
         </p>
-        {/* {blocks.map((block, index) => <ActionBlock key={block.id} index={index} onDelete={() => removeBlock(index)} 
+        {/* {blocks.map((block, index) => <ActionBlock key={block.id} index={index} onDelete={() => removeActionBlock(index)} 
         actionRowIds={ listActionBlockRowIds[index] } updateActionRowIds={(newActionRowIds) => {
           setListActionBlockRowIds((listActionBlockRowIds) => {
             console.log("current listActionBlockRowIds before changing anything --> ", listActionBlockRowIds)
@@ -178,7 +234,7 @@ const ExcelUpdater = () => {
 
         {listActionBlockInfo.map(renderActionBlock)}
 
-        <button onClick={addBlock} className="w-full border-2 border-dashed border-slate-600 rounded-md py-4 flex items-center justify-center text-gray-400 hover:text-indigo-400 hover:border-indigo-500 transition-colors">
+        <button onClick={addActionBlock} className="w-full border-2 border-dashed border-slate-600 rounded-md py-4 flex items-center justify-center text-gray-400 hover:text-indigo-400 hover:border-indigo-500 transition-colors">
           <PlusIcon className="h-5 w-5 mr-2" />
           Add Another Action Block
         </button>

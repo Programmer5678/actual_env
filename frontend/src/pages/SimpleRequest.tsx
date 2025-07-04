@@ -55,12 +55,12 @@ const SimpleRequest = () => {
       <div className="bg-slate-800 p-8 rounded-lg shadow-lg border border-slate-700 relative">
         <div className="absolute top-4 left-4">
           <div ref={lightningRef1}>
-            <ZapIcon className="h-6 w-6 text-yellow-300 filter drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
+            <ZapIcon className="h-6 w-6 text-yellow-300 lightning-icon" />
           </div>
         </div>
         <div className="absolute top-4 right-4">
           <div ref={lightningRef2}>
-            <ZapIcon className="h-6 w-6 text-yellow-300 filter drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
+            <ZapIcon className="h-6 w-6 text-yellow-300 lightning-icon" />
           </div>
         </div>
         <h2 className="text-2xl font-bold text-white mb-6 text-center">

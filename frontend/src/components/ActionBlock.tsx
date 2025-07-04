@@ -1,35 +1,37 @@
 import React, { useState } from 'react';
 import { Trash2Icon, ChevronDownIcon, ChevronUpIcon, AlertCircleIcon } from 'lucide-react';
-type ActionType = 'add' | 'update' | 'remove';
-interface ActionBlockProps {
-  onDelete: () => void;
-  index: number;
-}
-const ActionBlock: React.FC<ActionBlockProps> = ({
+
+
+const ActionBlock = ({
   onDelete,
   index,
-  actionRowIds,
-  updateActionRowIds
-}) => {
-  const [actionType, setActionType] = useState<ActionType>('add');
 
-  // const [actionRowIds, setActionRowIds] = useState<string[]>([]);
-  const setActionRowIds = updateActionRowIds
-  // setActionRowIds(  )
+  sheetOptions,
+
+  actionRowIds,
+  updateActionRowIds,
+
+  actionType
+}) => {
 
   const [inputValue, setInputValue] = useState('');
   const [isExpanded, setIsExpanded] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const [selectedSheet, setSelectedSheet] = useState<string>(sheetOptions[0] || '');
+
   // Number of IDs to show in collapsed view
   const previewCount = 3;
-  const handleActionTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setActionType(e.target.value as ActionType);
-  };
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     console.log("The input value is..., ", e.target.value)
     setInputValue(e.target.value);
     setValidationError(null);
   };
+  const handleSheetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelectedSheet(e.target.value);
+  };
+
   const validateInput = (input: string): boolean => {
     // Empty input is valid (though it won't be added)
     if (!input.trim()) return true;
@@ -64,7 +66,7 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
         const newIds = inputValue.split(',').map(id => id.trim()).filter(id => id !== '');
         console.log("The ids after split: ", newIds)
 
-        setActionRowIds([...actionRowIds, ...newIds]);
+        updateActionRowIds([...actionRowIds, ...newIds]);
       } else {
         // Handle space-separated values
         const newIds = inputValue.split(' ').filter(id => id.trim() !== '');
@@ -72,14 +74,14 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
 
         console.log("new set ", [...actionRowIds, ...newIds])
 
-        setActionRowIds([...actionRowIds, ...newIds]);
+        updateActionRowIds([...actionRowIds, ...newIds]);
       }
       setInputValue('');
       setValidationError(null);
     }
   };
   const removeRowId = (indexToRemove: number) => {
-    setActionRowIds(actionRowIds.filter((_, i) => i !== indexToRemove));
+    updateActionRowIds(actionRowIds.filter((_, i) => i !== indexToRemove));
   };
   const toggleExpand = () => {
     setIsExpanded(!isExpanded);
@@ -90,12 +92,12 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
       </button>
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-200 mb-1">
-          Action Type
+          Sheet
         </label>
-        <select value={actionType} onChange={handleActionTypeChange} className="w-full bg-slate-700 border-slate-600 text-white rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-          <option value="add">Add</option>
-          <option value="update">Update</option>
-          <option value="remove">Remove</option>
+        <select value={selectedSheet} onChange={handleSheetChange} className="w-full bg-slate-700 border-slate-600 text-white rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+          {sheetOptions.map(sheet => <option key={sheet} value={sheet}>
+              {sheet}
+            </option>)}
         </select>
       </div>
       <div className="mb-2">
@@ -151,7 +153,7 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
         </div>}
       <div className="mt-4 text-sm text-gray-400">
         Block #{index + 1}: {actionType} {actionRowIds.length} row
-        {actionRowIds.length !== 1 ? 's' : ''}
+        {actionRowIds.length !== 1 ? 's' : ''} in {selectedSheet}
       </div>
     </div>;
 };
