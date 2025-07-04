@@ -8,6 +8,9 @@ const ActionBlock = ({
 
   sheetOptions,
 
+  selectedSheet, 
+  updateSelectedSheet,
+
   actionRowIds,
   updateActionRowIds,
 
@@ -18,7 +21,6 @@ const ActionBlock = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const [selectedSheet, setSelectedSheet] = useState<string>(sheetOptions[0] || '');
 
   // Number of IDs to show in collapsed view
   const previewCount = 3;
@@ -29,7 +31,7 @@ const ActionBlock = ({
     setValidationError(null);
   };
   const handleSheetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedSheet(e.target.value);
+    updateSelectedSheet(e.target.value);
   };
 
   const validateInput = (input: string): boolean => {

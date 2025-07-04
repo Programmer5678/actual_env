@@ -14,11 +14,14 @@ interface ActionBlockInfo {
 
 const ExcelUpdater = () => {
 
+  const FETCHING_SHEETS = 'fetching sheets...'
+
   const [listActionBlockInfo, setListActionBlockInfo] = useState<ActionBlockInfo[]>([
   {
     actionBlockId: Date.now(),
     actionBlockRowIds: [],
-    actionType: 'add'
+    actionType: 'add',
+    actionSelectedSheet: FETCHING_SHEETS
   }
   ]); 
 
@@ -26,18 +29,28 @@ const ExcelUpdater = () => {
   const [message, setMessage] = useState('');
   const [actionType, setActionType] = useState<ActionType>('add');
 
-  const [sheetOptions, setSheetOptions] = useState<string[]>(['fetching sheets...']);
+  const [sheetOptions, setSheetOptions] = useState<string[]>([FETCHING_SHEETS]); //Sheet options - the options available to select sheets from
 
 
   const lightningRefs = useRef<Array<HTMLDivElement | null>>([]);
 
-    // Simulate fetching sheet options from an API
+  // Simulate fetching sheet options from an API
   useEffect(() => {
     // In a real application, this would be an API call
     const fetchSheetOptions = () => {
       // Simulating API delay
       setTimeout(() => {
-        setSheetOptions(['view1', 'view2', 'view3']);
+        setSheetOptions(['view1', 'viewtest', 'view3']);
+        setListActionBlockInfo( 
+          [
+            {
+              actionBlockId: Date.now(),
+              actionBlockRowIds: [],
+              actionType: 'add',
+              actionSelectedSheet: sheetOptions[0]
+            }
+          ]
+        )
       }, 500);
     };
     fetchSheetOptions();
@@ -48,9 +61,11 @@ const ExcelUpdater = () => {
     setListActionBlockInfo((listActionBlockInfo) => {
       const newListActionBlockInfo = [...listActionBlockInfo];
       newListActionBlockInfo.push({
-        actionBlockId: Date.now(),
-        actionBlockRowIds: [],
-      });
+              actionBlockId: Date.now(),
+              actionBlockRowIds: [],
+              actionType: 'add',
+              actionSelectedSheet: sheetOptions[0]
+            });
       return newListActionBlockInfo;
     });
 
@@ -82,25 +97,34 @@ const ExcelUpdater = () => {
 
   // Prepares the request body for the PUT API call
   const createRequestBody = () => {
-    return listActionBlockInfo.map(obj => ({
-      view_name: 'view1',
-      ids: obj.actionBlockRowIds,
-    }));
+    return listActionBlockInfo.map(obj => {
+
+      return {
+        view_name: obj.actionSelectedSheet,
+        ids: obj.actionBlockRowIds,
+      };
+    });
   };
+
 
   // Sends the PUT request to the backend and returns whether it succeeded and the response message
   const sendChangeIdsRequest = async (body) => {
-    const response = await fetch('http://127.0.0.1:8000/change_ids', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(body)
-    });
+    try {
+      const response = await fetch('http://127.0.0.1:8000/change_ids', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
 
-    const data = await response.json();
-    return { ok: response.ok, detail: data.detail };
+      const data = await response.json();
+      return { ok: response.ok, detail: data.detail };
+    } catch (error) {
+      return { ok: false, detail: error.message || 'Unknown error occurred' };
+    }
   };
+
 
   // Called when the request succeeds
   // Changes status to 'success', sets success message and triggers animation
@@ -155,6 +179,15 @@ const ExcelUpdater = () => {
   });
 };
 
+  const handleUpdateActionSelectedSheet = (index: number, newSelectedSheet: str) => {
+  setListActionBlockInfo((prev) => {
+    const updated = structuredClone(prev);
+    updated[index].actionSelectedSheet = newSelectedSheet;
+    return updated;
+  });
+};
+
+
   const renderActionBlock = (
   blockInfo: { actionBlockId: number; actionBlockRowIds: string[] },
   index: number
@@ -168,6 +201,9 @@ const ExcelUpdater = () => {
       onDelete={() => removeActionBlock(index)}
 
       sheetOptions={sheetOptions}
+
+      selectedSheet={ blockInfo.actionSelectedSheet }
+      updateSelectedSheet={ (newSelectedSheet) => handleUpdateActionSelectedSheet(index, newSelectedSheet)  }
 
       actionRowIds={blockInfo.actionBlockRowIds}
       updateActionRowIds={(newRowIds) => handleUpdateActionRowIds(index, newRowIds)}
