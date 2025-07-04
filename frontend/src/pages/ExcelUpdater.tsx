@@ -10,6 +10,7 @@ interface ActionBlockInfo {
   actionBlockId: number; // Use number since Date.now() returns a number (timestamp)
   actionBlockRowIds: number[];
   actionType: ActionType;
+  actionSelectedSheet : string;
 }
 
 const ExcelUpdater = () => {
@@ -166,31 +167,17 @@ const ExcelUpdater = () => {
 
 
 
-
-  const handleUpdateActionRowIds = (index: number, newActionRowIds: string[]) => {
-  setListActionBlockInfo((prev) => {
-    const updated = structuredClone(prev);
-    updated[index].actionBlockRowIds = newActionRowIds;
-    return updated;
-  });
-};
-
-  const handleUpdateActionType = (index: number, newActionType: ActionType[]) => {
-  setListActionBlockInfo((prev) => {
-    const updated = structuredClone(prev);
-    updated[index].actionType = newActionType;
-    return updated;
-  });
-};
-
-  const handleUpdateActionSelectedSheet = (index: number, newSelectedSheet: str) => {
-  setListActionBlockInfo((prev) => {
-    const updated = structuredClone(prev);
-    updated[index].actionSelectedSheet = newSelectedSheet;
-    return updated;
-  });
-};
-
+  //Returns a function that updates key key of action with index index
+  // (by updating using setState for entire list)
+  const genUpdateActionKey = (key: keyof ActionBlockInfo, index: number) => {
+    return (value: ActionBlockInfo[typeof key]) => {
+      setListActionBlockInfo((prev) => {
+        const updated = structuredClone(prev);
+        updated[index][key] = value;
+        return updated;
+      });
+    };
+  };
 
   const renderActionBlock = (
   blockInfo: { actionBlockId: number; actionBlockRowIds: string[] },
@@ -207,10 +194,10 @@ const ExcelUpdater = () => {
       sheetOptions={sheetOptions}
 
       selectedSheet={ blockInfo.actionSelectedSheet }
-      updateSelectedSheet={ (newSelectedSheet) => handleUpdateActionSelectedSheet(index, newSelectedSheet)  }
+      updateSelectedSheet={ genUpdateActionKey( "actionSelectedSheet" , index) }
 
       actionRowIds={blockInfo.actionBlockRowIds}
-      updateActionRowIds={(newRowIds) => handleUpdateActionRowIds(index, newRowIds)}
+      updateActionRowIds={ genUpdateActionKey("actionBlockRowIds", index) }
 
       actionType={blockInfo.actionType}
     />
