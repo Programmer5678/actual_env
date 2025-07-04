@@ -4,7 +4,15 @@ import { Link } from 'react-router-dom';
 import ActionBlock from '../components/ActionBlock';
 
 
-type ActionType = 'add' | 'update' | 'remove';
+const actionTypes = {
+  "add": { uri: "add_ids", method: "POST" },
+  "update": { uri: "update_ids", method: "PUT" },
+  "remove": { uri: "remove_ids", method: "PUT" },
+  "add(allow duplicates)": { uri: "add_ids_allow_dups_in_input", method: "PUT" },
+  "update(allow duplicates)": { uri: "change_ids_allow_dups_in_input", method: "PUT" }
+} as const;
+
+type ActionType = keyof typeof actionTypes; 
 
 interface ActionBlockInfo {
   actionBlockId: number; // Use number since Date.now() returns a number (timestamp)
@@ -15,7 +23,6 @@ interface ActionBlockInfo {
 
 const ExcelUpdater = () => {
 
-
   const [listActionBlockInfo, setListActionBlockInfo] = useState<ActionBlockInfo[]>([]); 
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -25,8 +32,6 @@ const ExcelUpdater = () => {
   const [sheetOptions, setSheetOptions] = useState<string[]>([]); //Sheet options - the options available to select sheets from
 
   const lightningRefs = useRef<Array<HTMLDivElement | null>>([]);
-
-
 
   const createActionBlockInfo = () => ({
               
@@ -111,12 +116,15 @@ const ExcelUpdater = () => {
     });
   };
 
+  const createRequestConfig = () => {
+    return actionTypes[ actionType ] //Get the config of the action types from its name(the state)
+  }
 
   // Sends the PUT request to the backend and returns whether it succeeded and the response message
-  const sendChangeIdsRequest = async (body) => {
+  const sendChangeIdsRequest = async (body, config) => {
     try {
-      const response = await fetch('http://127.0.0.1:8000/change_ids', {
-        method: 'PUT',
+      const response = await fetch('http://127.0.0.1:8000/'+ config.uri, {
+        method: config.method,
         headers: {
           'Content-Type': 'application/json'
         },
@@ -153,8 +161,8 @@ const ExcelUpdater = () => {
     setStatus('loading'); // Disables the submit button and shows "Processing..."
 
     const body = createRequestBody(); // Build request body from the current action block info
-    // const { method, uri } = createRequestConfig()
-    const { ok, detail } = await sendChangeIdsRequest(body); // Send request and get result
+    const config = createRequestConfig()
+    const { ok, detail } = await sendChangeIdsRequest(body, config); // Send request and get result
 
     if (ok) {
       handleSuccess(detail); // Show green success message
@@ -162,8 +170,6 @@ const ExcelUpdater = () => {
       handleError(detail); // Show red error message
     }
   };
-
-
 
 
 
@@ -238,9 +244,9 @@ const ExcelUpdater = () => {
             Action Type (applies to all blocks)
           </label>
           <select value={actionType} onChange={handleActionTypeChange} className="w-full bg-slate-700 border-slate-600 text-white rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-            <option value="add">Add</option>
-            <option value="update">Update</option>
-            <option value="remove">Remove</option>
+            {Object.keys(actionTypes).map(x => (
+              <option key={x} value={x}>{x}</option>
+            ))}
           </select>
         </div>
         <p className="text-gray-300 mb-6">
