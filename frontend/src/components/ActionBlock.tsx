@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { Trash2Icon, ChevronDownIcon, ChevronUpIcon, AlertCircleIcon } from 'lucide-react';
-
+import {LanguageContext} from "../LanguageStuff";
 
 interface ActionBlockProps {
   onDelete: () => void;
@@ -104,6 +104,9 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
   const toggleExpand = () => {
     setIsExpanded(!isExpanded);
   };
+
+  const language = useContext(LanguageContext);
+
   return <div className="bg-slate-800 p-6 rounded-lg shadow-md mb-6 relative border border-slate-700">
       <button onClick={onDelete} className="absolute top-3 right-3 text-gray-400 hover:text-red-400" aria-label="Delete block">
         <Trash2Icon className="h-5 w-5" />
@@ -123,7 +126,7 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
           Row IDs (Enter numbers separated by spaces or commas)
         </label>
         <div className="flex">
-          <input type="text" value={inputValue} onChange={handleInputChange} placeholder="Example: 123 456 789 or 123, 456, 789" className={`flex-grow bg-slate-700 border-slate-600 text-white rounded-l-md shadow-sm focus:ring-indigo-500 placeholder-gray-400 ${validationError ? 'border-red-400 focus:border-red-500' : 'focus:border-indigo-500'}`} />
+          <input type="text" dir={ language == 'en' ? 'ltr' : 'rtl' } value={inputValue} onChange={handleInputChange} placeholder="Example: 123 456 789 or 123, 456, 789" className={`rtl-placeholder flex-grow bg-slate-700 border-slate-600 text-white rounded-l-md shadow-sm focus:ring-indigo-500 placeholder-gray-400 ${validationError ? 'border-red-400 focus:border-red-500' : 'focus:border-indigo-500'}`} />
           <button onClick={addRowId} className="bg-indigo-600 text-white px-4 py-2 rounded-r-md hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-800">
             Add
           </button>

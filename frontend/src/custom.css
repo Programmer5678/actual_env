@@ -1,0 +1,24 @@
+/* For most browsers */
+.rtl-placeholder::placeholder {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Firefox */
+.rtl-placeholder::-moz-placeholder {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Internet Explorer 10-11 */
+.rtl-placeholder:-ms-input-placeholder {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Microsoft Edge */
+.rtl-placeholder::-ms-input-placeholder {
+  direction: rtl;
+  text-align: right;
+}
+
