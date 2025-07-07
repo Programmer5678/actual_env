@@ -8,6 +8,83 @@ import {
 import { LanguageContext } from '../LanguageStuff';
 import { ActionBlockInfo } from '../types';
 
+interface PreviewIdsProps {
+  rowIds: number[];
+  removeRowId: (indexToRemove: number) => void;
+}
+
+
+// This prop previews all the ids. it only shows previewCount ids but can collapse to show full scrollable list
+const PreviewIds: React.FC<PreviewIdsProps> = ({ rowIds, removeRowId }) => {
+  const lang = useContext(LanguageContext);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const toggleExpand = () => setIsExpanded(!isExpanded);
+  const previewCount = 3;
+
+  if (rowIds.length === 0) return null;
+
+  return (
+    <div className="mt-4">
+      <div className="flex justify-between items-center mb-2">
+        <label className="block text-sm font-medium text-gray-200">
+          {lang === 'en'
+            ? `Selected Row IDs: (${rowIds.length})`
+            : `מזהי שורות שנבחרו: (${rowIds.length})`}
+        </label>
+
+        {rowIds.length > previewCount && (
+          <button
+            onClick={toggleExpand}
+            className="text-indigo-400 hover:text-indigo-300 text-sm flex items-center"
+          >
+            {isExpanded ? (
+              <>
+                <span className="mr-1">{lang === 'en' ? 'Collapse' : 'הסתר'}</span>
+                <ChevronUpIcon className="h-4 w-4" />
+              </>
+            ) : (
+              <>
+                <span className="mr-1">{lang === 'en' ? 'Expand' : 'הצג עוד'}</span>
+                <ChevronDownIcon className="h-4 w-4" />
+              </>
+            )}
+          </button>
+        )}
+      </div>
+
+      <div className="bg-slate-700 rounded-md overflow-hidden">
+        <div className={`${isExpanded ? 'max-h-60 overflow-y-auto' : 'max-h-full'}`}>
+          <ul className="divide-y divide-slate-600">
+            {(isExpanded ? rowIds : rowIds.slice(0, previewCount)).map((id, i) => (
+              <li key={i} className="px-3 py-2 flex justify-between items-center">
+                <span className="text-gray-200">{id}</span>
+                <button
+                  onClick={() => removeRowId(i)}
+                  className="text-gray-400 hover:text-red-400 focus:outline-none"
+                  aria-label={lang === 'en' ? 'Remove row ID' : 'הסר מזהה שורה'}
+                >
+                  &times;
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {!isExpanded && rowIds.length > previewCount && (
+          <div
+            className="px-3 py-2 text-center text-gray-400 bg-slate-750 cursor-pointer hover:bg-slate-650"
+            onClick={toggleExpand}
+          >
+            {lang === 'en'
+              ? `${rowIds.length - previewCount} more...`
+              : `+${rowIds.length - previewCount} נוספים`}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 interface ActionBlockProps {
   index: number;
   onDelete: () => void;
@@ -17,6 +94,7 @@ interface ActionBlockProps {
     selectedSheet: (sheet: string) => void;
     rowIds: (rowIds: number[]) => void;
   };
+  actionTypePlainText: string;
 }
 
 const ActionBlock: React.FC<ActionBlockProps> = ({
@@ -24,15 +102,12 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
   onDelete,
   sheetOptions,
   info,
-  update, 
+  update,
   actionTypePlainText
 }) => {
-  const [inputValue, setInputValue] = useState('');
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
-
   const lang = useContext(LanguageContext);
-  const previewCount = 3;
+  const [inputValue, setInputValue] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);
@@ -81,10 +156,6 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
     update.rowIds(info.actionBlockRowIds.filter((_, i) => i !== indexToRemove));
   };
 
-  const toggleExpand = () => {
-    setIsExpanded(!isExpanded);
-  };
-
   return (
     <div className="bg-slate-800 p-6 rounded-lg shadow-md mb-6 relative border border-slate-700">
       <button
@@ -129,7 +200,11 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
                 ? 'Example: 123 456 789 or 123, 456, 789'
                 : 'לדוגמה: 123 456 789 או 123, 456, 789'
             }
-            className={`${lang === 'en' ? '' : 'rtl-placeholder'} flex-grow bg-slate-700 border-slate-600 text-white rounded-l-md shadow-sm focus:ring-indigo-500 placeholder-gray-400 ${validationError ? 'border-red-400 focus:border-red-500' : 'focus:border-indigo-500'}`}
+            className={`${
+              lang === 'en' ? '' : 'rtl-placeholder'
+            } flex-grow bg-slate-700 border-slate-600 text-white rounded-l-md shadow-sm focus:ring-indigo-500 placeholder-gray-400 ${
+              validationError ? 'border-red-400 focus:border-red-500' : 'focus:border-indigo-500'
+            }`}
           />
           <button
             onClick={addRowId}
@@ -139,6 +214,7 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
               {lang === 'en' ? 'Add' : 'הוסף'}
             </span>
           </button>
+
         </div>
 
         {validationError && (
@@ -155,74 +231,16 @@ const ActionBlock: React.FC<ActionBlockProps> = ({
         </div>
       </div>
 
-      {info.actionBlockRowIds.length > 0 && (
-        <div className="mt-4">
-          <div className="flex justify-between items-center mb-2">
-            <label className="block text-sm font-medium text-gray-200">
-              {lang === 'en'
-                ? `Selected Row IDs: (${info.actionBlockRowIds.length})`
-                : `מזהי שורות שנבחרו: (${info.actionBlockRowIds.length})`}
-            </label>
-
-            {info.actionBlockRowIds.length > previewCount && (
-              <button
-                onClick={toggleExpand}
-                className="text-indigo-400 hover:text-indigo-300 text-sm flex items-center"
-              >
-                {isExpanded ? (
-                  <>
-                    <span className="mr-1">{lang === 'en' ? 'Collapse' : 'הסתר'}</span>
-                    <ChevronUpIcon className="h-4 w-4" />
-                  </>
-                ) : (
-                  <>
-                    <span className="mr-1">{lang === 'en' ? 'Expand' : 'הצג עוד'}</span>
-                    <ChevronDownIcon className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-
-          <div className="bg-slate-700 rounded-md overflow-hidden">
-            <div className={`${isExpanded ? 'max-h-60 overflow-y-auto' : 'max-h-full'}`}>
-              <ul className="divide-y divide-slate-600">
-                {(isExpanded
-                  ? info.actionBlockRowIds
-                  : info.actionBlockRowIds.slice(0, previewCount)
-                ).map((id, i) => (
-                  <li key={i} className="px-3 py-2 flex justify-between items-center">
-                    <span className="text-gray-200">{id}</span>
-                    <button
-                      onClick={() => removeRowId(i)}
-                      className="text-gray-400 hover:text-red-400 focus:outline-none"
-                      aria-label={lang === 'en' ? 'Remove row ID' : 'הסר מזהה שורה'}
-                    >
-                      &times;
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {!isExpanded && info.actionBlockRowIds.length > previewCount && (
-              <div
-                className="px-3 py-2 text-center text-gray-400 bg-slate-750 cursor-pointer hover:bg-slate-650"
-                onClick={toggleExpand}
-              >
-                {lang === 'en'
-                  ? `${info.actionBlockRowIds.length - previewCount} more...`
-                  : `+${info.actionBlockRowIds.length - previewCount} נוספים`}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <PreviewIds rowIds={info.actionBlockRowIds} removeRowId={removeRowId} />
 
       <div className="mt-4 text-sm text-gray-400">
         {lang === 'en'
-          ? `Block #${index + 1}: ${actionTypePlainText} ${info.actionBlockRowIds.length} row${info.actionBlockRowIds.length !== 1 ? 's' : ''} in ${info.actionSelectedSheet}`
-          : `בלוק #${index + 1}: ${actionTypePlainText} ${info.actionBlockRowIds.length} ${info.actionBlockRowIds.length !== 1 ? 'שורות' : 'שורה'} בגיליון ${info.actionSelectedSheet}`}
+          ? `Block #${index + 1}: ${actionTypePlainText} ${info.actionBlockRowIds.length} row${
+              info.actionBlockRowIds.length !== 1 ? 's' : ''
+            } in ${info.actionSelectedSheet}`
+          : `בלוק #${index + 1}: ${actionTypePlainText} ${info.actionBlockRowIds.length} ${
+              info.actionBlockRowIds.length !== 1 ? 'שורות' : 'שורה'
+            } בגיליון ${info.actionSelectedSheet}`}
       </div>
     </div>
   );
