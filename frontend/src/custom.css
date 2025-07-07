@@ -22,3 +22,12 @@
   text-align: right;
 }
 
+
+
+.rotate-container-180 {
+  transform: rotate(180deg);
+}
+
+.rotate-container-180 > span {
+  transform: rotate(180deg) !important;
+}

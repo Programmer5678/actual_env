@@ -4,7 +4,7 @@ import ActionBlock from '../components/ActionBlock'; // ✅ used in renderAction
 import { ActionBlockInfo } from '../types'; // ✅ used in typing, including `genUpdateActionKey`, `renderActionBlock`, etc.
 
 
-const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo}) => {
+const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo, actionTypePlainText}) => {
 
 
   const [sheetOptions, setSheetOptions] = useState<string[]>([]); //Sheet options - the options available to select sheets from
@@ -13,7 +13,6 @@ const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo}) => {
               
     actionBlockId: Date.now(),
     actionBlockRowIds: [],
-    actionType: 'add',
     actionSelectedSheet: sheetOptions[0]
 
   })
@@ -98,7 +97,7 @@ const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo}) => {
       actionRowIds={blockInfo.actionBlockRowIds}
       updateActionRowIds={ genUpdateActionKey("actionBlockRowIds", index) }
 
-      actionType={blockInfo.actionType}
+      actionTypePlainText={actionTypePlainText}
     />
   };
 

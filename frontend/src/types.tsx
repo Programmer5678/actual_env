@@ -1,12 +1,20 @@
-export const actionTypes = {
-  "add": { uri: "add_ids", method: "POST" },
-  "update": { uri: "change_ids", method: "PUT" },
-  "remove": { uri: "remove_ids", method: "PUT" },
-  "add(allow duplicates)": { uri: "add_ids_allow_dups_in_input", method: "PUT" },
-  "update(allow duplicates)": { uri: "change_ids_allow_dups_in_input", method: "PUT" }
-} as const;
+export class ActionType {
+  constructor(
+    public id: number,
+    public plaintext: string,
+    public uri: string,
+    public method: string
+  ) {}
+}
 
-export type ActionType = keyof typeof actionTypes; 
+export const actionTypes: ActionType[] = [
+  new ActionType(0, "add", "add_ids", "POST"),
+  new ActionType(1, "update", "change_ids", "PUT"),
+  new ActionType(2, "remove", "remove_ids", "PUT"),
+  new ActionType(3, "add(allow duplicates)", "add_ids_allow_dups_in_input", "PUT"),
+  new ActionType(4, "update(allow duplicates)", "change_ids_allow_dups_in_input", "PUT"),
+];
+
 
 export interface ActionBlockInfo {
   actionBlockId: number; // Use number since Date.now() returns a number (timestamp)

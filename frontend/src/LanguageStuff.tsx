@@ -27,3 +27,7 @@ export const LanguageSelector: React.FC<Props> = ({ language, setLanguage }) => 
     </div>
   );
 };
+
+// dont forget to import useContext
+// import {LanguageContext} from '../LanguageStuff'
+// const lang = useContext(LanguageContext)

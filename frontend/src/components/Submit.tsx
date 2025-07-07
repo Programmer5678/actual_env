@@ -44,15 +44,11 @@ const Submit = ({listActionBlockInfo, actionType, animateLightning}) => {
     });
   };
 
-  const createRequestConfig = () => {
-    return actionTypes[ actionType ] //Get the config of the action types from its name(the state)
-  }
-
   // Sends the PUT request to the backend and returns whether it succeeded and the response message
-  const sendChangeIdsRequest = async (body, config) => {
+  const sendChangeIdsRequest = async (body) => {
     try {
-      const response = await fetch('http://127.0.0.1:8000/'+ config.uri, {
-        method: config.method,
+      const response = await fetch('http://127.0.0.1:8000/'+ actionType.uri, {
+        method: actionType.method,
         headers: {
           'Content-Type': 'application/json'
         },
@@ -88,8 +84,7 @@ const Submit = ({listActionBlockInfo, actionType, animateLightning}) => {
     setStatus('loading'); // Disables the submit button and shows "Processing..."
 
     const body = createRequestBody(); // Build request body from the current action block info
-    const config = createRequestConfig()
-    const { ok, detail } = await sendChangeIdsRequest(body, config); // Send request and get result
+    const { ok, detail } = await sendChangeIdsRequest(body); // Send request and get result
 
     if (ok) {
       handleSuccess(detail); // Show green success message
