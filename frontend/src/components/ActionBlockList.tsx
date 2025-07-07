@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react'; // ✅ `useEffect`, `useState` are used
+import React, { useEffect, useState, useContext } from 'react'; // ✅ `useEffect`, `useState` are used
 import { PlusIcon } from 'lucide-react'; // ✅ PlusIcon used in the "Add Another Action Block" button
 import ActionBlock from '../components/ActionBlock'; // ✅ used in renderActionBlock()
 import { ActionBlockInfo } from '../types'; // ✅ used in typing, including `genUpdateActionKey`, `renderActionBlock`, etc.
-
+import {LanguageContext} from '../LanguageStuff'
 
 const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo, actionTypePlainText}) => {
 
+
+  const lang = useContext(LanguageContext)
 
   const [sheetOptions, setSheetOptions] = useState<string[]>([]); //Sheet options - the options available to select sheets from
 
@@ -105,7 +107,7 @@ const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo, actionTyp
   {listActionBlockInfo.map(renderActionBlock)}
   <button onClick={addActionBlock} className="w-full border-2 border-dashed border-slate-600 rounded-md py-4 flex items-center justify-center text-gray-400 hover:text-indigo-400 hover:border-indigo-500 transition-colors">
           <PlusIcon className="h-5 w-5 mr-2" />
-          Add Another Action Block
+          {lang == "en" ? "Add Another Action Block" : "הוספת פעולה נוספת"}
   </button>
   </>
 }

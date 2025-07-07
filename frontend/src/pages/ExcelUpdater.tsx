@@ -2,7 +2,7 @@ import React, { useState, useRef, useContext } from 'react';
 import LightningIcons from '../components/LightningIcons';
 import { actionTypes, ActionType, ActionBlockInfo } from '../types';
 import ActionBlockList from '../components/ActionBlockList';
-import Submit from "../components/Submit";
+import {Submit} from "../components/Submit";
 import { LanguageContext } from '../LanguageStuff';
 
 import LinkToHomePage from '../components/LinkToHomePage'
@@ -55,7 +55,9 @@ const ExcelUpdater = () => {
             className="w-full bg-slate-700 border-slate-600 text-white rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
           >
             {actionTypes.map(action => (
-              <option key={action.id} value={action.id}>{action.plaintext}</option>
+              <option key={action.id} value={action.id}>
+                { ( lang == "en" ? action.plaintext_en : action.plaintext_he )}
+              </option>
             ))}
 
           </select>
@@ -68,7 +70,7 @@ const ExcelUpdater = () => {
         </p>
 
         <ActionBlockList
-          actionTypePlainText={actionType.plaintext}
+          actionTypePlainText={( lang == "en" ? actionType.plaintext_en : actionType.plaintext_he ) }
           listActionBlockInfo={listActionBlockInfo}
           setListActionBlockInfo={setListActionBlockInfo}
         />

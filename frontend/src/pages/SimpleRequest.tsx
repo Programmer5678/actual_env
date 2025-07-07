@@ -2,6 +2,7 @@ import React, { useState, useRef, useContext } from 'react';
 import { CheckCircleIcon, XCircleIcon , ZapIcon } from 'lucide-react';
 import {LanguageContext} from '../LanguageStuff'
 import LinkToHomePage from '../components/LinkToHomePage';
+import { SubmitMessage, SubmitButton  } from '../components/Submit';
 
 async function fetch_request(){
 
@@ -73,22 +74,9 @@ const SimpleRequest = () => {
           <p className="text-gray-300 mb-6">
             {lang == 'en' ? "Click the button below to send a request to update the Excel file." : "לחץ על מנת לבצע שינויים בכלל האקסלים אוטומטית בהתאם לשינויים הידניים שבוצעו"}
           </p>
-          <button onClick={handleRequest} disabled={status === 'loading'} className="bg-indigo-600 text-white px-6 py-3 rounded-md font-medium hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
-            {status === 'loading' ?
-             (lang == 'en' ? 'Processing...' : 'מעבד...')
-            : (lang == 'en' ? 'Update Excel' : 'עדכן אקסל') }
-          </button>
+          <SubmitButton onClick={handleRequest} disabled={status === 'loading'} status={status}/>
         </div>
-        <div dir = "ltr">
-        {status === 'success' && <div className="flex items-center p-4 bg-green-900/50 border border-green-700 rounded-md">
-            <CheckCircleIcon className="h-5 w-5 text-green-400 mr-3" />
-            <p className="text-green-300">{message}</p>
-          </div>}
-        {status === 'error' && <div className="flex items-center p-4 bg-red-900/50 border border-red-700 rounded-md">
-            <XCircleIcon className="h-5 w-5 text-red-400 mr-3" />
-            <p className="text-red-300">{message}</p>
-          </div>}
-        </div>
+        <SubmitMessage status={status} message={message}/>
       </div>
     </div>;
 };

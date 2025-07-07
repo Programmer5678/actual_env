@@ -1,34 +1,40 @@
-import React, { useState } from 'react'; // ✅ Only useState is used
+import React, { useState, useContext } from 'react'; // ✅ Only useState is used
 import { CheckCircleIcon, XCircleIcon } from 'lucide-react'; // ✅ Both used in SubmitMessage
-import { actionTypes, ActionType, ActionBlockInfo } from '../types'; // ✅ All used in createRequestConfig and props
+import { LanguageContext } from '../LanguageStuff';
 
-const SubmitMessage = ({status, message}) => {
-  return <>{status === 'success' && <div className="mt-6 flex items-center p-4 bg-green-900/50 border border-green-700 rounded-md">
+export const SubmitMessage = ({status, message}) => {
+  return <div dir="ltr">{status === 'success' && <div className="mt-6 flex items-center p-4 bg-green-900/50 border border-green-700 rounded-md">
           <CheckCircleIcon className="h-5 w-5 text-green-400 mr-3" />
           <p className="text-green-300">{message}</p>
         </div>}
       {status === 'error' && <div className="mt-6 flex items-center p-4 bg-red-900/50 border border-red-700 rounded-md">
-          <XCircleIcon className="h-5 w-5 text-r09ed-400 mr-3" />
+          <XCircleIcon className="h-5 w-5 text-red-400 mr-3" />
           <p className="text-red-300">{message}</p>
-        </div>}</>
+        </div>}</div>
 }
 
 
-const SubmitButton = ({ onClick, listActionBlockInfo, status }) => {
+export const SubmitButton = ({ onClick, disabled, status }) => {
+
+  const lang = useContext(LanguageContext)
+
   return (
     <div className="text-center">
       <button
         onClick={onClick}
-        disabled={listActionBlockInfo.length === 0 || status === 'loading'}
+        disabled={disabled}
         className="bg-indigo-600 text-white px-8 py-3 rounded-md font-medium hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {status === 'loading' ? 'Processing...' : 'Process All Actions'}
+        {status === 'loading' 
+          ? (lang === 'en' ? 'Processing...' : 'מעבד...') 
+          : (lang === 'en' ? 'Process All Actions' : 'סע')}
       </button>
+
     </div>
   );
 };
 
-const Submit = ({listActionBlockInfo, actionType, animateLightning}) => {
+export const Submit = ({listActionBlockInfo, actionType, animateLightning}) => {
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -94,9 +100,9 @@ const Submit = ({listActionBlockInfo, actionType, animateLightning}) => {
   };
 
   return <>
-   <SubmitButton onClick={handleSubmit} status={status} listActionBlockInfo={listActionBlockInfo} />
+   <SubmitButton onClick={handleSubmit} status={status}
+   disabled = {listActionBlockInfo.length === 0 || status === 'loading'} />
    <SubmitMessage status={status} message={message}/>
   </>
 }
 
-export default Submit;

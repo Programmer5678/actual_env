@@ -1,18 +1,19 @@
 export class ActionType {
   constructor(
     public id: number,
-    public plaintext: string,
+    public plaintext_en: string,
+    public plaintext_he: string,
     public uri: string,
     public method: string
   ) {}
 }
 
 export const actionTypes: ActionType[] = [
-  new ActionType(0, "add", "add_ids", "POST"),
-  new ActionType(1, "update", "change_ids", "PUT"),
-  new ActionType(2, "remove", "remove_ids", "PUT"),
-  new ActionType(3, "add(allow duplicates)", "add_ids_allow_dups_in_input", "PUT"),
-  new ActionType(4, "update(allow duplicates)", "change_ids_allow_dups_in_input", "PUT"),
+  new ActionType(0, "add", "הוספה", "add_ids", "POST"),
+  new ActionType(1, "update", "שינוי", "change_ids", "PUT"),
+  new ActionType(2, "remove", "מחיקה", "remove_ids", "PUT"),
+  new ActionType(3, "add(allow duplicates)", "הוספה(אפשר ערכים כפולים)", "add_ids_allow_dups_in_input", "PUT"),
+  new ActionType(4, "update(allow duplicates)", "שינוי(אפשר ערכים כפולים)", "change_ids_allow_dups_in_input", "PUT"),
 ];
 
 
