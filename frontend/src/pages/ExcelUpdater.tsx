@@ -16,7 +16,8 @@ const ExcelUpdater = () => {
   const lightningRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const handleActionTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedAction = actionTypes.find(el => el.id === Number(e.target.value));
+    const selectedActionTypeId = Number(e.target.value)
+    const selectedAction = actionTypes.find(el => el.id === selectedActionTypeId );
     setActionType( selectedAction );
   };
 

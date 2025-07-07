@@ -20,7 +20,6 @@ export const actionTypes: ActionType[] = [
 export interface ActionBlockInfo {
   actionBlockId: number; // Use number since Date.now() returns a number (timestamp)
   actionBlockRowIds: number[];
-  actionType: ActionType;
   actionSelectedSheet : string;
 }
 

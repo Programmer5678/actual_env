@@ -86,21 +86,21 @@ const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo, actionTyp
 
     console.log("blockInfo and index and actionBlockRowIds : ", blockInfo , index, blockInfo.actionBlockRowIds )
 
-    return <ActionBlock
-      key={blockInfo.actionBlockId}
-      index={index}
-      onDelete={() => removeActionBlock(index)}
+    return (
+      <ActionBlock
+        key={blockInfo.actionBlockId}
+        index={index}
+        onDelete={() => removeActionBlock(index)}
+        sheetOptions={sheetOptions}
+        info={blockInfo}
+        update={{
+          selectedSheet: genUpdateActionKey("actionSelectedSheet", index),
+          rowIds: genUpdateActionKey("actionBlockRowIds", index),
+        }}
+        actionTypePlainText={actionTypePlainText}
+      />
+    );
 
-      sheetOptions={sheetOptions}
-
-      selectedSheet={ blockInfo.actionSelectedSheet }
-      updateSelectedSheet={ genUpdateActionKey( "actionSelectedSheet" , index) }
-
-      actionRowIds={blockInfo.actionBlockRowIds}
-      updateActionRowIds={ genUpdateActionKey("actionBlockRowIds", index) }
-
-      actionTypePlainText={actionTypePlainText}
-    />
   };
 
   return <>
