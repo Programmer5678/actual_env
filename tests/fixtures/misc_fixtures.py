@@ -9,7 +9,7 @@ def file_version_dir_tests():
 
 
 #mytb_df for tests
-@pytest.fixture
+@pytest.fixture(scope="session")
 def mytb_df():
 
     cols = [('col' + str(i)) for i in range(1,9)]  # the (non-id) cols are col1,col2,...col8
@@ -28,15 +28,15 @@ def mytb_df():
     return mytb_df
 
 
-@pytest.fixture 
+@pytest.fixture(scope="session")
 def file1_name():
     return "file1"
 
-@pytest.fixture 
+@pytest.fixture(scope="session")
 def file2_name():
     return "file2"
 
-@pytest.fixture 
+@pytest.fixture(scope="session")
 def file3_name():
     return "file3"
 

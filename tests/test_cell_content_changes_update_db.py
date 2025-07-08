@@ -36,3 +36,9 @@ def test_cell_content_changes_update_db(test_context: ContextForTests, changes_i
         request_input=request_input,
         response_validation=response_validation
     )
+
+def test_bobby1(cursor_with_all_views):
+    pass
+
+def test_bobby2(cursor_with_all_views):
+    pass

@@ -1,3 +1,5 @@
+import random
+import string
 import pytest
 from api.main import app
 from fastapi.testclient import TestClient
@@ -18,36 +20,61 @@ def db_cursor():
     finally:
         # Always close the connection and cursor after the test completes
         finish_db(conn, cur)
-    
-    
 
 
-# Fixture to provide a database cursor for use in tests
+# creates a funcction scope cursor 
+# - meaning everything happening inside client scope is rolled back at end of function
+# but the session scope cursor is preserved. all this is done using savepoints
+def create_function_scope_cursor_from_session_scope_cursor(cur):
+    @contextmanager
+    def res():
+        savepoint_name = "sp_" + ''.join(random.choices(string.ascii_letters, k=8))
+        try:
+            cur.execute(f"SAVEPOINT {savepoint_name}")
+            yield cur
+        finally:
+            cur.execute(f"ROLLBACK TO SAVEPOINT {savepoint_name}")
+    return res
+
 @pytest.fixture
-def cursor(db_cursor):
-    try:
-        yield db_cursor
-    finally:
-        db_cursor.connection.rollback()
+def cursor_with_all_views(cursor_with_all_views_session):
+    # get the context manager from the factory function
+    ctx = create_function_scope_cursor_from_session_scope_cursor(cursor_with_all_views_session)
+    
+    # open it and yield the cursor
+    with ctx() as cur:
+        yield cur
+
+
+def create_client_from_cursor(cursor, file_version_dir_tests):
+    @contextmanager
+    def res():
+        def override_get_dependencies():
+            # Override app dependencies with test values:
+            # - file version dir for tests
+            # - test database cursor
+            # - disable git commit behavior
+            return Dependencies(file_version_dir=file_version_dir_tests, cur=cursor, git_commit=False)
+
+        # Apply the override
+        app.dependency_overrides[get_dependencies] = override_get_dependencies
+        try:
+            yield TestClient(app)  # Provide the test client with the overridden deps
+        finally:
+            # Clean up by clearing the dependency overrides after the test
+            app.dependency_overrides.clear()
+        
+    return res
 
 # Fixture to provide a FastAPI test client with overridden dependencies
 @pytest.fixture
-def client(cursor, file_version_dir_tests):
+def client(cursor_with_all_views, file_version_dir_tests):
 
-    def override_get_dependencies():
-        # Override app dependencies with test values:
-        # - file version dir for tests
-        # - test database cursor
-        # - disable git commit behavior
-        yield Dependencies(file_version_dir=file_version_dir_tests, cur=cursor, git_commit=False)
+    ctx = create_client_from_cursor(cursor_with_all_views, file_version_dir_tests)
 
-    # Apply the override
-    app.dependency_overrides[get_dependencies] = override_get_dependencies
-    try:
-        yield TestClient(app)  # Provide the test client with the overridden deps
-    finally:
-        # Clean up by clearing the dependency overrides after the test
-        app.dependency_overrides.clear()
+    # open it and yield the created client 
+    with ctx() as client:
+        yield client
 
 @dataclass
 class ContextForTests:
@@ -57,8 +84,13 @@ class ContextForTests:
     file_version_dir_tests: any
     mytb_df: any  # pd.DataFrame
 
+# @pytest.fixture(blah)
+
+
 @pytest.fixture
 def test_context(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests, mytb_df):
+    
+
     return ContextForTests(
         client=client,
         cursor_with_all_views=cursor_with_all_views,

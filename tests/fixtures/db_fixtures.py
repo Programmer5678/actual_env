@@ -46,41 +46,90 @@ def insert_sample_data_into_mytb(cursor, mytb_df):
             list(mytb_df.iloc[row_id])
         )
 
-@pytest.fixture
-def cursor_with_created_mytb(cursor, mytb_df):
+
+
+
+
+@pytest.fixture(scope="session")
+def cursor_with_created_mytb(db_cursor, mytb_df):
     """
-    Pytest fixture that:
+    Session-scoped fixture that:
     - Creates the 'mytb' table,
     - Inserts sample data,
     - Clears col5 for row with id=4,
     then yields the cursor for tests.
     """
-    create_mytb_table(cursor, list(mytb_df.columns))
-    insert_sample_data_into_mytb(cursor, mytb_df)
-    yield cursor
+    create_mytb_table(db_cursor, list(mytb_df.columns))
+    insert_sample_data_into_mytb(db_cursor, mytb_df)
+    yield db_cursor
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def cursor_with_created_view1(cursor_with_created_mytb, view1):
     create_view(cursor_with_created_mytb, view1)
     yield cursor_with_created_mytb
 
-@pytest.fixture
+
+@pytest.fixture(scope="session")
 def cursor_with_created_view2(cursor_with_created_mytb, view2):
     create_view(cursor_with_created_mytb, view2)
     yield cursor_with_created_mytb
 
-@pytest.fixture
+
+@pytest.fixture(scope="session")
 def cursor_with_created_view3(cursor_with_created_mytb, view3):
     create_view(cursor_with_created_mytb, view3)
     yield cursor_with_created_mytb
 
-@pytest.fixture
+
+@pytest.fixture(scope="session")
 def cursor_with_created_view4(cursor_with_created_mytb, view4):
     create_view(cursor_with_created_mytb, view4)
     yield cursor_with_created_mytb
 
 
+@pytest.fixture(scope="session")
+def cursor_with_all_views_session(
+    db_cursor,
+    cursor_with_created_view1,
+    cursor_with_created_view2,
+    cursor_with_created_view3,
+    cursor_with_created_view4
+):
+
+    yield db_cursor
+
 @pytest.fixture
-def cursor_with_all_views(cursor, cursor_with_created_view1, cursor_with_created_view2, cursor_with_created_view3, cursor_with_created_view4):
-    yield cursor
+def cursor_with_all_views(cursor_with_all_views_session):
+
+    print("\n\n\nDebug info cursor_with_all_views - cursor_with_all_views_session user defined tables:\n")
+    cursor_with_all_views_session.execute("""
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+        AND table_type = 'BASE TABLE'
+    """)
+    print(cursor_with_all_views_session.fetchall())
+
+    print("\ndone with debug stuff")
+
+
+    try:
+        cursor_with_all_views_session.execute("savepoint sp")
+        yield cursor_with_all_views_session
+    finally:
+        cursor_with_all_views_session.execute("rollback to savepoint sp")
+
+        print("\n\n\nend Debug info cursor_with_all_views - cursor_with_all_views_session user defined tables:\n")
+        cursor_with_all_views_session.execute("""
+            SELECT table_name
+            FROM information_schema.tables
+            WHERE table_schema = 'public'
+            AND table_type = 'BASE TABLE'
+        """)
+        print(cursor_with_all_views_session.fetchall())
+
+        print("\ndone with debug stuff")
+        
+
+
