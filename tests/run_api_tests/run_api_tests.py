@@ -15,19 +15,19 @@ from contextlib import contextmanager
 
 
 
-@contextmanager
-def mute_stdout():
+# @contextmanager
+# def mute_stdout():
 
-    import sys
-    import os
+#     import sys
+#     import os
 
-    saved_stdout = sys.stdout
-    sys.stdout = open(os.devnull, 'w')
-    try:
-        yield
-    finally:
-        sys.stdout.close()
-        sys.stdout = saved_stdout
+#     saved_stdout = sys.stdout
+#     sys.stdout = open(os.devnull, 'w')
+#     try:
+#         yield
+#     finally:
+#         sys.stdout.close()
+#         sys.stdout = saved_stdout
 
 
 # run tests abstractions
@@ -46,13 +46,11 @@ def run_api_test(
         request_input.sheets_for_request, 
         test_context.file_version_dir_tests
     ):
-        with mute_stdout():
-            if request_input.api_method == "post":
-                response = test_context.client.post(request_input.api_url, json=request_input.payload)
-            else:
-                response = test_context.client.put(request_input.api_url, json=request_input.payload)
-
-
+        if request_input.api_method == "post":
+            response = test_context.client.post(request_input.api_url, json=request_input.payload)
+        
+        else:
+            response = test_context.client.put(request_input.api_url, json=request_input.payload)
 
         # If error is expected, assert error status code and stop
         if response_validation.expected_error_status_code:
