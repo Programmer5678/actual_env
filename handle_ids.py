@@ -1,6 +1,11 @@
+# handle_ids.py should focus on the manipulation of IDs as higher-level business logic — 
+# how to add, remove, or change IDs across views, applying those changes to views 
+# and main tables, and how that fits into workflows like Excel syncing.
+
 from excel_to_json import create_new_rows_table_if_id_doesnt_exist
 from db_lifecycle import *
-from handle_views import change_and_validate_ids_view, get_ids_from_view
+from handle_views import change_and_validate_ids_view
+from view_helpers import get_ids_from_view
 from dump_views_to_excel import dump_db_to_file
 from excel_git import git_commit_based_on_dependencies
 from typing import List

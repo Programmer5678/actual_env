@@ -1,0 +1,75 @@
+from db_lifecycle import *
+from domain_errors import *
+from view_info import ViewInfo, WhatToFill
+from typing import List
+
+
+def get_ids_from_view(cur, view_name):
+    cur.execute("select ids from views where name = %s", (view_name,))
+    return cur.fetchone()[0]
+
+# Raise if a list contains duplicates, with a specific label for the item type
+def validate_no_duplicates(items, item_label, view_name):   
+    if len(items) > len(set(items)):
+        raise DuplicateIdsInInputError(
+            f"Duplicate {item_label} found in the updated {item_label} {items} of view '{view_name}'"
+        )
+
+# Validate that the list of IDs contains no duplicates
+def validate_unique_ids(ids, view_name):
+    validate_no_duplicates(ids, "IDs", view_name)
+
+# Validate that the list of column names contains no duplicates
+def validate_unique_column_names(col_names, view_name):
+    validate_no_duplicates(col_names, "column names", view_name)
+
+def is_shared_info(id, col_name, cur):
+    cur.execute("select * from views where %s = ANY(ids) and %s = ANY(col_names)", (id, col_name) )
+    return len( cur.fetchmany(size=2) ) == 2 # at least 2 rows share this information
+
+
+
+
+
+
+
+def convert_db_row_to_view_info(row, file_version_dir) -> ViewInfo:
+    """
+    Converts a single database row into a ViewInfo object.
+
+    - Initializes ViewInfo with the row's 'name' and a WhatToFill object
+      indicating that col_names, ids, and file_name should NOT be filled via DB.
+      (They will be set manually below.)
+    - Copies all attributes from the row into the ViewInfo instance.
+    - Sets the file version directory on the ViewInfo.
+    """
+    res = ViewInfo(row.name, WhatToFill(col_names=False, ids=False, file_name=False))
+
+    # Copy all columns from the row dict to the ViewInfo instance
+    for k, v in row._asdict().items():
+        setattr(res, k, v)
+
+    # Set the directory where Excel files versions are stored
+    res.set_file_version_dir(file_version_dir)
+
+    return res
+
+def get_all_views_from_views_table(dependencies) -> List[ViewInfo]:
+    """
+    Fetches all rows from the 'views' table and returns a list of ViewInfo objects.
+
+    Args:
+        dependencies: An object that provides necessary dependencies,
+                      including a database cursor `cur` and a `file_version_dir`.
+
+    Returns:
+        List[ViewInfo]: A list of ViewInfo instances representing all views in the DB.
+    """
+
+    # Execute SQL query to select all records from the 'views' table
+    dependencies.cur.execute("select * from views")
+
+    # Fetch all rows from the cursor, transform each into ViewInfo, and return the list
+    return [convert_db_row_to_view_info(row, dependencies.file_version_dir ) for row in dependencies.cur.fetchall()]
+
+

@@ -1,6 +1,5 @@
 import pandas as pd
 from pandas import DataFrame
-import psycopg
 from psycopg import sql
 from legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_matches_sheet_perfectly
 from db_lifecycle import *
@@ -12,6 +11,7 @@ from fn_to_excel_fn import file_name_to_excel_file_name
 from typing import List, Optional, Any
 
 from api.dependencies import Dependencies
+from view_helpers import get_all_views_from_views_table
 
 def validate_excel_superset(excel_columns, table_columns):
     if not table_columns <= excel_columns:

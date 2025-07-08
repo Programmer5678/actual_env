@@ -35,26 +35,6 @@ def add_empty_cols_for_new_cols( df : pd.DataFrame, updated_cols_set: List[str] 
 
     return res
 
-def build_rows_with_only_ids_filled(new_ids: Set[int], column_names: List[str]) -> pd.DataFrame:
-    """
-    Construct a DataFrame with one empty row per new ID, filling only the "id" column.
-
-    Args:
-        new_ids: Set of new IDs to add as rows.
-        column_names: Iterable of column names for the DataFrame.
-
-    Returns:
-        A DataFrame containing rows with only the "id" set, other columns as ''.
-    """
-    template = {col: "" for col in column_names}
-    rows = []
-    for id_ in new_ids:
-        row = template.copy()
-        row["id"] = id_
-        rows.append(row)
-    return pd.DataFrame(rows)
-
-
 
 def filter_df_ids(df : pd.DataFrame, ids : Set[int] ) -> pd.DataFrame:
     return df[ df['id'].isin(ids) ]
