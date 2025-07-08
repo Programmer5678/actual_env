@@ -1,4 +1,4 @@
-from handle_views import create_view, create_empty_view
+from db_view_mutations import create_view, create_empty_view
 from db_lifecycle import finish_db, open_db
 from view_info import ViewInfo
 

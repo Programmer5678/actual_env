@@ -4,7 +4,7 @@
 
 from excel_to_json import create_new_rows_table_if_id_doesnt_exist
 from db_lifecycle import *
-from handle_views import change_and_validate_ids_view
+from db_view_mutations import change_and_validate_ids_view
 from view_helpers import get_ids_from_view
 from dump_views_to_excel import dump_db_to_file
 from excel_git import git_commit_based_on_dependencies

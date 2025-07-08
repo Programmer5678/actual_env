@@ -3,7 +3,7 @@ from pandas import DataFrame
 from psycopg import sql
 from legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_matches_sheet_perfectly
 from db_lifecycle import *
-from handle_views import *
+from db_view_mutations import *
 from reformat import *
 from dump_views_to_excel import *
 from domain_errors import *

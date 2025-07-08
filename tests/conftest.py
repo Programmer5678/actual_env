@@ -7,9 +7,8 @@ from .fixtures.db_fixtures import *
 from .fixtures.file_related_fixtures.excel_fixtures import *
 from dataclasses import dataclass
 
-# Fixture to provide a database cursor for use in tests
-@pytest.fixture
-def cursor():
+@pytest.fixture(scope="session")
+def db_cursor():
     conn = cur = None
 
     try:
@@ -19,6 +18,17 @@ def cursor():
     finally:
         # Always close the connection and cursor after the test completes
         finish_db(conn, cur)
+    
+    
+
+
+# Fixture to provide a database cursor for use in tests
+@pytest.fixture
+def cursor(db_cursor):
+    try:
+        yield db_cursor
+    finally:
+        db_cursor.connection.rollback()
 
 # Fixture to provide a FastAPI test client with overridden dependencies
 @pytest.fixture
