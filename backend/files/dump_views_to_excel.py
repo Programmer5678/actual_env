@@ -1,5 +1,4 @@
 import pandas as pd
-import psycopg
 from psycopg import sql
 from backend.files.legal_excel import validate_excel_legal
 from backend.db.db_lifecycle import *
@@ -13,6 +12,17 @@ from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 from backend.db.get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 
 from backend.db.utils import get_df_from_cursor
+import msvcrt
+
+def is_file_locked(filepath):
+    try:
+        with open(filepath, "r+") as f:
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            # try to lock a byte. this function raises error if file is locked already 
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1) # unlock
+        return False
+    except OSError:
+        return True
 
 
 #as name says, reorder the df columns so that id column is first
@@ -35,11 +45,34 @@ def get_view_from_db(cur, view_name):
     cur.execute( sql.SQL("select * from {view}").format(view=sql.Identifier(view_name)) ) 
     return reorder_df_so_id_is_first( get_df_from_cursor(cur) )
 
+
+
+
+
+# def is_file_locked(filepath):
+
+#     try: 
+#         with open(filepath, "r"):
+#             pass
+#     except:
+#         raise Exception("filepath doesnt exist or isnt readable...")
+
+#     try:
+#         # Try to open file for read+write without truncating it
+#         with open(filepath, "r+"):
+#             pass
+#         return False  # File is not locked
+#     except:
+#         return True  # Likely locked (e.g., by Excel)
+
 # dump any view(including the entire table in itself into a file with name = view_name.xlsx)
 def dump_view_to_file(dependencies, view_name, file_name):
     excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
 
     df = get_view_from_db(dependencies.cur, view_name)
+
+    if is_file_locked(excel_file_name):
+        raise Exception(f"excel file {excel_file_name} is locked")
     
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
         df.to_excel(writer, index=False)
@@ -57,6 +90,9 @@ def dump_db_to_file(dependencies, file_name):
     excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir) 
     view_names = get_view_names_of_file_from_views_table(dependencies.cur, file_name)
 
+    if is_file_locked(excel_file_name):
+        raise Exception(f"excel file {excel_file_name} is locked")
+
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
         dump_views_with_pd_excel_writer(dependencies.cur, view_names, writer)
 
@@ -64,7 +100,7 @@ def dump_db_to_file(dependencies, file_name):
 
 #loop through files and dump the file from backend.db(a.k.a all the view relavent to file as sheets in file )
 # +++ the table itself as a file
-def dump_all_views_and_table(dependencies, file_names):
+def dump_views_and_table(dependencies, file_names):
 
 
     for file_name in file_names:

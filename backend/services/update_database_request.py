@@ -148,9 +148,10 @@ def update_database(dependencies : Dependencies):
         if ( not compare_dataframes_sorted(old_view_df, new_view_df ) ):
             modified_files.add( vi.file_name )
 
-    print("modified_files: ",  modified_files )
+    # print("modified_files: ",  modified_files )
 
-    dump_all_views_and_table(dependencies, file_names)
+    dump_views_and_table(dependencies, modified_files)
+
 
 # def update_database(dependencies : Dependencies):  
 #     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir), dependencies.db_name)
