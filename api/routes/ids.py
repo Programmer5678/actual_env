@@ -3,7 +3,7 @@ from fastapi import APIRouter, status, Depends
 from typing import List
 from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
 from db_lifecycle import execute_func_that_accesses_db
-from handle_ids import (
+from handle_update_ids_requests import (
     change_ids_in_excel,
     add_ids_in_excel,
     remove_ids_in_excel,

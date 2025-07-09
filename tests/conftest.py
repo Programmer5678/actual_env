@@ -37,9 +37,9 @@ def create_function_scope_cursor_from_session_scope_cursor(cur):
     return res
 
 @pytest.fixture
-def cursor_with_all_views(cursor_with_all_views_session):
+def cursor_with_all_views(cursor_with_all_views_session_scope):
     # get the context manager from the factory function
-    ctx = create_function_scope_cursor_from_session_scope_cursor(cursor_with_all_views_session)
+    ctx = create_function_scope_cursor_from_session_scope_cursor(cursor_with_all_views_session_scope)
     
     # open it and yield the cursor
     with ctx() as cur:

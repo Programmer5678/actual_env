@@ -3,7 +3,7 @@ import psycopg
 from psycopg import sql
 from legal_excel import validate_excel_legal
 from db_lifecycle import *
-from db_view_mutations import change_and_validate_ids_view
+from db_view_metadata_changes import change_and_validate_ids_view
 from reformat import *
 from openpyxl import load_workbook
 import excel_git

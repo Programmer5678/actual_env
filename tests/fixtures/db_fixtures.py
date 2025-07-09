@@ -1,6 +1,6 @@
 import pytest
 from psycopg import sql
-from db_view_mutations import create_view
+from db_view_metadata_changes import create_view
 
 from .misc_fixtures import mytb_df
 from .view_fixtures import view1, view2, view3, view4
@@ -89,7 +89,7 @@ def cursor_with_created_view4(cursor_with_created_mytb, view4):
 
 
 @pytest.fixture(scope="session")
-def cursor_with_all_views_session(
+def cursor_with_all_views_session_scope(
     db_cursor,
     cursor_with_created_view1,
     cursor_with_created_view2,
@@ -100,34 +100,34 @@ def cursor_with_all_views_session(
     yield db_cursor
 
 @pytest.fixture
-def cursor_with_all_views(cursor_with_all_views_session):
+def cursor_with_all_views(cursor_with_all_views_session_scope):
 
-    print("\n\n\nDebug info cursor_with_all_views - cursor_with_all_views_session user defined tables:\n")
-    cursor_with_all_views_session.execute("""
+    print("\n\n\nDebug info cursor_with_all_views - cursor_with_all_views_session_scope user defined tables:\n")
+    cursor_with_all_views_session_scope.execute("""
         SELECT table_name
         FROM information_schema.tables
         WHERE table_schema = 'public'
         AND table_type = 'BASE TABLE'
     """)
-    print(cursor_with_all_views_session.fetchall())
+    print(cursor_with_all_views_session_scope.fetchall())
 
     print("\ndone with debug stuff")
 
 
     try:
-        cursor_with_all_views_session.execute("savepoint sp")
-        yield cursor_with_all_views_session
+        cursor_with_all_views_session_scope.execute("savepoint sp")
+        yield cursor_with_all_views_session_scope
     finally:
-        cursor_with_all_views_session.execute("rollback to savepoint sp")
+        cursor_with_all_views_session_scope.execute("rollback to savepoint sp")
 
-        print("\n\n\nend Debug info cursor_with_all_views - cursor_with_all_views_session user defined tables:\n")
-        cursor_with_all_views_session.execute("""
+        print("\n\n\nend Debug info cursor_with_all_views - cursor_with_all_views_session_scope user defined tables:\n")
+        cursor_with_all_views_session_scope.execute("""
             SELECT table_name
             FROM information_schema.tables
             WHERE table_schema = 'public'
             AND table_type = 'BASE TABLE'
         """)
-        print(cursor_with_all_views_session.fetchall())
+        print(cursor_with_all_views_session_scope.fetchall())
 
         print("\ndone with debug stuff")
         
