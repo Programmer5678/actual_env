@@ -88,7 +88,7 @@ class ContextForTests:
 
 
 @pytest.fixture
-def test_context(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests, mytb_df):
+def context_for_tests(client, cursor_with_all_views, all_sheets_fixture, file_version_dir_tests, mytb_df):
     
 
     return ContextForTests(

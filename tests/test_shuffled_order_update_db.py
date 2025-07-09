@@ -5,15 +5,15 @@ from tests.run_api_tests.run_api_tests import run_api_test
 from tests.run_api_tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
 from fastapi import status
 
-def test_shuffled_order_update_db(test_context: ContextForTests):
+def test_shuffled_order_update_db(context_for_tests: ContextForTests):
 
-    shuffled = copy.deepcopy(test_context.all_sheets_fixture)
+    shuffled = copy.deepcopy(context_for_tests.all_sheets_fixture)
     shuffled.total_shuffle()
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=None,
         expected_success_status_code=status.HTTP_204_NO_CONTENT,
-        expected_final_sheets=test_context.all_sheets_fixture,
+        expected_final_sheets=context_for_tests.all_sheets_fixture,
         assert_response_body_fn=None  # No assertions needed for response body as we expected a 204 no content- no body
     )
 
@@ -25,7 +25,7 @@ def test_shuffled_order_update_db(test_context: ContextForTests):
     )
 
     run_api_test(
-        test_context=test_context,
+        context_for_tests=context_for_tests,
         request_input=request_input,
         response_validation=response_validation
     )

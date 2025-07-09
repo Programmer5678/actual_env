@@ -30,23 +30,23 @@ def assert_request_failed_as_expected(response, expected_error):
     assert expected_error == response.status_code
 
 def assert_request_succeeded_as_expected(
-    test_context,
+    context_for_tests,
     response,
     response_validation
 ):
     assert response.status_code == response_validation.expected_success_status_code
     # Verify that the views table correctly reflects the actual DB views (ids, columns, consistency).
-    assert_db_consistent(test_context.cursor_with_all_views)
+    assert_db_consistent(context_for_tests.cursor_with_all_views)
 
     # Verify that the Excel files generated after the request match the expected sheets.
     # Also checks that file names match.
-    assert_match_sheet_fixtures_files(response_validation.expected_final_sheets,  test_context.file_version_dir_tests)
+    assert_match_sheet_fixtures_files(response_validation.expected_final_sheets,  context_for_tests.file_version_dir_tests)
 
     # Verify that the views in DB match the expected sheet fixtures:
     # → same number of views as sheets passed in,
     # → sheet content matches the DB views (disregarding row/column order and df indexes).
     assert_match_sheet_fixtures_db(
-        test_context.cursor_with_all_views,
+        context_for_tests.cursor_with_all_views,
         response_validation.expected_final_sheets.get_all_sheets()
     )
 

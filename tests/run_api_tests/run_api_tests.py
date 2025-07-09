@@ -31,7 +31,7 @@ from contextlib import contextmanager
 # run tests abstractions
 
 def run_api_test(
-    test_context: ContextForTests,
+    context_for_tests: ContextForTests,
     request_input: ApiRequestInput,
     response_validation: ApiResponseValidation
 ):
@@ -42,13 +42,13 @@ def run_api_test(
     """
     with create_temp_excel_files_based_on_all_sheets(
         request_input.sheets_for_request, 
-        test_context.file_version_dir_tests
+        context_for_tests.file_version_dir_tests
     ):
         if request_input.api_method == "post":
-            response = test_context.client.post(request_input.api_url, json=request_input.payload)
+            response = context_for_tests.client.post(request_input.api_url, json=request_input.payload)
         
         else:
-            response = test_context.client.put(request_input.api_url, json=request_input.payload)
+            response = context_for_tests.client.put(request_input.api_url, json=request_input.payload)
 
         # If error is expected, assert error status code and stop
         if response_validation.expected_error_status_code:
@@ -64,7 +64,7 @@ def run_api_test(
 
         # Final check: DB state matches expectations
         assert_request_succeeded_as_expected(
-            test_context,
+            context_for_tests,
             response,
             response_validation
         )

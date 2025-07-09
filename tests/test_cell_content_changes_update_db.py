@@ -8,14 +8,14 @@ from fastapi import status
 import pytest
 
 @pytest.mark.parametrize("changes_in_cell_content", changes_in_cell_content )
-def test_cell_content_changes_update_db(test_context: ContextForTests, changes_in_cell_content):
+def test_cell_content_changes_update_db(context_for_tests: ContextForTests, changes_in_cell_content):
     """
     Test a simple set of changes via /update_db API.
 
     It builds the test state (expected sheets + input sheets),
     runs /update_db, and asserts the system behaves as expected.
     """
-    state = CellContentChangesUpdateDBTestState(test_context.all_sheets_fixture, changes_in_cell_content)
+    state = CellContentChangesUpdateDBTestState(context_for_tests.all_sheets_fixture, changes_in_cell_content)
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=state.expected_error,
@@ -32,7 +32,7 @@ def test_cell_content_changes_update_db(test_context: ContextForTests, changes_i
     )
 
     run_api_test(
-        test_context=test_context,
+        context_for_tests=context_for_tests,
         request_input=request_input,
         response_validation=response_validation
     )

@@ -136,7 +136,7 @@ def validate_files(file_names, file_version_dir):
 #         )    
     
 
-def validate_view_matches_sheet_perfectly(view_info):
+def validate_view_metadata_matches_sheet_perfectly(view_info):
 
 
     if set(view_info.ids) != set(view_info.excel_df["id"]):

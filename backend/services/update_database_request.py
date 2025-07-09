@@ -1,7 +1,8 @@
 import pandas as pd
 from pandas import DataFrame
 from psycopg import sql
-from backend.files.legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_matches_sheet_perfectly
+from backend.df.df_helpers import compare_dataframes_sorted
+from backend.files.legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_metadata_matches_sheet_perfectly
 from backend.db.db_lifecycle import *
 from backend.db.db_view_metadata_changes import *
 from backend.db.mytb_db_update import run_query_update_row_db
@@ -12,6 +13,7 @@ from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
 from api.dependencies import Dependencies
 from backend.view_helpers import get_all_views_from_views_table
+from tests.fixtures.file_related_fixtures.sheet_classes import Sheet
 
 
 # compare original_row and row to decide which columns are updated
@@ -49,7 +51,7 @@ def get_original_row_with_id(cur_id, original_db_df):
 
 
 
-def validate_no_double_changes(original_row, row, changed_cols, relevant_values, cur, cur_id):
+def validate_no_double_changes(original_row, changed_cols, relevant_values, cur, cur_id):
     """
     Validates that no conflicting double changes exist in the DB for the given row update.
     Raises DoubleChangeError if a conflicting update is found.
@@ -85,14 +87,17 @@ def update_database_based_on_df(original_db_df, df, cur):
         cur_id = row['id']
         original_row = get_original_row_with_id(cur_id, original_db_df)
 
-        changed_cols, relevant_values = get_what_column_value_pairs_are_updated(
+        changed_cols, relevant_values = get_what_column_value_pairs_are_updated( #check if excel sheet changes table col
+            #, not if the sheet should change in this column in this request
             original_row, row, df.columns
         )
+
+        print("\n\n\nChanged cols:\n\n\n", changed_cols)
 
         if not changed_cols:
             continue
 
-        validate_no_double_changes(original_row, row, changed_cols, relevant_values, cur, cur_id)
+        validate_no_double_changes(original_row, changed_cols, relevant_values, cur, cur_id)
         run_query_update_row_db(cur, changed_cols, relevant_values, cur_id)
 
 
@@ -119,6 +124,7 @@ def update_database(dependencies : Dependencies):
     original_db_df = get_view_from_db(dependencies.cur, "mytb")
 
     view_infos =  get_all_views_from_views_table(dependencies )
+
     # we need EVERYTHING from the views table anyways because we gotta validate...
     
     file_names = set([view_info.file_name for view_info in view_infos])
@@ -127,7 +133,22 @@ def update_database(dependencies : Dependencies):
 
     update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
 
-    # cur.execute("select * from mytb")
+    new_db_df = get_view_from_db(dependencies.cur, "mytb")
+
+    print("\n".join([
+        f"old Sheet DF:\n{vi.excel_df}\nnew sheet DF:\n{Sheet(vi, new_db_df).sheet_df.to_string()}"
+        for vi in view_infos
+    ]))
+
+    modified_files = set()
+    for vi in view_infos:
+        old_view_df = vi.excel_df
+        new_view_df = Sheet(vi, new_db_df).sheet_df 
+
+        if ( not compare_dataframes_sorted(old_view_df, new_view_df ) ):
+            modified_files.add( vi.file_name )
+
+    print("modified_files: ",  modified_files )
 
     dump_all_views_and_table(dependencies, file_names)
 

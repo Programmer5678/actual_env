@@ -4,7 +4,7 @@ from psycopg import sql                          # used in `fill()` for SQL form
 from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 from backend.df.reformat_df import reformat_df                  # used in extract_df_from_excel_then_validate
 
-from backend.files.legal_excel import read_excel_with_errors, validate_excel_legal, validate_view_matches_sheet_perfectly
+from backend.files.legal_excel import read_excel_with_errors, validate_excel_legal, validate_view_metadata_matches_sheet_perfectly
 
 class WhatToFill:
     # Flags indicating which columns to retrieve from the DB
@@ -122,7 +122,7 @@ class ViewInfo:
             read_excel_with_errors(self.excel_file_name, sheet_name=self.name, dtype=str)
         )
         validate_excel_legal(self.excel_df)
-        validate_view_matches_sheet_perfectly(self)
+        validate_view_metadata_matches_sheet_perfectly(self)
 
     def set_ids(self, ids : List[int]):
         self.ids = ids
