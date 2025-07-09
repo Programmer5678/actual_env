@@ -4,7 +4,7 @@ from typing import List, Set
 from tests.fixtures.file_related_fixtures.sheet_classes import ExcelSheetBundle, Sheet
 from api.models.schemas import UpdateIdsSheet
 
-from df_helpers import add_empty_rows_for_new_ids
+from backend.df.df_helpers import add_empty_rows_for_new_ids
 
 
 def get_all_ids_in_change(ids_changes: List[UpdateIdsSheet]) -> Set[int]:

@@ -1,17 +1,11 @@
 
 import pandas as pd
-from domain_errors import *
+from backend.domain_errors import *
+from backend.reformat_whitespaces_string import reformat_whitespaces_string
 
 def replace_nan_with_empty(dataframe):
     return dataframe.map(lambda x : '' if pd.isna(x) else x)  # update df ---> now '' as empty not NaN
 
-def reformat_whitespaces_string(s): 
-
-    # string with only spaces is converted to empty string!
-
-    # convert whitespaces to single space for consistent formatting, and of course remove from start and end
-    return " ".join(filter(lambda x : x != '', str(s).split()))  # split => get array of words and empty strings
-    # => filter remove the empty strings, join => convert the array of words to string
 
 # reformat all spaces in df
 def reformat_whitespaces_df(dataframe):

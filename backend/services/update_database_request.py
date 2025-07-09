@@ -1,17 +1,17 @@
 import pandas as pd
 from pandas import DataFrame
 from psycopg import sql
-from legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_matches_sheet_perfectly
-from db_lifecycle import *
-from db_view_metadata_changes import *
-from mytb_db_update import run_query_update_row_db
-from reformat import *
-from dump_views_to_excel import *
-from domain_errors import *
-from fn_to_excel_fn import file_name_to_excel_file_name
+from backend.files.legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_matches_sheet_perfectly
+from backend.db.db_lifecycle import *
+from backend.db.db_view_metadata_changes import *
+from backend.db.mytb_db_update import run_query_update_row_db
+from backend.df.reformat_df import *
+from backend.files.dump_views_to_excel import *
+from backend.domain_errors import *
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
 from api.dependencies import Dependencies
-from view_helpers import get_all_views_from_views_table
+from backend.view_helpers import get_all_views_from_views_table
 
 
 # compare original_row and row to decide which columns are updated

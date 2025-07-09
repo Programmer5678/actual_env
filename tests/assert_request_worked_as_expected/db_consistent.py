@@ -1,5 +1,5 @@
 from psycopg import sql
-from utils import get_df_from_cursor
+from backend.db.utils import get_df_from_cursor
 
 # get the coloumn names of a table or view
 def get_col_names_from_table_or_view(cur, name):

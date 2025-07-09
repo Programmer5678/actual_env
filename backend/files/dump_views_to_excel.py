@@ -1,18 +1,18 @@
 import pandas as pd
 import psycopg
 from psycopg import sql
-from legal_excel import validate_excel_legal
-from db_lifecycle import *
-from db_view_metadata_changes import change_and_validate_ids_view
-from reformat import *
+from backend.files.legal_excel import validate_excel_legal
+from backend.db.db_lifecycle import *
+from backend.db.db_view_metadata_changes import change_and_validate_ids_view
+from backend.df.reformat_df import *
 from openpyxl import load_workbook
-import excel_git
-from excel_git import git_commit_based_on_dependencies
-from fn_to_excel_fn import file_name_to_excel_file_name
+import backend.files.excel_git as excel_git
+from backend.files.excel_git import git_commit_based_on_dependencies
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
-from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
+from backend.db.get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 
-from utils import get_df_from_cursor
+from backend.db.utils import get_df_from_cursor
 
 
 #as name says, reorder the df columns so that id column is first
@@ -62,7 +62,7 @@ def dump_db_to_file(dependencies, file_name):
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
-#loop through files and dump the file from db(a.k.a all the view relavent to file as sheets in file )
+#loop through files and dump the file from backend.db(a.k.a all the view relavent to file as sheets in file )
 # +++ the table itself as a file
 def dump_all_views_and_table(dependencies, file_names):
 

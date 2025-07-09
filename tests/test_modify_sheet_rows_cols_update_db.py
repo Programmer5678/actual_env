@@ -2,7 +2,7 @@ import copy
 from typing import List
 import pytest
 
-from df_helpers import compare_dataframes_sorted
+from backend.df.df_helpers import compare_dataframes_sorted
 from tests.run_api_tests.run_api_tests import run_api_test
 from tests.run_api_tests.run_api_tests_related_classes import ApiRequestInput, ApiResponseValidation
 from tests.view_name_constants import VIEW1_NAME

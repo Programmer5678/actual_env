@@ -11,9 +11,9 @@ import pytest
 from fastapi import status
 
 from tests.create_temp_files_context_managers import create_temp_file
-from fn_to_excel_fn import file_name_to_excel_file_name
-from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
-from legal_excel import does_dir_contain_files_as_expected
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
+from backend.db.get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
+from backend.files.legal_excel import does_dir_contain_files_as_expected
 from tests.changes_in_cell_content_excels import (
     AllChangeInCellContentExcels,
     ChangeInCellContentExcel,

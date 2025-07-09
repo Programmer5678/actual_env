@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from psycopg2.extensions import cursor as PsycopgCursor
 from fastapi import Depends
-from db_lifecycle import open_db, finish_db
+from backend.db.db_lifecycle import open_db, finish_db
 
 # Class to inject dependencies into the app during testing or runtime
 # file_version_dir: path to the directory used for versioning files

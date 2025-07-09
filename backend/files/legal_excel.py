@@ -1,11 +1,11 @@
 import os
 
-from domain_errors import *
-from fn_to_excel_fn import file_name_to_excel_file_name
+from backend.domain_errors import *
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
 import pandas as pd
 
-from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
+from backend.db.get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
 
 import subprocess
 
@@ -99,12 +99,12 @@ def validate_files(file_names, file_version_dir):
 
     if not r["result"]:
 
-        print(f"Mismatch between files in {file_version_dir} and expected files from DB.\n"
+        print(f"Mismatch between files in {file_version_dir} and expected files from backend.db.\n"
             f"Found: {r["files_in_dir"]}\n"
             f"Expected: {r["expected_f_in_dir"]}")
 
         raise FileMismatchError(
-            f"Mismatch between files in {file_version_dir} and expected files from DB.\n"
+            f"Mismatch between files in {file_version_dir} and expected files from backend.db.\n"
             f"Found: {r["files_in_dir"]}\n"
             f"Expected: {r["expected_f_in_dir"]}"
         )  
@@ -130,7 +130,7 @@ def validate_files(file_names, file_version_dir):
 #     if set(files_in_dir) != expected_f_in_dir:
 
 #         raise FileMismatchError(
-#             f"Mismatch between files in {folder} and expected files from DB.\n"
+#             f"Mismatch between files in {folder} and expected files from backend.db.\n"
 #             f"Found: {files_in_dir}\n"
 #             f"Expected: {expected_f_in_dir}"
 #         )    

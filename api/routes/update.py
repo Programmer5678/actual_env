@@ -1,7 +1,7 @@
 # api/routes/update.py
 
 from fastapi import APIRouter, status, Depends
-from update_database_request import update_database
+from backend.services.update_database_request import update_database
 from api.dependencies import get_dependencies, Dependencies
 
 router = APIRouter(tags=["Update"])

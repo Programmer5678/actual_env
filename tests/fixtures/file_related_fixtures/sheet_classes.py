@@ -1,10 +1,10 @@
 from tests.changes_in_cell_content_excels import ExpectedChangesInCellContentAfterUpdateDB, AllChangeInCellContentExcels
 from collections import defaultdict
 from typing import List
-from view_info import ViewInfo
+from backend.view_info import ViewInfo
 import pandas as pd
 
-from df_helpers import add_empty_rows_for_new_ids, filter_df_ids, add_empty_cols_for_new_cols
+from backend.df.df_helpers import add_empty_rows_for_new_ids, filter_df_ids, add_empty_cols_for_new_cols
 # , df_reverse_row_order, df_reverse_col_order
 
 # takes in a ViewInfo(so name of view, ids, col_names) and a table df 
@@ -58,7 +58,7 @@ class Sheet:
         self.table_df = "DISABLED"
 
     # "disregarding contents" because we disable the table df,
-    # and the new ids dont have content from db
+    # and the new ids dont have content from backend.db
     #in practice, all new ids are just empty rows(except the ids) so we should 
     #not call this function if we care about the contents of the sheet_df (not just the ids and column names)
     def change_ids_disregarding_content(self, ids):

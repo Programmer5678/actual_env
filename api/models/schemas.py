@@ -1,7 +1,7 @@
 
 from pydantic import BaseModel
 from typing import List
-from change_ids_excel_table_result_class import ChangeIdsExcelTableResult
+from backend.db.change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
 class UpdateIdsSheet(BaseModel):
     ids: List[int]

@@ -1,5 +1,5 @@
 import pytest
-from view_info import ViewInfo
+from backend.view_info import ViewInfo
 from ..view_name_constants import VIEW1_NAME, VIEW2_NAME, VIEW3_NAME, VIEW4_NAME
 
 @pytest.fixture(scope="session")

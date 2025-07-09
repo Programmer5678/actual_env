@@ -2,15 +2,15 @@
 # how to add, remove, or change IDs across views, applying those changes to views 
 # and main tables, and how that fits into workflows like Excel syncing.
 
-from mytb_db_update import create_new_rows_table_if_id_doesnt_exist
-from db_lifecycle import *
-from db_view_metadata_changes import change_and_validate_ids_view
-from view_helpers import get_ids_from_view
-from dump_views_to_excel import dump_db_to_file
-from excel_git import git_commit_based_on_dependencies
+from backend.db.mytb_db_update import create_new_rows_table_if_id_doesnt_exist
+from backend.db.db_lifecycle import *
+from backend.db.db_view_metadata_changes import change_and_validate_ids_view
+from backend.view_helpers import get_ids_from_view
+from backend.files.dump_views_to_excel import dump_db_to_file
+from backend.files.excel_git import git_commit_based_on_dependencies
 from typing import List
 from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
-from change_ids_excel_table_result_class import ChangeIdsExcelTableResult
+from backend.db.change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
 
 def remove_dups(what_to: List[UpdateIdsSheet]) -> List[UpdateIdsSheet]:

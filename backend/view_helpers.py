@@ -1,6 +1,6 @@
-from db_lifecycle import *
-from domain_errors import *
-from view_info import ViewInfo, WhatToFill
+from backend.db.db_lifecycle import *
+from backend.domain_errors import *
+from backend.view_info import ViewInfo, WhatToFill
 from typing import List
 
 

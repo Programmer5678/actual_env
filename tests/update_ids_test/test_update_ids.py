@@ -2,7 +2,7 @@ import pytest
 from fastapi import status
 
 from tests.conftest import ContextForTests
-from handle_update_ids_requests import (
+from backend.services.handle_update_ids_requests import (
     convert_what_to_add_to_what_to_change,
     convert_what_to_remove_to_what_to_change,
     remove_dups,

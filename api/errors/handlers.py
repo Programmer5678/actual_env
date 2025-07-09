@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from domain_errors import *
+from backend.domain_errors import *
 
 def register_exception_handlers(app: FastAPI):
     

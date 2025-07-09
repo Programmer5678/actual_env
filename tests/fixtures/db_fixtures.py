@@ -1,6 +1,6 @@
 import pytest
 from psycopg import sql
-from db_view_metadata_changes import create_view
+from backend.db.db_view_metadata_changes import create_view
 
 from .misc_fixtures import mytb_df
 from .view_fixtures import view1, view2, view3, view4

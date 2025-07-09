@@ -1,10 +1,10 @@
 from typing import List, Optional, Any             # for type hints
 from pandas import DataFrame                      # for the type of `excel_df`
 from psycopg import sql                          # used in `fill()` for SQL formatting
-from fn_to_excel_fn import file_name_to_excel_file_name
-from reformat import reformat_df                  # used in extract_df_from_excel_then_validate
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
+from backend.df.reformat_df import reformat_df                  # used in extract_df_from_excel_then_validate
 
-from legal_excel import read_excel_with_errors, validate_excel_legal, validate_view_matches_sheet_perfectly
+from backend.files.legal_excel import read_excel_with_errors, validate_excel_legal, validate_view_matches_sheet_perfectly
 
 class WhatToFill:
     # Flags indicating which columns to retrieve from the DB
@@ -49,7 +49,7 @@ class ViewInfo:
     ) -> "ViewInfo":
         """
         Simple constructor — when you want to manually set attributes
-        (does not fetch from DB, does not fill from Excel).
+        (does not fetch from backend.db, does not fill from Excel).
         """
         obj = cls(name=name)
         obj.col_names = col_names or []

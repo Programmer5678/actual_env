@@ -1,10 +1,10 @@
 # handle_views.py should focus on the views themselves — how they are created, validated, updated, and queried
 #  at the DB schema or metadata level.
 
-from db_lifecycle import *
-from domain_errors import *
-from view_helpers import validate_unique_column_names, validate_unique_ids
-from view_info import ViewInfo, WhatToFill
+from backend.db.db_lifecycle import *
+from backend.domain_errors import *
+from backend.view_helpers import validate_unique_column_names, validate_unique_ids
+from backend.view_info import ViewInfo, WhatToFill
 
 def recreate_view(cur, view_info):
 

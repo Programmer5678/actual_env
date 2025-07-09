@@ -1,8 +1,8 @@
-from legal_excel import does_dir_contain_files_as_expected
-from get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
-from fn_to_excel_fn import file_name_to_excel_file_name
+from backend.files.legal_excel import does_dir_contain_files_as_expected
+from backend.db.get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 import pandas as pd
-from df_helpers import compare_dataframes_sorted
+from backend.df.df_helpers import compare_dataframes_sorted
 
 
 
@@ -24,7 +24,7 @@ def assert_sheet_fixtures_match_excels_content(sheet_fixtures, file_version_dir_
     For each fixture:
     - Set file version directory
     - Extract and validate dataframe from Excel
-    - Compare extracted dataframe with expected dataframe from DB
+    - Compare extracted dataframe with expected dataframe from backend.db
     """
     for sheet_fixture in sheet_fixtures:
         sheet_fixture.view_info.set_file_version_dir(file_version_dir_tests) #this is so i can extract the df

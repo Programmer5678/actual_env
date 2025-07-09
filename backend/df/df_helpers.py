@@ -49,7 +49,7 @@ def get_new_ids_to_add(df: pd.DataFrame, updated_ids_list: List[int]) -> List[in
         updated_ids_set: List of new IDs to add
 
     Returns:
-        A list of IDs that are in updated_ids_set but missing from df.
+        A list of IDs that are in updated_ids_set but missing from backend.df.
     """
     existing = set(df["id"])
     set_of_new_ids = set(updated_ids_list) - existing
