@@ -1,7 +1,26 @@
 
 from pydantic import BaseModel
-from typing import List
+from typing import Any, List, Optional
 from backend.db.change_ids_excel_table_result_class import ChangeIdsExcelTableResult
+
+
+class RunSQLQueryRequest(BaseModel):
+    query: str
+
+
+class RunSQLQueryResponse(BaseModel):
+    rows: Optional[List[Any]] = None
+    headers: Optional[List[str]] = None
+    error_msg: Optional[str] = None
+
+
+
+
+
+
+
+
+
 
 class UpdateIdsSheet(BaseModel):
     ids: List[int]
@@ -28,5 +47,9 @@ class ChangeIdsResponse(BaseModel):
     def get_file_names(self):
         return set( u.file_name for u in self.updated_ids_info )
 
+
+
+# class SchemaResponse(BaseModel):
+#     up 
 
 

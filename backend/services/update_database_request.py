@@ -153,6 +153,8 @@ def update_database(dependencies : Dependencies):
     dump_views_and_table(dependencies, modified_files)
 
 
+
+
 # def update_database(dependencies : Dependencies):  
 #     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir), dependencies.db_name)
 

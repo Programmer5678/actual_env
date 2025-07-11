@@ -51,3 +51,12 @@ class IdMismatchError(Exception):
 class ColumnMismatchError(Exception):
     """Raised when the column names in Excel do not match the DB view."""
     pass
+
+
+class SchemaAlreadyCreatedError(Exception):
+    """ Raised when trying to setup sql queries, but schema already created"""
+    pass
+
+class SchemaDoesNotExistError(Exception):
+    """Raised when trying to discard sql queries, but schema does not exist - nothing to discard"""
+    pass

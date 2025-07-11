@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.errors.handlers import register_exception_handlers
-from api.routes import ids, update
+from api.routes import ids, update, sql_queries
 
 app = FastAPI()
 
@@ -18,6 +18,7 @@ app.add_middleware(
 # Register routers
 app.include_router(ids.router)
 app.include_router(update.router)
+app.include_router(sql_queries.router)
 
 # Register custom error handlers
 register_exception_handlers(app)

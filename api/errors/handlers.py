@@ -149,9 +149,31 @@ def register_exception_handlers(app: FastAPI):
     @app.exception_handler(InvalidColumnOrderError)
     def invalid_column_order_handler(request: Request, exc: InvalidColumnOrderError):
         return JSONResponse(
-            status_code=424,
+            status_code=400,
             content={
                 "error": exc.__class__.__name__,
-                "detail": f"The first column in the Excel file must be 'id'. {str(exc)}"
+                "detail": f"{str(exc)}"
             }
         )
+
+    @app.exception_handler(SchemaAlreadyCreatedError)
+    def schema_already_created_handler(request : Request, exc: SchemaAlreadyCreatedError):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": exc.__class__.__name__,
+                "detail": f"{str(exc)}"
+            }
+        )
+    
+    @app.exception_handler(SchemaDoesNotExistError)
+    def schema_does_not_exist_handler(request : Request, exc: SchemaDoesNotExistError):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": exc.__class__.__name__,
+                "detail": f"{str(exc)}"
+            }
+        )
+    
+    
