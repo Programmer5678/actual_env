@@ -133,17 +133,14 @@ def update_database(dependencies : Dependencies):
 
     update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
 
-    new_db_df = get_view_from_db(dependencies.cur, "mytb")
-
-    print("\n".join([
-        f"old Sheet DF:\n{vi.excel_df}\nnew sheet DF:\n{Sheet(vi, new_db_df).sheet_df.to_string()}"
-        for vi in view_infos
-    ]))
 
     modified_files = set()
     for vi in view_infos:
         old_view_df = vi.excel_df
-        new_view_df = Sheet(vi, new_db_df).sheet_df 
+        # new_view_df = Sheet(vi, new_db_df).sheet_df 
+        # new_db_df = get_view_from_db(dependencies.cur, "mytb")
+        new_view_df = get_view_from_db(dependencies.cur, vi.name)
+
 
         if ( not compare_dataframes_sorted(old_view_df, new_view_df ) ):
             modified_files.add( vi.file_name )
@@ -151,6 +148,7 @@ def update_database(dependencies : Dependencies):
     # print("modified_files: ",  modified_files )
 
     dump_views_and_table(dependencies, modified_files)
+
 
 
 

@@ -1,5 +1,23 @@
 import pandas as pd
 
+
+
+# sheets_data = {
+#     "view1": {
+#         'id': [3, 1],
+#         'col11': ['nein', 'modified here!'],
+#         'col12': ['col12 row 3', 'שינוי'],
+#         'col13': ['ליאורה', 'samuel'],
+#         'ערבוש': ['אללה הוא', 'mcmahone']
+#     },
+#     "viewtest": {
+#         'id': [1],
+#         'col11': ['modified here!'],
+#         'col12': ['שינוי']
+#     }
+# }
+
+
 sheets_data = {
     "view1": {
         'id': [3, 1],
@@ -9,9 +27,9 @@ sheets_data = {
         'ערבוש': ['אללה הוא', 'mcmahone']
     },
     "viewtest": {
-        'id': [1],
-        'col11': ['modified here!'],
-        'col12': ['שינוי']
+        'id': [100000],
+        'col11': ['modified herjsjkdskjdse!'],
+        'col12': ['שsdjksdkjdsינוי']
     }
 }
 

@@ -1,3 +1,5 @@
+from typing import List
+from zipfile import BadZipFile
 import pandas as pd
 from psycopg import sql
 from backend.files.legal_excel import validate_excel_legal
@@ -13,6 +15,8 @@ from backend.db.get_view_names_of_file_from_views_table import get_view_names_of
 
 from backend.db.utils import get_df_from_cursor
 import msvcrt
+
+from backend.view_info import ViewInfo
 
 def is_file_locked(filepath):
     try:
@@ -85,6 +89,7 @@ def dump_views_with_pd_excel_writer(cur, view_names, writer):
         df = get_view_from_db(cur, view_name)
         df.to_excel(writer, sheet_name=view_name, index=False)
 
+
 # dump a db into a file by looping through views of file and converting to excel using an excelwriter transaction
 def dump_db_to_file(dependencies, file_name):
     excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir) 
@@ -95,6 +100,7 @@ def dump_db_to_file(dependencies, file_name):
 
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
         dump_views_with_pd_excel_writer(dependencies.cur, view_names, writer)
+
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
@@ -110,4 +116,31 @@ def dump_views_and_table(dependencies, file_names):
 
     git_commit_based_on_dependencies("whats up! commit message!", dependencies)
 
+
+
+def dump_views(dependencies, views : List[ViewInfo] ):
+
+    for vi in views:
+
+        print("Dumping view: ", vi.name)
+
+        try:
+
+            with pd.ExcelWriter(vi.excel_file_name, engine='openpyxl', mode='a', if_sheet_exists='replace') as writer: 
+
+                dump_views_with_pd_excel_writer( 
+                    cur = dependencies.cur,
+                    view_names = [vi.name],
+                    writer = writer
+                )
+
+        except BadZipFile:
+
+            with pd.ExcelWriter(vi.excel_file_name, engine='openpyxl', mode='w') as writer: 
+
+                dump_views_with_pd_excel_writer( 
+                    cur = dependencies.cur,
+                    view_names = [vi.name],
+                    writer = writer
+                )
 

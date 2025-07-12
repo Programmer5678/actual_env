@@ -52,6 +52,7 @@ def run_api_test(
 
         # If error is expected, assert error status code and stop
         if response_validation.expected_error_status_code:
+            print("response codes compare: ",response.status_code, response_validation.expected_error_status_code  )
             assert response.status_code == response_validation.expected_error_status_code
             return
 

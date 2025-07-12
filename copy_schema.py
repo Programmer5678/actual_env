@@ -167,7 +167,9 @@ from tabulate import tabulate
 import pydoc
 
 
-def run_query(cur, query):
+def run_query(cur, schema, query):
+
+    set_search_path_to_schema(cur, schema)
 
     res = RunSQLQueryResponse(rows=None, headers=None, error_msg=None)
 
@@ -204,3 +206,110 @@ def print_query_res( query_res ):
 
         
 # main()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def get_tables_in_schema(cur, schema_name):
+    """
+    Retrieve a list of table names in the given schema.
+    """
+    cur.execute(
+        "SELECT tablename FROM pg_tables WHERE schemaname = %s",
+        (schema_name,),
+    )
+    return [row[0] for row in cur.fetchall()]
+
+
+def copy_table_structure(cur, source_schema, target_schema, table_name):
+    """
+    Create a new table in the target schema with the same structure
+    as the source table, including columns, constraints, indexes, etc.
+    """
+    cur.execute(
+        f"""
+        CREATE TABLE {target_schema}.{table_name} 
+        (LIKE {source_schema}.{table_name} INCLUDING ALL)
+        """
+    )
+
+
+def copy_table_data(cur, source_schema, target_schema, table_name):
+    """
+    Copy all rows from the source table to the corresponding target table.
+    """
+    cur.execute(
+        f"""
+        INSERT INTO {target_schema}.{table_name}
+        SELECT * FROM {source_schema}.{table_name}
+        """
+    )
+
+
+def copy_views(cur, source_schema, target_schema):
+    """
+    Copy all views from source_schema to target_schema.
+    Assumes view definitions use unqualified table names.
+    """
+    cur.execute(
+        """
+        SELECT viewname, definition
+        FROM pg_views
+        WHERE schemaname = %s
+        """,
+        (source_schema,),
+    )
+    views = cur.fetchall()
+
+    print(f"Found {len(views)} views in schema '{source_schema}'.")
+
+    # Set search_path to target_schema
+    cur.execute(f"SET search_path TO {target_schema};")
+
+    for viewname, definition in views:
+        print(f"Creating view '{viewname}' in '{target_schema}'...")
+        create_view_sql = f"CREATE VIEW {viewname} AS {definition};"
+        cur.execute(create_view_sql)
+
+    print("All views copied successfully.")
+
+
+def copy_schema(cur, source_schema, target_schema):
+    """
+    Copy all tables and their data from source_schema to target_schema.
+    Assumes target_schema already exists.
+    """
+    # Get all tables from source schema
+    tables = get_tables_in_schema(cur, source_schema)
+    print(f"Found {len(tables)} tables in schema '{source_schema}'.")
+
+    for table in tables:
+        print(f"Copying structure for table '{table}'...")
+        copy_table_structure(cur, source_schema, target_schema, table)
+
+        print(f"Copying data for table '{table}'...")
+        copy_table_data(cur, source_schema, target_schema, table)
+
+    copy_views(cur, source_schema, target_schema)
+    print("Schema copy completed successfully.")

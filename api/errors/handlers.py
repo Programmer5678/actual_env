@@ -149,7 +149,7 @@ def register_exception_handlers(app: FastAPI):
     @app.exception_handler(InvalidColumnOrderError)
     def invalid_column_order_handler(request: Request, exc: InvalidColumnOrderError):
         return JSONResponse(
-            status_code=400,
+            status_code=424,
             content={
                 "error": exc.__class__.__name__,
                 "detail": f"{str(exc)}"
