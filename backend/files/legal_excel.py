@@ -75,15 +75,17 @@ def does_dir_contain_files_as_expected(file_names, file_version_dir):
     # Get all actual files in the directory
     files_in_dir = os.listdir(file_version_dir)
 
+    files_in_dir_without_locks = [ el for el in files_in_dir if not el.startswith('~$') ] # excel locks dont count in expected files
+
     # Compute what files we expect to be in the folder
     expected_f_in_dir = {fn + ".xlsx" for fn in file_names} | {'.git', 'mytb.xlsx'}
 
-    r = {"result" : True, "files_in_dir" : files_in_dir, "expected_f_in_dir" : expected_f_in_dir}
+    r = {"result" : True, "files_in_dir" : files_in_dir_without_locks, "expected_f_in_dir" : expected_f_in_dir}
 
     # print("\n\nfiles_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir, "\n\n")
 
     # Raise error if the sets do not match exactly
-    if set(files_in_dir) != expected_f_in_dir:
+    if set(files_in_dir_without_locks) != expected_f_in_dir:
         r["result"] = False
 
     return r

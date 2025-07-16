@@ -18,3 +18,10 @@ def created_mytb_excel_file(mytb_df, file_version_dir_tests):
 
         yield
 
+
+@pytest.fixture(autouse=True)
+def created_lock_excel_file( file_version_dir_tests): # simulates creating lock file. should be ignored.
+
+    with create_temp_file(file_version_dir_tests=file_version_dir_tests, file_name="~$blah.xlsx") as file_path:
+
+        yield
