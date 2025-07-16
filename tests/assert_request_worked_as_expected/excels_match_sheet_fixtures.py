@@ -70,21 +70,13 @@ def assert_directory_files_match(expected_files, directory_path):
 #make sure both the file_names match the sheets fixtures AND the sheet fixture and excel content mathch
 def assert_match_sheet_fixtures_files(all_sheets_fixture , file_version_dir_tests):
 
-    # print("random place 6")
-    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
 
     all_file_names_fixtures = all_sheets_fixture.get_all_file_names()  #the keys of sheet fixture dict are all
-
-    # print("random place 7")
-    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
 
 
     assert_directory_files_match(expected_files = all_file_names_fixtures, directory_path = file_version_dir_tests)
 
-    # print("random place 8")
-    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
 
     assert_sheet_fixture_and_excel_content_match(all_sheets_fixture, file_version_dir_tests)
 
-    # print("random place 9")
-    # os.system(r'C:\Users\codya\programming\handle.exe C:\Users\codya\programming\actual_env\file_version_dir_tests\file3.xlsx')
+    

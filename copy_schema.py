@@ -175,8 +175,10 @@ def run_query(cur, schema, query):
 
     try:
         cur.execute(query)
-        res.rows = cur.fetchall()
-        res.headers = [desc[0] for desc in cur.description]
+
+        if cur.description:
+            res.rows = cur.fetchall()
+            res.headers = [desc[0] for desc in cur.description]
 
 
     except psycopg.Error as e:
@@ -296,6 +298,7 @@ def copy_views(cur, source_schema, target_schema):
 
 
 def copy_schema(cur, source_schema, target_schema):
+
     """
     Copy all tables and their data from source_schema to target_schema.
     Assumes target_schema already exists.
