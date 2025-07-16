@@ -14,7 +14,7 @@ def open_db(db_name):
 
     # Connect to the PostgreSQL database
     conn = psycopg.connect(
-        host="localhost",
+        host="127.0.0.1",
         dbname=db_name,
         user="codya",
         port=5432,

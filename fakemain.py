@@ -7,3 +7,5 @@ def fake():
     (conn, cur) = open_db("cdb")
     d = Dependencies(file_version_dir="file_version_dir", cur = cur, git_commit=True)
     update_database( d )
+
+fake()
