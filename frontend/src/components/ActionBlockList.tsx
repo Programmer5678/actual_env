@@ -34,13 +34,21 @@ const ActionBlockList = ({listActionBlockInfo, setListActionBlockInfo, actionTyp
 
   // Simulate fetching sheet options from an API
   useEffect(() => {
-    // In a real application, this would be an API call
-    const fetchSheetOptions = () => {
-      // Simulating API delay
-      setTimeout(() => {
-        setSheetOptions(['view1', 'viewtest', 'view3']);
-      }, 500);
+    const fetchSheetOptions = async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/get_all_views");
+        const viewList = await response.json();
+        const viewNames = viewList.map(x => x["name"]);
+        console.log(viewNames)
+
+        setSheetOptions(viewNames); // Or just set directly if no delay
+
+      } catch (error) {
+        alert("Failed to fetch views:");
+        console.log("Failed to fetch views:", error)
+      }
     };
+
     fetchSheetOptions();
   }, []);
 
