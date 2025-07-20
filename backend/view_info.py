@@ -35,7 +35,7 @@ class ViewInfo:
     ids: List[int]
     file_name: str
     file_version_dir: str
-    excel_file_name: str
+    excel_file_name: str #full name 
     excel_df: DataFrame
 
     @classmethod
@@ -118,6 +118,7 @@ class ViewInfo:
         - checks that the Excel data is legal
         - checks that the view and Excel sheet match perfectly
         """
+        
         self.excel_df = reformat_df(
             read_excel_with_errors(self.excel_file_name, sheet_name=self.name, dtype=str)
         )

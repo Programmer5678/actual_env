@@ -12,21 +12,27 @@ def get_col_names_from_table_or_view(cur, name):
     return set(r.column_name for r in cur.fetchall())
     
 # get number of views from information_schema. table_type=view --> only views. 
-# table_schema = public --> only the views with the 'default' schema(=public)
+# table_schema = public --> only the views with our current schema
 def get_number_of_views_in_db(cur):
     cur.execute("""
     SELECT table_name, table_type
     FROM information_schema.tables
-    where table_type = 'VIEW' and table_schema='public' 
+    where table_type = 'VIEW' and table_schema=current_schema() 
     """)
 
-    return len(cur.fetchall())
+    f= cur.fetchall()
+    print(f)
+ 
+
+    return len(f)
 
 # are the number of views (actual views in schema) consistent with number of views in views table?
 def is_num_views_consistent_db(cur):
     cur.execute("select name from views")
     n_views_based_on_views_tb = len(cur.fetchall())
     n_views_db = get_number_of_views_in_db(cur)
+
+    print(n_views_based_on_views_tb, n_views_db)
 
     return n_views_based_on_views_tb == n_views_db
 

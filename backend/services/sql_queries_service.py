@@ -1,17 +1,113 @@
+from typing import List, Set, Tuple
 import pandas as pd
 import psycopg
-from api import dependencies
 from api.dependencies import Dependencies
 from backend.df.df_helpers import compare_dataframes_sorted
 from backend.domain_errors import SchemaAlreadyCreatedError, SchemaDoesNotExistError
 from backend.files.dump_views_to_excel import dump_views, dump_views_and_table, get_view_from_db
 from backend.view_helpers import get_all_views_from_views_table
+from backend.view_info import ViewInfo
 from copy_schema import copy_schema, drop_schema, exists_schema, new_schema, run_query, set_search_path_to_schema
 
 import pickle
 
 from tests.assert_request_worked_as_expected.db_consistent import assert_db_consistent
 from tests.fixtures.file_related_fixtures.sheet_classes import extract_view_df_from_table_df
+
+
+
+
+
+
+
+
+class ViewComparison:
+    """
+    Compares two lists of (ViewInfo, DataFrame) pairs: an old list and a new list.
+    
+    Determines which views were:
+    - created (only in new)
+    - deleted (only in old)
+    - unchanged (same name, identical ViewInfo and DataFrame)
+    - modified (same name, but ViewInfo or DataFrame changed)
+    """
+    def __init__(
+        self,
+        old: List[Tuple[ViewInfo, pd.DataFrame]],
+        new: List[Tuple[ViewInfo, pd.DataFrame]],
+    ):
+        self.old_dict = {vi.name: (vi, df) for vi, df in old}
+        self.new_dict = {vi.name: (vi, df) for vi, df in new}
+
+        old_names = set(self.old_dict)
+        new_names = set(self.new_dict)
+
+        self.created: Set[str] = new_names - old_names
+        self.deleted: Set[str] = old_names - new_names
+        self.same: Set[str] = set()
+        self.modified: Set[str] = set()
+
+        common_names = old_names & new_names
+        for name in common_names:
+            old_vi, old_df = self.old_dict[name]
+            new_vi, new_df = self.new_dict[name]
+
+            if (
+                old_vi.__dict__ == new_vi.__dict__ #metadata
+                and compare_dataframes_sorted(old_df, new_df) #content
+            ):
+                self.same.add(name)
+            else:
+                self.modified.add(name)
+
+    @staticmethod
+    def test_manual_dfs():
+        """Manual test: compares old/new views with different change types."""
+        # OLD SETUP
+        vi_old_1 = ViewInfo.create("view1", ["id", "a"], [1, 2])
+        vi_old_2 = ViewInfo.create("view2", ["id", "b"], [10])
+        vi_old_3 = ViewInfo.create("view3", ["id", "c"], [5, 6])
+
+        df_old_1 = pd.DataFrame({"id": [1, 2], "a": ["x", "y"]})
+        df_old_2 = pd.DataFrame({"id": [10], "b": ["val"]})
+        df_old_3 = pd.DataFrame({"id": [5, 6], "c": ["m", "n"]})
+
+        old = [
+            (vi_old_1, df_old_1),
+            (vi_old_2, df_old_2),
+            (vi_old_3, df_old_3),
+        ]
+
+        # NEW SETUP
+        vi_new_1 = ViewInfo.create("view1", ["id", "a"], [1, 2])
+        df_new_1 = pd.DataFrame({"id": [1, 2], "a": ["x", "y"]})
+
+        vi_new_2 = ViewInfo.create("view2", ["id", "b"], [10])
+        df_new_2 = pd.DataFrame({"id": [10], "b": ["DIFFERENT"]})  # value change
+
+        vi_new_4 = ViewInfo.create("view4", ["id", "d"], [99])
+        df_new_4 = pd.DataFrame({"id": [99], "d": ["newrow"]})
+
+        new = [
+            (vi_new_1, df_new_1),
+            (vi_new_2, df_new_2),
+            (vi_new_4, df_new_4),
+        ]
+
+        comparison = ViewComparison(old, new)
+
+        print("Created:", comparison.created)
+        print("Deleted:", comparison.deleted)
+        print("Same:", comparison.same)
+        print("Modified:", comparison.modified)
+
+        assert comparison.created == {"view4"}
+        assert comparison.deleted == {"view3"}
+        assert comparison.same == {"view1"}
+        assert comparison.modified == {"view2"}
+        print("✅ test_manual_dfs passed.")
+
+
 
 
 NEW_SCHEMA = "new_schema"
@@ -26,31 +122,6 @@ def setup_sql_queries(dependencies: Dependencies):
 
         # before im done i need to store old df state in sql. 
         #use pickle
-
-        set_search_path_to_schema(dependencies.cur, NEW_SCHEMA)
-        dependencies.cur.execute("select * from mytb")
-        df = pd.DataFrame(dependencies.cur.fetchall(), columns=[desc.name for desc in dependencies.cur.description])
-
-        blob = pickle.dumps(df)
-
-        dependencies.cur.execute("""
-                                 
-            DROP SCHEMA IF EXISTS old_mytb CASCADE;
-                                 
-            CREATE SCHEMA old_mytb;
-                                 
-            CREATE TABLE old_mytb.old_mytb (
-                id SERIAL PRIMARY KEY,
-                df_blob BYTEA
-            )
-                                 
-        """)
-
-        # Step 3: Insert the pickled DataFrame into the table
-        dependencies.cur.execute(
-            "INSERT INTO old_mytb.old_mytb (df_blob) VALUES (%s)",
-            (blob,)
-        )
 
         return {"detail": "Setup complete, can run sql queries from api."}
 
@@ -78,81 +149,82 @@ def run_sql_query(dependencies: Dependencies, queryString: str):
     return run_query(dependencies.cur, NEW_SCHEMA, queryString)
 
 
-# the sql queries do not translate directly to the actual db, instead they update the excel files that changed
-# (including creating new files etc.)
-# run update_db to actually update the db
-def submit_sql_queries(dependencies: Dependencies):
 
-    dependencies.cur.execute("SELECT df_blob FROM old_mytb.old_mytb WHERE id = 1")
-    blob = dependencies.cur.fetchone()[0]
 
-    # Unpickle to get the original mytb DataFrame snapshot from start of sql queries  
-    old_mytb_df = pickle.loads(blob)
 
-    old_view_infos = get_all_views_from_views_table(dependencies)  # get views from public schema
 
-    set_search_path_to_schema(dependencies.cur, NEW_SCHEMA)
-    new_view_infos = get_all_views_from_views_table(dependencies)
+def get_views_and_df_from_schema(dependencies: Dependencies):
+    """
+    Fetches all view info entries from the views table and matches them
+    with their corresponding DataFrame slices from the 'mytb' table.
 
-    # deleted_view_infos = 
+    Returns:
+        List of tuples: (ViewInfo, DataFrame)
+    """
+    view_infos = get_all_views_from_views_table(dependencies)
 
-    try:
-        assert_db_consistent(dependencies.cur)
-    except:
-        raise Exception("SQL queries run resulted in inconsistent schema.")
+    dependencies.cur.execute("SELECT * FROM mytb")
+    rows = dependencies.cur.fetchall()
+    col_names = [desc[0] for desc in dependencies.cur.description]
+    table_df = pd.DataFrame(rows, columns=col_names)
 
-    #updated by sql --> compare original sheets(from previous git version) to sql db
-    # --> the problem is ... is current sql schema was built on original schema 
-    # --> so this acts as an update_db + submit_sql_queries. shouldnt be possible
-    # or should it? what if  file is locked for example and updated but has nothing to do with
-    # the update_db in request 
-    #updated in meantime --> compare original sheets to current sheets(git diff tbh)
+    result = [
+        (v, extract_view_df_from_table_df(view=v, table_df=table_df))
+        for v in view_infos
+    ]
 
-    # to get the modified files we git revert to previous version, get all the files  then compare with the 
-    # new_view_df = Sheet(vi, new_db_df).sheet_df - like the new sheets based on schema v1.
+    return result
 
-    #lets set this straight. get all the files ''
+#double change = changed after last excel --> db synv and in sql queries.
+# so only loops through modified
+def validate_no_double_changes_to_view(old_vs_new : ViewComparison):
 
-    modified_views = set()
+    for view_name in old_vs_new.modified:
 
-    for vi in new_view_infos:
+        # the only legit issue - in modified so we loop through modified just to throw errors otherwise everything should work fine...
 
-        try:
-            old_view_df = extract_view_df_from_table_df(view=vi, table_df=old_mytb_df)
-
-        except psycopg.errors.UndefinedTable:
-
-            # why extract from new viewinfos though? what if added columns and rows? shouldnt it be possible?
-            # or not? in which scenario do i want to create columns in views?
-            # if view is newly created --> it is 'modifed'
-            continue
-
-        new_view_df = get_view_from_db(dependencies.cur, vi.name)
-
-        if (compare_dataframes_sorted(old_view_df, new_view_df)):
-            continue
-
-        modified_views.add(vi)
+        old_view_info = old_vs_new.old_dict[view_name][0]
+        old_df = old_vs_new.old_dict[view_name][1]
+        excel_df = None
 
         try:
-            vi.extract_df_from_excel_then_validate()
-            new_excel_df = vi.excel_df
+            old_view_info.extract_df_from_excel_then_validate()  # 
+            excel_df = old_view_info.excel_df # get the excel df, make sure its in valid format
         except:
-            raise Exception(f"Trying to change sheet {vi.name} because contents updated by sql queries but sheet {vi.name} is in invalid format")
+            raise Exception(f"Double change. Trying to change sheet {view_name} because contents updated by sql queries but sheet {view_name} was moved/deleted or is in invalid format")
 
-        if (not compare_dataframes_sorted(new_excel_df, new_view_df)):
-            raise Exception(f"""Trying to change sheet {vi.name} because contents updated by sql queries but sheet {vi.name}
+        if (not compare_dataframes_sorted(old_df, excel_df)): 
+            raise Exception(f"""Double change. Trying to change sheet {view_name} because contents updated by sql queries but sheet {view_name}
                              was modified since last files<==>public schema sync and we dont want those changes to be lost so throw an error. """)
 
-        #fail dump if  doesnt match original file....
 
-    dump_views(dependencies, modified_views)
+def submit_sql_queries(dependencies: Dependencies):
+
+    set_search_path_to_schema(dependencies.cur, "public")
+    old = get_views_and_df_from_schema(dependencies)
+
+    set_search_path_to_schema(dependencies.cur, NEW_SCHEMA)
+    new = get_views_and_df_from_schema(dependencies)
+
+    old_vs_new = ViewComparison(old, new)
+    
+    # do we want to dump or fail ? based on modified!
+
+    # try:
+    assert_db_consistent(dependencies.cur)
+    # except:
+    #     raise Exception("SQL queries run resulted in inconsistent schema.")
+
+
+    validate_no_double_changes_to_view(old_vs_new)
+
+    dump_views(dependencies, [ view_and_df[0] for view_and_df in new if view_and_df[0].name in (old_vs_new.created | old_vs_new.modified ) ])
 
     new_schema("public")  # --> recreate public 
-    copy_schema(dependencies.cur, NEW_SCHEMA, "public")  # new source of truth - we public according to new schema
+    copy_schema(dependencies.cur, NEW_SCHEMA, "public")  # new source of truth - new_schema copied to public
 
     # dump_views_and_table(dependencies, file_names)
 
     return {"detail": f"""submit_sql_queries successful. 
-{[f"sheet {vi.name} in {vi.file_name} modified. " for vi in modified_views]} 
+{[f"sheet {vi.name} in {vi.file_name} modified. " for vi in old_vs_new.modified]} 
 Note: DB not updated! Please sync as soon as possible using update_db."""}

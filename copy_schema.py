@@ -15,7 +15,7 @@ def get_params():
     load_dotenv()
 
     return {
-    "host": "localhost",
+    "host": "127.0.0.1",
     "dbname": "cdb",
     "user": "codya",
     "password": os.getenv("DB_PASSWORD"),
