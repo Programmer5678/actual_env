@@ -12,7 +12,7 @@ class EmptyRowError(ExcelValidationError):
     """Raised when an Excel row is completely empty."""
     pass
 
-class EmptyColumnError(ExcelValidationError):
+class UnnamedColumnError(ExcelValidationError):
     """Raised when an Excel column is empty or unnamed."""
     pass
 

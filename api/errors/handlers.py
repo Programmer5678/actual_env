@@ -136,8 +136,8 @@ def register_exception_handlers(app: FastAPI):
             }
         )
 
-    @app.exception_handler(EmptyColumnError)
-    def empty_column_handler(request: Request, exc: EmptyColumnError):
+    @app.exception_handler(UnnamedColumnError)
+    def empty_column_handler(request: Request, exc: UnnamedColumnError):
         return JSONResponse(
             status_code=424,
             content={

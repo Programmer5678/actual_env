@@ -26,9 +26,8 @@ def change_and_validate_ids_view(cur, ids, view_name):
     validate_unique_ids(ids, view_name) 
     cur.execute("update views set ids = %s where name = %s ", (ids, view_name)) #changes the table storing the view
     
-    view_info =  ViewInfo(view_name, WhatToFill(col_names = True), cur) #get just the column names 
+    view_info =  ViewInfo(view_name, WhatToFill(col_names = True), cur) #get the view from views table 
     view_info.ids = ids #set to the new ids 
-
 
     recreate_view(cur, view_info ) #recreate the view according to view_info
 
@@ -42,7 +41,7 @@ def change_col_names_of_view(cur, col_names, view_name):
     cur.execute("update views set col_names = %s where name = %s ", (col_names, view_name)) #changes the table storing the view
     
 
-    view_info =  ViewInfo(view_name, WhatToFill(ids = True), cur)
+    view_info =  ViewInfo(view_name, WhatToFill(ids = True), cur) 
     view_info.col_names = col_names
 
     recreate_view(cur, view_info )
@@ -71,11 +70,12 @@ def create_empty_view(cur, view_info):
         (view_info.name, view_info.file_name)
     )
 
+
+
 def create_view(cur, view_info):
     create_empty_view(cur, view_info)
     change_and_validate_ids_view(cur, view_info.ids, view_info.name)
     change_col_names_of_view(cur, view_info.col_names, view_info.name)
-
 
 
 

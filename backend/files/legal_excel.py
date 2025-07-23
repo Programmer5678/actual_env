@@ -24,7 +24,7 @@ def validate_excel_legal(df):
     # If any column is empty or unnamed, raise exception
     for colName in df.columns:
         if "Unnamed: " in colName:
-            raise EmptyColumnError("No empty columns allowed here")
+            raise UnnamedColumnError("No unnamed columns allowed here")
 
     # First column should be 'id'
     if df.columns[0] != 'id':

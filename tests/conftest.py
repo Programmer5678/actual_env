@@ -1,7 +1,7 @@
 import random
 import string
 import pytest
-from api.main import app
+from main import app
 from fastapi.testclient import TestClient
 from api.dependencies import Dependencies, get_dependencies, open_db, finish_db
 from .fixtures.misc_fixtures import *

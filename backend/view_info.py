@@ -6,6 +6,8 @@ from backend.df.reformat_df import reformat_df                  # used in extrac
 
 from backend.files.legal_excel import read_excel_with_errors, validate_excel_legal, validate_view_metadata_matches_sheet_perfectly
 
+#This class represents which columns to fill in ViewInfo
+# for example ids=True means on ViewInfo() --> will set view info objects ids = views.ids 
 class WhatToFill:
     # Flags indicating which columns to retrieve from the DB
     col_names: bool
@@ -20,6 +22,8 @@ class WhatToFill:
     def as_list(self):
         # Return list of column names where the flag is True
         return [k for k, v in self.__dict__.items() if v]
+
+
 
 class ViewInfo:
     # Attributes represent information about a view (sheet):
@@ -66,7 +70,9 @@ class ViewInfo:
         file_version_dir: Optional[str] = None
     ):
         """
-        Constructor — used when you want to fill certain attributes from the database.
+        Constructor — used when you want to fill certain attributes from the views table.
+        For example if WhatToFill(col_names) was passed in --> select col_names from views where name = name 
+        --> set attribute col_names based on result.
         If a DB cursor is passed in (cur), you must also provide what_to_fill.
         """
         self.name = name
