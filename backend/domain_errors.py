@@ -60,3 +60,18 @@ class SchemaAlreadyCreatedError(Exception):
 class SchemaDoesNotExistError(Exception):
     """Raised when trying to discard sql queries, but schema does not exist - nothing to discard"""
     pass
+
+
+
+class FileCopyError(Exception):
+    """Base class for file copy errors."""
+    pass
+
+class FileMissingError(FileCopyError):
+    pass
+
+class FilePermissionError(FileCopyError):
+    pass
+
+class FileLockedError(FileCopyError):
+    pass

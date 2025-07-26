@@ -101,7 +101,6 @@ def dump_db_to_file(dependencies, file_name):
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
         dump_views_with_pd_excel_writer(dependencies.cur, view_names, writer)
 
-
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
 #loop through files and dump the file from backend.db(a.k.a all the view relavent to file as sheets in file )
@@ -114,7 +113,7 @@ def dump_views_and_table(dependencies, file_names):
 
     dump_view_to_file(dependencies, "mytb",  "mytb" )
 
-    git_commit_based_on_dependencies("whats up! commit message!", dependencies)
+    # git_commit_based_on_dependencies("whats up! commit message!", dependencies)
 
 
 

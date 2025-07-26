@@ -1,7 +1,9 @@
 import pandas as pd
 from pandas import DataFrame
 from psycopg import sql
+from api import dependencies
 from backend.df.df_helpers import compare_dataframes_sorted
+from backend.files.excel_git import git_commit
 from backend.files.legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_metadata_matches_sheet_perfectly
 from backend.db.db_lifecycle import *
 from backend.db.db_view_metadata_changes import *
@@ -117,8 +119,11 @@ def update_database_based_on_all_excels(original_db_df, cur, view_infos):
 
 
 
-def update_database(dependencies : Dependencies):
-    
+
+
+
+def update_database_real(dependencies : Dependencies):
+
 
     dependencies.cur.execute("select * from mytb") 
     original_db_df = get_view_from_db(dependencies.cur, "mytb")
@@ -153,6 +158,308 @@ def update_database(dependencies : Dependencies):
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name 
+import shutil
+import subprocess
+from contextlib import contextmanager
+import datetime
+
+def remove_non_git_files(dir_path):
+    # Loops through files in the given directory, and removes them if they're not part of git (i.e., not `.git`)
+    for entry in os.listdir(dir_path):
+        full_path = os.path.join(dir_path, entry)
+        if os.path.isfile(full_path) and not entry.endswith('.git'):
+            os.remove(full_path)
+
+
+def run_git(args, cwd):
+    # Runs a git command with: error checking (check=True),
+    # captures stdout/stderr instead of printing (capture_output=True),
+    # and decodes output as text instead of bytes (text=True)
+    return subprocess.run(["git"] + args, cwd=cwd, check=True, capture_output=True, text=True)
+
+
+def get_short_commit_hash(cwd):
+    # Gets the short hash of the current HEAD commit in the given repo directory
+    return run_git(["rev-parse", "--short", "HEAD"], cwd=cwd).stdout.strip()
+
+
+def create_debug_tag(tag_prefix, cwd):
+    # Creates a debug tag in the format: debug/{prefix}/{timestamp}
+    # Timestamp is formatted as YYYYMMDD_HHMMSS
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    tag_name = f"debug/{tag_prefix}/{timestamp}"
+    run_git(["tag", tag_name], cwd)
+    return tag_name
+
+
+def git_commit(msg, file_version_dir):
+    # Stages all changes (`git add .`) and commits with a message.
+    # `--allow-empty` allows commits even if there are no changes (useful for marking checkpoints).
+    run_git(["add", "."], cwd=file_version_dir)
+    run_git(["commit", "--allow-empty", "-m", msg], cwd=file_version_dir)
+
+
+def is_on_master_branch(cwd):
+    # Returns True if current branch is 'master'
+    # Uses `--abbrev-ref` to get branch name instead of full ref
+    return run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=cwd).stdout.strip() == "master"
+
+
+@contextmanager
+def GitRequestContext(dependencies: Dependencies):
+    # Git-aware context manager used during API requests.
+    # Ensures we're on master branch.
+    # Makes a commit before and after the request to track changes.
+    # Creates debug tags (success/error), and resets repo on failure.
+
+    if not is_on_master_branch(dependencies.file_version_dir):
+        raise Exception("git pointer not set to master branch at start of request")
+
+    start_commit = None
+
+    try:
+        # Save starting state of repo
+        git_commit("start of api request", dependencies.file_version_dir)
+        start_commit = get_short_commit_hash(dependencies.file_version_dir)
+    except Exception as e:
+        print(f"[!] Git start commit failed: {e}")
+        raise
+
+    try:
+        yield  # User code runs here
+
+        # If successful, make a finishing commit and create a success tag
+        git_commit("finished request - success", dependencies.file_version_dir)
+        create_debug_tag("success", dependencies.file_version_dir)
+
+        # If git_commit is False, we reset back to the start commit (ephemeral changes)
+        if not dependencies.git_commit:
+            run_git(["reset", "--hard", start_commit], dependencies.file_version_dir)
+            sync_back_to_share(dependencies)
+
+    except Exception as e:
+
+        if not is_on_master_branch(dependencies.file_version_dir):
+            print("not on master branch")
+ 
+
+        print("in GitRequestContext exception handler")
+
+        # On exception, record a failed commit and create error tag
+        git_commit("finished request - fail", dependencies.file_version_dir)
+
+        print(f"[!] Exception occurred: {e}")
+        print("[!] Creating error tag and restoring state.")
+
+        create_debug_tag("error", dependencies.file_version_dir)
+
+        run_git(["checkout", "master"], cwd=dependencies.file_version_dir)
+        run_git(["reset", "--hard", start_commit], cwd=dependencies.file_version_dir)
+
+        raise  # Re-raise the original exception
+
+
+def safe_copy_file(src, dest):
+    # Attempts to copy a file, raising custom errors for:
+    # - missing source
+    # - locked/open files (used by another process)
+    # - permissions
+    try:
+        shutil.copy2(src, dest)
+
+    except FileNotFoundError as e:
+        raise FileMissingError(f"Source file not found: {src}. Original error: {e}")
+
+    except PermissionError as e:
+        msg = str(e).lower()
+        if "in use" in msg or "being used" in msg:
+            raise FileLockedError(f"File is locked or open elsewhere: {src}. Original error: {e}")
+        raise FilePermissionError(f"Permission denied for file: {src}. Original error: {e}")
+
+    except OSError as e:
+        msg = str(e).lower()
+        if "used by another process" in msg:
+            raise FileLockedError(f"File is in use: {src}. Original error: {e}")
+        raise FileCopyError(f"General OS error copying {src} to {dest}. Original error: {e}")
+
+
+def sync_foward_to_local(dependencies: Dependencies):
+    # Syncs files from the shared location to `file_version_dir` based on entries in `file_sync` SQL table.
+    
+    remove_non_git_files(dependencies.file_version_dir)
+
+    dependencies.cur.execute("select file_name, link from file_sync")
+    for (file_name, link) in list(dependencies.cur.fetchall()):
+        dest = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
+        safe_copy_file(link, dest)
+
+    # commit to mark sync completed. useful when we want to sync back in case of errors(to preserve the share files state)
+    git_commit("finished sync foward to local based on file_sync table from files in share to file_version_dir directory", dependencies.file_version_dir)
+
+
+# we git diff with hash after sync to file_version_dir completed and at current state . see which files were actually changed. 
+# and sync in other direction
+def sync_back_to_share(dependencies: Dependencies):
+
+    dependencies.cur.execute("select file_name, link from file_sync")
+    for (file_name, link) in list(dependencies.cur.fetchall()):
+        src = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
+        safe_copy_file(src, link)
+
+    
+
+
+def find_commit_by_message(message, cwd):
+    result = run_git(
+        ["log", "--grep", message, "--format=%H", "-n", "1"], cwd=cwd
+    ).stdout.strip()
+
+    if not result:
+        raise Exception(f"no commit message {message} found")
+
+    return result
+
+
+
+
+
+
+
+
+@contextmanager
+def DangerousContext( dependencies : Dependencies):
+
+    if not is_on_master_branch(dependencies.file_version_dir):
+        raise Exception("git pointer not set to master branch at start of DangerousContext")
+
+    # Commit current state before dangerous operations
+    git_commit("local before dangerous share operations", dependencies.file_version_dir)
+
+    try:
+        yield  # Execute potentially dangerous operation
+    except Exception as original_exc:
+
+        try:
+            # Locate last successful sync foward commit. This means the share state at start.
+            safe_commit = find_commit_by_message("finished sync foward to local based on file_sync table from files in share to file_version_dir directory"
+                                                 , cwd=dependencies.file_version_dir)
+            
+            print("early: ", is_on_master_branch(dependencies.file_version_dir))
+            
+            if not safe_commit:
+                raise RuntimeError("No commit with message 'finished sync' found.")
+            
+            # Roll back to last known safe commit
+            run_git(["checkout", safe_commit], cwd=dependencies.file_version_dir)
+
+            # Attempt compensating action to sync back(the file_version_dir which stores original share state) to share.
+            sync_back_to_share(dependencies)
+
+        except Exception as compensating_exc:
+            raise RuntimeError(
+                f"Compensating action failed. Filesystem may be corrupt. "
+            ) from compensating_exc
+        finally:
+            print("in finally dangerous")
+            # Return to the master branch (with latest commit) no matter what
+            run_git(["checkout", "master"], cwd=dependencies.file_version_dir)
+
+
+
+        # Re-raise original exception to propagate failure
+        raise original_exc
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def update_database(dependencies : Dependencies):
+
+    # Uses GitRequestContext to wrap changes in git commits (with rollback/debugging support).
+    with GitRequestContext(dependencies):
+        sync_foward_to_local(dependencies)
+
+        update_database_real(dependencies)
+
+        with DangerousContext(dependencies):
+            sync_back_to_share(dependencies)
+
+        
 # def update_database(dependencies : Dependencies):  
 #     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir), dependencies.db_name)
 

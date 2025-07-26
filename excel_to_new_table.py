@@ -8,6 +8,7 @@ import psycopg
 from api.dependencies import get_db
 from backend.db.db_lifecycle import finish_db, open_db
 from backend.db.db_view_metadata_changes import create_empty_view, create_view
+from backend.files.legal_excel import validate_excel_legal
 from backend.view_info import ViewInfo  # psycopg3
 
 from psycopg import sql
@@ -79,7 +80,8 @@ with get_cur() as cur:
         
         for sheet_name in sheet_names:
 
-            df = excel_file.parse(sheet_name)
+            df = reformat_df(excel_file.parse(sheet_name))
+            validate_excel_legal(df)
 
             # === Step 2: Extract metadata ===
             columns = df.columns.tolist()
