@@ -75,3 +75,7 @@ class FilePermissionError(FileCopyError):
 
 class FileLockedError(FileCopyError):
     pass
+
+class ModifiedReadOnlyFile(Exception):
+    "attempting to modify(as result of api request) a read-only file"
+    pass

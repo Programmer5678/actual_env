@@ -1,0 +1,50 @@
+from typing import List
+from api.dependencies import Dependencies
+from backend.files.excel_git import git_commit, remove_non_git_files
+from backend.files.file_helpers import safe_copy_file
+from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
+from backend.files.sync.locks import is_file_locked
+
+SAFE_COMMIT_MSG = "finished sync foward to local based on file_sync table from files in share to file_version_dir directory"
+
+def sync_foward_to_local(dependencies: Dependencies):
+    # Syncs files from the shared location to `file_version_dir` based on entries in `file_sync` SQL table.
+    
+    remove_non_git_files(dependencies.file_version_dir)
+
+    with open( dependencies.file_version_dir + "/mytb.xlsx" , "wb"):
+        pass
+
+    dependencies.cur.execute("select file_name, link from file_sync")
+
+    read_only_files = []
+
+    for (file_name, link) in list(dependencies.cur.fetchall()):
+
+        try: 
+            open(link, "r")
+        except Exception as e:
+            raise type(e)(f"Sync foward share to local error. could not read file f{link}: {e}") from e
+
+        if is_file_locked(link):
+            read_only_files.append( file_name ) # track read-only files and make sure they are not modified....
+
+        dest = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
+        safe_copy_file(link, dest)
+
+    # commit to mark sync completed. useful when we want to sync back in case of errors(to preserve the share files state)
+    git_commit(SAFE_COMMIT_MSG, dependencies.file_version_dir)
+    
+
+    return read_only_files
+
+
+# we git diff with hash after sync to file_version_dir completed and at current state . see which files were actually changed. 
+# and sync in other direction
+def sync_back_to_share(dependencies: Dependencies, read_only_files : List[str]):
+
+    dependencies.cur.execute("select file_name, link from file_sync")
+    for (file_name, link) in list(dependencies.cur.fetchall()):
+        if file_name not in read_only_files:
+            src = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
+            safe_copy_file(src, link)
