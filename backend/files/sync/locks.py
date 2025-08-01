@@ -19,6 +19,8 @@ def is_file_locked(filepath):
     except OSError:
         return True
     
+
+# this locks file by 
 @contextmanager
 def lock_file_legacy(filepath):
 

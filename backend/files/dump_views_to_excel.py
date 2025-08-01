@@ -133,3 +133,15 @@ def dump_views(dependencies, views : List[ViewInfo] ):
                     writer = writer
                 )
 
+
+#check which of the view_infos show modified files(current db vs original df), 
+# Validate none of them are read_only files and then dump em
+def dump_modified_files(dependencies, view_infos, read_only_files):
+
+    modified_files = get_modified_files(view_infos, dependencies) 
+    error_files = set(read_only_files) & modified_files
+    if error_files:
+        raise ModifiedReadOnlyFile(f"The following files: \n {error_files} \nhave been impacted by api request but are locked by Excel - so cant write to them. Abortted.")
+
+    
+    dump_views_and_table(dependencies, modified_files)

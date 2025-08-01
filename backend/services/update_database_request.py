@@ -5,7 +5,7 @@ from psycopg import sql
 from api import dependencies
 from backend.df.df_helpers import compare_dataframes_sorted
 from backend.files.excel_git import git_commit
-from backend.files.legal_excel import validate_excel_legal, validate_files, validate_sheets, validate_view_metadata_matches_sheet_perfectly
+from backend.files.legal_excel import validate_files_and_sheets 
 from backend.db.db_lifecycle import *
 from backend.db.db_view_metadata_changes import *
 from backend.db.mytb_db_update import run_query_update_row_db
@@ -123,6 +123,16 @@ def update_database_based_on_all_excels(original_db_df, cur, view_infos):
 
 
 
+
+
+
+
+
+
+
+
+
+
 def get_modified_files(view_infos, dependencies):
     """
     Loops through view_infos, compares each Excel view (original content)
@@ -145,72 +155,47 @@ def get_modified_files(view_infos, dependencies):
 
     return modified_files
 
+#check which of the view_infos show modified files(current db vs original df), 
+# Validate none of them are read_only files and then dump em
+def dump_modified_files(dependencies, view_infos, read_only_files):
 
-def update_database_real(dependencies : Dependencies):
+    modified_files = get_modified_files(view_infos, dependencies) 
+    error_files = set(read_only_files) & modified_files
+    if error_files:
+        raise ModifiedReadOnlyFile(f"The following files: \n {error_files} \nhave been impacted by api request but are locked by Excel - so cant write to them. Abortted.")
 
-
-    dependencies.cur.execute("select * from mytb") 
-    original_db_df = get_view_from_db(dependencies.cur, "mytb")
-
-    view_infos =  get_all_views_from_views_table(dependencies )
-
-    # we need EVERYTHING from the views table anyways because we gotta validate...
     
-    file_names = set([view_info.file_name for view_info in view_infos])
-    validate_files(file_names, dependencies.file_version_dir)
-    validate_sheets(dependencies, file_names)  
-
-    update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
-
-
-    modified_files = set()
-    for vi in view_infos:
-        old_view_df = vi.excel_df
-        # new_view_df = Sheet(vi, new_db_df).sheet_df 
-        # new_db_df = get_view_from_db(dependencies.cur, "mytb")
-        new_view_df = get_view_from_db(dependencies.cur, vi.name)
-
-
-        if ( not compare_dataframes_sorted(old_view_df, new_view_df ) ):
-            modified_files.add( vi.file_name )
-
-    # print("modified_files: ",  modified_files )
-
     dump_views_and_table(dependencies, modified_files)
 
 
+#core logic of update database(without syncs and locks)
+def update_database_core(dependencies : Dependencies, read_only_files):
+    
+
+    view_infos =  get_all_views_from_views_table(dependencies )
+    validate_files_and_sheets(dependencies,  view_infos)
+    # we need EVERYTHING from the views table anyways because we gotta validate...
+    
+
+    dependencies.cur.execute("select * from mytb") 
+    original_db_df = get_view_from_db(dependencies.cur, "mytb")
+    update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    dump_modified_files(dependencies, view_infos, read_only_files)
 
 
 
 def update_database(dependencies : Dependencies):
+    update_database_core(dependencies, read_only_files=[])
+
+
+
+def new_update_database(dependencies : Dependencies):
 
 
     # Uses SyncFowardRequestContext to wrap changes in git commits (with rollback/debugging support).
     with SyncFowardRequestContext(dependencies):
-
 
 
         read_only_files = sync_foward_to_local(dependencies)
@@ -218,42 +203,17 @@ def update_database(dependencies : Dependencies):
 
 
         with AfterSyncFowardRequestContext(dependencies, read_only_files):
-            print("should be locked")
-            time.sleep(50)
 
-            dependencies.cur.execute("select * from mytb") 
-            original_db_df = get_view_from_db(dependencies.cur, "mytb")
+            update_database_core( dependencies, read_only_files )
 
-            view_infos =  get_all_views_from_views_table(dependencies )
-
-            # we need EVERYTHING from the views table anyways because we gotta validate...
-            
-            file_names = set([view_info.file_name for view_info in view_infos])
-            validate_files(file_names, dependencies.file_version_dir)
-            validate_sheets(dependencies, file_names)  
-
-            update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
-
-
-
-
-
-            modified_files = get_modified_files(view_infos, dependencies) 
-            print("modified_files: ",  modified_files )
-
-            
-            error_files = set(read_only_files) & modified_files
-            if error_files:
-                raise ModifiedReadOnlyFile(f"The following files: \n {error_files} \nhave been impacted by api request but are locked by Excel - so cant write to them. Abortted.")
-
-            
-            dump_views_and_table(dependencies, modified_files)
-
-
-            with DangerousContext(dependencies, read_only_files):
-                sync_back_to_share(dependencies, read_only_files)
+            with DangerousContext(dependencies, files_not_to_sync_on_fail=read_only_files):
+                sync_back_to_share(dependencies, files_not_to_sync=read_only_files)
 
         
+
+
+
+
 # def update_database(dependencies : Dependencies):  
 #     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir), dependencies.db_name)
 

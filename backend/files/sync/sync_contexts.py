@@ -70,7 +70,8 @@ def AfterSyncFowardRequestContext(dependencies: Dependencies, read_only_files : 
         for (file_name, link) in list(dependencies.cur.fetchall()):
 
             if file_name not in read_only_files:
-                stack.enter_context( lock_file(link) ) #lock all files that arent read-only, so wont get corrupted while program run
+                pass
+                #stack.enter_context( lock_file(link) ) #lock all files that arent read-only, so wont get corrupted while program run
 
         yield
 
@@ -87,7 +88,7 @@ def AfterSyncFowardRequestContext(dependencies: Dependencies, read_only_files : 
 
 
 #compensating action --> sync back safe_commit - excluding read_only_files - to shares
-def compensating_action(dependencies : Dependencies, safe_commit, read_only_files):
+def compensating_action(dependencies : Dependencies, safe_commit, files_not_to_sync):
     try:
         print("early:", is_on_master_branch(dependencies.file_version_dir))
 
@@ -95,7 +96,7 @@ def compensating_action(dependencies : Dependencies, safe_commit, read_only_file
         run_git(["checkout", safe_commit], cwd=dependencies.file_version_dir)
 
         # Attempt compensating action to sync back (the file_version_dir which stores original share state) to share.
-        sync_back_to_share(dependencies, read_only_files)
+        sync_back_to_share(dependencies, files_not_to_sync)
 
     except Exception as compensating_exc:
         raise RuntimeError(
@@ -109,7 +110,7 @@ def compensating_action(dependencies : Dependencies, safe_commit, read_only_file
 
 
 @contextmanager
-def DangerousContext( dependencies : Dependencies, read_only_files : List[str]):
+def DangerousContext( dependencies : Dependencies, files_not_to_sync_on_fail : List[str]):
 # this is a context manager for dangerous operations that may corrupt our shares.
 #since we dont have version control in share itself , in case of exception we go to safe commit(after latest sync foward)
 
@@ -129,7 +130,7 @@ def DangerousContext( dependencies : Dependencies, read_only_files : List[str]):
         yield  # Execute potentially dangerous operation
     except Exception as original_exc:
 
-        compensating_action(dependencies, safe_commit, read_only_files)
+        compensating_action(dependencies, safe_commit, files_not_to_sync_on_fail)
         # Re-raise original exception to propagate failure
         raise original_exc
 

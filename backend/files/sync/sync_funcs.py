@@ -41,10 +41,11 @@ def sync_foward_to_local(dependencies: Dependencies):
 
 # we git diff with hash after sync to file_version_dir completed and at current state . see which files were actually changed. 
 # and sync in other direction
-def sync_back_to_share(dependencies: Dependencies, read_only_files : List[str]):
+# Ignore files in files_not_to_sync. they arent synced back, likely because they are read-only
+def sync_back_to_share(dependencies: Dependencies, files_not_to_sync : List[str]):
 
     dependencies.cur.execute("select file_name, link from file_sync")
     for (file_name, link) in list(dependencies.cur.fetchall()):
-        if file_name not in read_only_files:
+        if file_name not in files_not_to_sync:
             src = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
             safe_copy_file(src, link)

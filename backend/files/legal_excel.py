@@ -1,6 +1,7 @@
 import io
 import os
 
+from api.dependencies import Dependencies
 from backend.domain_errors import *
 from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
@@ -56,7 +57,7 @@ def validate_sheets_of_file(dependencies, file_name):
         )
 
 
-def validate_sheets(dependencies, file_names):
+def validate_views_match_sheets(dependencies, file_names):
     """
     For each file_name in file_names:
     - Load the Excel file.
@@ -91,7 +92,7 @@ def does_dir_contain_files_as_expected(file_names, file_version_dir):
     return r
 
 
-def validate_files(file_names, file_version_dir):
+def validate_file_names_in_dir(file_names, file_version_dir):
     """
     Check if the directory contains exactly:
     - All expected Excel files (based on file_names),
@@ -112,7 +113,7 @@ def validate_files(file_names, file_version_dir):
             f"Expected: {r["expected_f_in_dir"]}"
         )  
 
-# def validate_files(file_names, file_version_dir):
+# def validate_file_names_in_dir(file_names, file_version_dir):
 #     """
 #     Check if the directory contains exactly:
 #     - All expected Excel files (based on file_names),
@@ -176,3 +177,9 @@ def read_excel_with_errors(excel_file_name, sheet_name, dtype):
              (sheet {sheet_name})""")
     except Exception as e:
         raise InvalidExcelFormatError(f"Could not read Excel file: {e}")
+    
+# file names match expected file names, views in db match sheets
+def validate_files_and_sheets(dependencies : Dependencies, view_infos):
+    expected_file_names = set([view_info.file_name for view_info in view_infos])
+    validate_file_names_in_dir(expected_file_names, dependencies.file_version_dir)
+    validate_views_match_sheets(dependencies, expected_file_names)  
