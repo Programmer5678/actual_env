@@ -15,7 +15,7 @@ from backend.domain_errors import *
 from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
 from api.dependencies import Dependencies
-from backend.files.sync.sync_contexts import AfterSyncFowardRequestContext, DangerousContext, SyncFowardRequestContext
+from backend.files.sync.sync_contexts import LockFilesContext, DangerousContext, SyncFowardRequestContext
 from backend.files.sync.sync_funcs import sync_back_to_share, sync_foward_to_local
 from backend.view_helpers import get_all_views_from_views_table
 from tests.fixtures.file_related_fixtures.sheet_classes import Sheet
@@ -186,23 +186,21 @@ def update_database_core(dependencies : Dependencies, read_only_files):
 
 
 
-def update_database(dependencies : Dependencies):
+def old_update_database(dependencies : Dependencies):
     update_database_core(dependencies, read_only_files=[])
 
 
 
-def new_update_database(dependencies : Dependencies):
-
+def update_database(dependencies : Dependencies):
 
     # Uses SyncFowardRequestContext to wrap changes in git commits (with rollback/debugging support).
-    with SyncFowardRequestContext(dependencies):
-
+    with SyncFowardRequestContext(dependencies) :
 
         read_only_files = sync_foward_to_local(dependencies)
         print("read_only_files: ", read_only_files)
 
-
-        with AfterSyncFowardRequestContext(dependencies, read_only_files):
+        # #this locks files we may modify(files that arent read only)
+        with LockFilesContext(dependencies, files_not_to_lock=read_only_files):
 
             update_database_core( dependencies, read_only_files )
 

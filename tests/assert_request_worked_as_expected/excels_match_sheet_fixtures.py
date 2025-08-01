@@ -64,7 +64,8 @@ def assert_sheet_fixture_and_excel_content_match(all_sheets_fixture, file_versio
 def assert_directory_files_match(expected_files, directory_path):
 
     """Helper to assert directory contains expected files."""
-    assert does_dir_contain_files_as_expected(expected_files, directory_path)["result"] 
+
+    assert does_dir_contain_files_as_expected(expected_files, directory_path, do_we_expect_git=False)["result"] 
     #this function is also used in the backend
 
 #make sure both the file_names match the sheets fixtures AND the sheet fixture and excel content mathch

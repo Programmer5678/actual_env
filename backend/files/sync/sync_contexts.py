@@ -1,9 +1,10 @@
 from contextlib import ExitStack, contextmanager
+import os
 from typing import List
 from api.dependencies import Dependencies
 from backend.files.excel_git import create_debug_tag, find_commit_by_message, get_short_commit_hash, git_commit, is_on_master_branch, run_git
 from backend.files.sync.locks import lock_file
-from backend.files.sync.sync_funcs import SAFE_COMMIT_MSG, sync_back_to_share
+from backend.files.sync.sync_funcs import SAFE_COMMIT_MSG, sync_back_to_share, sync_foward_to_local
 
 
 
@@ -28,7 +29,7 @@ def SyncFowardRequestContext(dependencies: Dependencies):
         raise
 
     try:
-        yield  # User code runs here
+        yield # User code runs here
 
         # If successful, make a finishing commit and create a success tag
         git_commit("finished request - success", dependencies.file_version_dir)
@@ -37,7 +38,6 @@ def SyncFowardRequestContext(dependencies: Dependencies):
         # If git_commit is False, we reset back to the start commit (ephemeral changes)
         if not dependencies.git_commit:
             run_git(["reset", "--hard", start_commit], dependencies.file_version_dir)
-            sync_back_to_share(dependencies)
 
     except Exception as e:
 
@@ -62,14 +62,14 @@ def SyncFowardRequestContext(dependencies: Dependencies):
 
 
 @contextmanager
-def AfterSyncFowardRequestContext(dependencies: Dependencies, read_only_files : List[str] ):
+def LockFilesContext(dependencies: Dependencies, files_not_to_lock : List[str] ):
 
     with ExitStack() as stack:
 
         dependencies.cur.execute("select file_name, link from file_sync")
         for (file_name, link) in list(dependencies.cur.fetchall()):
 
-            if file_name not in read_only_files:
+            if file_name not in files_not_to_lock:
                 pass
                 #stack.enter_context( lock_file(link) ) #lock all files that arent read-only, so wont get corrupted while program run
 

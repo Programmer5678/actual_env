@@ -99,37 +99,42 @@ def cursor_with_all_views_session_scope(
 
     yield db_cursor
 
-@pytest.fixture
-def cursor_with_all_views(cursor_with_all_views_session_scope):
+# @pytest.fixture
+# def cursor_with_all_views(cursor_with_all_views_session_scope):
 
-    print("\n\n\nDebug info cursor_with_all_views - cursor_with_all_views_session_scope user defined tables:\n")
-    cursor_with_all_views_session_scope.execute("""
-        SELECT table_name
-        FROM information_schema.tables
-        WHERE table_schema = 'public'
-        AND table_type = 'BASE TABLE'
-    """)
-    print(cursor_with_all_views_session_scope.fetchall())
-
-    print("\ndone with debug stuff")
+#     try:
+#         cursor_with_all_views_session_scope.execute("savepoint sp")
+#         yield cursor_with_all_views_session_scope #this is a function scope fixture. 
+#         #rollback to savepoint sp --> so changes dont persist in
+#     finally:
+#         cursor_with_all_views_session_scope.execute("rollback to savepoint sp")
 
 
-    try:
-        cursor_with_all_views_session_scope.execute("savepoint sp")
-        yield cursor_with_all_views_session_scope
-    finally:
-        cursor_with_all_views_session_scope.execute("rollback to savepoint sp")
 
-        print("\n\n\nend Debug info cursor_with_all_views - cursor_with_all_views_session_scope user defined tables:\n")
-        cursor_with_all_views_session_scope.execute("""
-            SELECT table_name
-            FROM information_schema.tables
-            WHERE table_schema = 'public'
-            AND table_type = 'BASE TABLE'
-        """)
-        print(cursor_with_all_views_session_scope.fetchall())
 
-        print("\ndone with debug stuff")
-        
+def create_function_scope_cursor_from_session_scope_cursor(cursor_session_scope):
+
+    def create_fix():
+        @pytest.fixture
+        def fix(cursor_session_scope):
+            try:
+                cursor_session_scope.execute("savepoint sp")
+                yield cursor_session_scope #this is a function scope fixture. 
+                #rollback to savepoint sp --> so changes dont persist in
+            finally:
+                cursor_session_scope.execute("rollback to savepoint sp")
+
+        return fix
+
+    return create_fix()
+
+cursor_with_all_views = create_function_scope_cursor_from_session_scope_cursor(cursor_with_all_views_session_scope)
+
+
+
+
+
+
+
 
 

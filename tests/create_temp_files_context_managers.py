@@ -51,8 +51,12 @@ def create_temp_excel_based_on_sheets(sheets: List[Sheet], file_name, file_versi
     # Create a temporary file with .xlsx extension in the specified directory
     with create_temp_file(file_version_dir_tests=file_version_dir_tests, file_name=file_name + ".xlsx") as file_path:
 
+
         # Open a pandas ExcelWriter to write multiple sheets into the Excel file
         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
+
+            print(f"at this point file {file_path} should have been created")
+
             for s in sheets:
                 # Write each sheet's DataFrame to its corresponding sheet name in the Excel file
                 s.sheet_df.to_excel(writer, sheet_name=s.view_info.name, index=False)
@@ -92,3 +96,27 @@ def create_temp_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, fi
 
         # Yield control back to the caller (no value yielded, just managing the context)
         yield
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

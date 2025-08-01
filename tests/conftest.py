@@ -1,3 +1,4 @@
+import os
 import random
 import string
 import pytest
@@ -84,7 +85,6 @@ class ContextForTests:
     file_version_dir_tests: any
     mytb_df: any  # pd.DataFrame
 
-# @pytest.fixture(blah)
 
 
 @pytest.fixture
@@ -96,5 +96,44 @@ def context_for_tests(client, cursor_with_all_views, all_sheets_fixture, file_ve
         cursor_with_all_views=cursor_with_all_views,
         all_sheets_fixture=all_sheets_fixture,
         file_version_dir_tests=file_version_dir_tests,
+        mytb_df=mytb_df
+    )
+
+
+@pytest.fixture(scope="session")
+def share_folder():
+    return "Z:/sharefolder"
+
+# @pytest.fixture
+# def cursor_with_all_views_and
+
+
+@pytest.fixture
+def cursor_with_file_sync_table(cursor_with_all_views, share_folder):
+    cursor_with_all_views.execute( "select file_name from views" )
+    file_names = set( el[0] for el in cursor_with_all_views.fetchall() )
+
+    cursor_with_all_views.execute("create table file_sync ( file_name varchar(100) primary key, link varchar(100) )")
+    for fn in file_names:
+        cursor_with_all_views.execute("insert into file_sync values(%s , %s ) ", (fn, os.path.join(share_folder, fn+".xlsx")) )
+
+    cursor_with_all_views.execute("insert into file_sync values(%s , %s )", ("mytb", os.path.join(share_folder, "mytb"+".xlsx")) )
+
+    cursor_with_all_views.execute("select * from file_sync")
+    print( "This is the result: ", cursor_with_all_views.fetchall() )
+
+    return cursor_with_all_views
+
+
+
+@pytest.fixture
+def context_for_tests2(client, cursor_with_file_sync_table, all_sheets_fixture, share_folder, mytb_df):
+    
+
+    return ContextForTests(
+        client=client,
+        cursor_with_all_views=cursor_with_file_sync_table,
+        all_sheets_fixture=all_sheets_fixture,
+        file_version_dir_tests=share_folder,
         mytb_df=mytb_df
     )

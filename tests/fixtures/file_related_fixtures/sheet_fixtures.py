@@ -44,11 +44,11 @@ def sheet_view4_file3(sheet_view4_no_file_attached, file3_name):
     return attach_file_to_sheet(sheet_view4_no_file_attached, file3_name)
 
 
-@pytest.fixture
-def sheet_view1_no_file_attached_change_1_5(sheet_view1_no_file_attached):
-    res = copy.deepcopy(sheet_view1_no_file_attached)
-    res.sheet_df.loc[res.sheet_df['id'] == 1, 'col5'] = 'CHANGE'
-    return res
+# @pytest.fixture
+# def sheet_view1_no_file_attached_change_1_5(sheet_view1_no_file_attached):
+#     res = copy.deepcopy(sheet_view1_no_file_attached)
+#     res.sheet_df.loc[res.sheet_df['id'] == 1, 'col5'] = 'CHANGE'
+#     return res
 
 
 @pytest.fixture

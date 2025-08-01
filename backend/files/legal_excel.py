@@ -70,7 +70,7 @@ def validate_views_match_sheets(dependencies, file_names):
         validate_sheets_of_file(dependencies, file_name)
 
 
-def does_dir_contain_files_as_expected(file_names, file_version_dir):
+def does_dir_contain_files_as_expected(file_names, file_version_dir, do_we_expect_git = True):
     
 
     # Get all actual files in the directory
@@ -79,11 +79,11 @@ def does_dir_contain_files_as_expected(file_names, file_version_dir):
     files_in_dir_without_locks = [ el for el in files_in_dir if not el.startswith('~$') ] # excel locks dont count in expected files
 
     # Compute what files we expect to be in the folder
-    expected_f_in_dir = {fn + ".xlsx" for fn in file_names} | {'.git', 'mytb.xlsx'}
+    expected_f_in_dir = {fn + ".xlsx" for fn in file_names} | {'mytb.xlsx'} | ( {'.git'} if do_we_expect_git else set() )
 
     r = {"result" : True, "files_in_dir" : files_in_dir_without_locks, "expected_f_in_dir" : expected_f_in_dir}
 
-    # print("\n\nfiles_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir, "\n\n")
+    print("\n\nfiles_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir, "\n\n")
 
     # Raise error if the sets do not match exactly
     if set(files_in_dir_without_locks) != expected_f_in_dir:
@@ -93,6 +93,7 @@ def does_dir_contain_files_as_expected(file_names, file_version_dir):
 
 
 def validate_file_names_in_dir(file_names, file_version_dir):
+
     """
     Check if the directory contains exactly:
     - All expected Excel files (based on file_names),
@@ -103,12 +104,12 @@ def validate_file_names_in_dir(file_names, file_version_dir):
 
     if not r["result"]:
 
-        print(f"Mismatch between files in {file_version_dir} and expected files from backend.db.\n"
+        print(f"Mismatch between files in {file_version_dir} and expected files from backend db.\n"
             f"Found: {r["files_in_dir"]}\n"
             f"Expected: {r["expected_f_in_dir"]}")
 
         raise FileMismatchError(
-            f"Mismatch between files in {file_version_dir} and expected files from backend.db.\n"
+            f"Mismatch between files in {file_version_dir} and expected files from backend db.\n"
             f"Found: {r["files_in_dir"]}\n"
             f"Expected: {r["expected_f_in_dir"]}"
         )  

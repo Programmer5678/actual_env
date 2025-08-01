@@ -1,3 +1,4 @@
+import os
 from typing import List
 from api.dependencies import Dependencies
 from backend.files.excel_git import git_commit, remove_non_git_files
@@ -12,14 +13,14 @@ def sync_foward_to_local(dependencies: Dependencies):
     
     remove_non_git_files(dependencies.file_version_dir)
 
-    with open( dependencies.file_version_dir + "/mytb.xlsx" , "wb"):
-        pass
-
     dependencies.cur.execute("select file_name, link from file_sync")
+    file_sync_pairings = list(dependencies.cur.fetchall())
 
     read_only_files = []
 
-    for (file_name, link) in list(dependencies.cur.fetchall()):
+    print("file sync pairings ",  file_sync_pairings)
+
+    for (file_name, link) in file_sync_pairings:
 
         try: 
             open(link, "r")
@@ -31,6 +32,9 @@ def sync_foward_to_local(dependencies: Dependencies):
 
         dest = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
         safe_copy_file(link, dest)
+
+        print(f"should be copying from {link} to {dest}")
+    
 
     # commit to mark sync completed. useful when we want to sync back in case of errors(to preserve the share files state)
     git_commit(SAFE_COMMIT_MSG, dependencies.file_version_dir)
@@ -45,6 +49,9 @@ def sync_foward_to_local(dependencies: Dependencies):
 def sync_back_to_share(dependencies: Dependencies, files_not_to_sync : List[str]):
 
     dependencies.cur.execute("select file_name, link from file_sync")
+
+    print( "before sync back - ", os.listdir(dependencies.file_version_dir) )
+
     for (file_name, link) in list(dependencies.cur.fetchall()):
         if file_name not in files_not_to_sync:
             src = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)

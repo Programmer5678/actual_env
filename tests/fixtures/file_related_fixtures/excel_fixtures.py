@@ -7,11 +7,11 @@ from .sheet_fixtures import *
 
 # autouse because all tests need this mytb_excel created for sure.
 @pytest.fixture(autouse=True)
-def created_mytb_excel_file(mytb_df, file_version_dir_tests):
+def created_mytb_excel_file(mytb_df, share_folder):
 
     FNAME = "mytb"
 
-    with create_temp_file(file_version_dir_tests=file_version_dir_tests, file_name=FNAME+".xlsx") as file_path:
+    with create_temp_file(file_version_dir_tests=share_folder, file_name=FNAME+".xlsx") as file_path:
 
         with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
             mytb_df.to_excel(writer, index=False)
@@ -20,8 +20,8 @@ def created_mytb_excel_file(mytb_df, file_version_dir_tests):
 
 
 @pytest.fixture(autouse=True)
-def created_lock_excel_file( file_version_dir_tests): # simulates creating lock file. should be ignored.
+def created_lock_excel_file( share_folder ): # simulates creating lock file. should be ignored.
 
-    with create_temp_file(file_version_dir_tests=file_version_dir_tests, file_name="~$blah.xlsx") as file_path:
+    with create_temp_file(file_version_dir_tests=share_folder, file_name="~$blah.xlsx") as file_path:
 
         yield
