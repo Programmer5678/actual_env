@@ -22,13 +22,13 @@ class ApiRequestInput:
     # (the sheet fixtures attribue) and id updates ( this is the payload/body of request )
         cls, 
         *, 
-        context_for_tests : ContextForTests, 
+        context_for_tests_local : ContextForTests, 
         api_method: Literal["post", "put"], 
         api_url: str, 
         ids_updates: List[UpdateIdsSheet]
     ):
         return cls(
-            sheets_for_request=context_for_tests.all_sheets_fixture,
+            sheets_for_request=context_for_tests_local.all_sheets_fixture,
             api_method=api_method, 
             api_url=api_url,
             payload=[x.model_dump() for x in ids_updates]

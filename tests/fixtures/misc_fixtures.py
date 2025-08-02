@@ -7,6 +7,9 @@ from contextlib import contextmanager
 def file_version_dir_tests():
     return "file_version_dir_tests"
 
+@pytest.fixture(scope="session")
+def share_folder():
+    return "Z:/sharefolder"
 
 #mytb_df for tests
 @pytest.fixture(scope="session")

@@ -1,3 +1,6 @@
+from contextlib import contextmanager
+import random
+import string
 import pytest
 from psycopg import sql
 from backend.db.db_view_metadata_changes import create_view
@@ -108,30 +111,6 @@ def cursor_with_all_views_session_scope(
 #         #rollback to savepoint sp --> so changes dont persist in
 #     finally:
 #         cursor_with_all_views_session_scope.execute("rollback to savepoint sp")
-
-
-
-
-def create_function_scope_cursor_from_session_scope_cursor(cursor_session_scope):
-
-    def create_fix():
-        @pytest.fixture
-        def fix(cursor_session_scope):
-            try:
-                cursor_session_scope.execute("savepoint sp")
-                yield cursor_session_scope #this is a function scope fixture. 
-                #rollback to savepoint sp --> so changes dont persist in
-            finally:
-                cursor_session_scope.execute("rollback to savepoint sp")
-
-        return fix
-
-    return create_fix()
-
-cursor_with_all_views = create_function_scope_cursor_from_session_scope_cursor(cursor_with_all_views_session_scope)
-
-
-
 
 
 

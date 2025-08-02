@@ -14,9 +14,9 @@ from tests.conftest import ContextForTests
 
 
 @pytest.mark.parametrize("updated_cols", modify_sheet_cols_test_cases)
-def test_modify_sheet_columns_error_in_update_db(context_for_tests: ContextForTests, updated_cols : List[str]):
+def test_modify_sheet_columns_error_in_update_db(context_for_tests_local: ContextForTests, updated_cols : List[str]):
 
-    sheets = copy.deepcopy(context_for_tests.all_sheets_fixture)
+    sheets = copy.deepcopy(context_for_tests_local.all_sheets_fixture)
 
     sheet_to_change = sheets.get_sheet_(VIEW1_NAME)
     old_df = sheet_to_change.sheet_df
@@ -44,16 +44,16 @@ def test_modify_sheet_columns_error_in_update_db(context_for_tests: ContextForTe
     )
 
     run_api_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         request_input=request_input,
         response_validation=response_validation
     )
 
 
 @pytest.mark.parametrize("updated_ids", modify_sheets_ids_test_cases)
-def test_modify_sheet_ids_error_in_update_db(context_for_tests: ContextForTests, updated_ids : List[int] ):
+def test_modify_sheet_ids_error_in_update_db(context_for_tests_local: ContextForTests, updated_ids : List[int] ):
 
-    sheets = copy.deepcopy(context_for_tests.all_sheets_fixture)
+    sheets = copy.deepcopy(context_for_tests_local.all_sheets_fixture)
 
     sheet_to_change = sheets.get_sheet_(VIEW1_NAME)
     old_df = sheet_to_change.sheet_df
@@ -76,7 +76,7 @@ def test_modify_sheet_ids_error_in_update_db(context_for_tests: ContextForTests,
     )
 
     run_api_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         request_input=request_input,
         response_validation=response_validation
     )

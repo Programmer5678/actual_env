@@ -11,14 +11,14 @@ import pytest
 
 
 @pytest.mark.parametrize("changes_in_cell_content", changes_in_cell_content )
-def test_cell_content_changes_update_db(context_for_tests2: ContextForTests, changes_in_cell_content):
+def test_cell_content_changes_update_db(context_for_tests_share_with_sync: ContextForTests, changes_in_cell_content):
     """
     Test a simple set of changes via /update_db API.
 
     It builds the test state (expected sheets + input sheets),
     runs /update_db, and asserts the system behaves as expected.
     """
-    state = CellContentChangesUpdateDBTestState(context_for_tests2.all_sheets_fixture, changes_in_cell_content)
+    state = CellContentChangesUpdateDBTestState(context_for_tests_share_with_sync.all_sheets_fixture, changes_in_cell_content)
 
     response_validation = ApiResponseValidation(
         expected_error_status_code=state.expected_error,
@@ -34,13 +34,12 @@ def test_cell_content_changes_update_db(context_for_tests2: ContextForTests, cha
         payload=None
     )
 
-    context_for_tests2.cursor_with_all_views.execute("select file_name, link from file_sync")
-    file_sync_pairings = list(context_for_tests2.cursor_with_all_views.fetchall())
+    context_for_tests_share_with_sync.cursor_with_all_views.execute("select file_name, link from file_sync")
+    file_sync_pairings = list(context_for_tests_share_with_sync.cursor_with_all_views.fetchall())
 
-    print("just before: ", file_sync_pairings)
 
     run_api_test(
-        context_for_tests=context_for_tests2,
+        context_for_tests_local=context_for_tests_share_with_sync,
         request_input=request_input,
         response_validation=response_validation
     )

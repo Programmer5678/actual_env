@@ -9,16 +9,16 @@ from .test_cases.parametrize_test_cases_update_db import update_and_remove_sheet
 
 
 @pytest.mark.parametrize("sheets_to_copy, sheets_to_remove", update_and_remove_sheets_test_cases)
-def test_missing_or_too_many_sheets(context_for_tests: ContextForTests, sheets_to_copy, sheets_to_remove):
+def test_missing_or_too_many_sheets(context_for_tests_local: ContextForTests, sheets_to_copy, sheets_to_remove):
     # Deepcopy the fixture to avoid modifying the original
-    copy_all_sheets_fixture = copy.deepcopy(context_for_tests.all_sheets_fixture)
+    copy_all_sheets_fixture = copy.deepcopy(context_for_tests_local.all_sheets_fixture)
 
 
     # Loop over each (sheet_name, file_name) pair and copy the sheet
     for sheet_to_copy in sheets_to_copy:
         # Deep copy the sheet object so we don't affect the original
         copied_sheet = copy.deepcopy(
-            context_for_tests.all_sheets_fixture.get_sheet(sheet_to_copy.file_name, sheet_to_copy.sheet_name)
+            context_for_tests_local.all_sheets_fixture.get_sheet(sheet_to_copy.file_name, sheet_to_copy.sheet_name)
         )
 
         # Modify the sheet name to indicate it's a copy
@@ -52,7 +52,7 @@ def test_missing_or_too_many_sheets(context_for_tests: ContextForTests, sheets_t
     )
 
     run_api_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         request_input=request_input,
         response_validation=response_validation
     )

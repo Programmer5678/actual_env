@@ -65,8 +65,28 @@ def create_temp_excel_based_on_sheets(sheets: List[Sheet], file_name, file_versi
 
 
 
+# autouse because all tests need this mytb_excel created for sure.
 @contextmanager
-def create_temp_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, file_version_dir_tests):
+def create_mytb_excel_file(mytb_df, dir_path):
+
+    FNAME = "mytb"
+
+    with create_temp_file(file_version_dir_tests=dir_path, file_name=FNAME+".xlsx") as file_path:
+
+        with pd.ExcelWriter(file_path, engine='openpyxl', mode='w') as writer:
+            mytb_df.to_excel(writer, index=False)
+
+        yield
+
+
+@contextmanager
+def create_lock_temp_excel_file( dir_path ): # simulates creating lock file. should be ignored.
+    with create_temp_file(file_version_dir_tests=dir_path, file_name="~$blah.xlsx") as file_path:
+        yield
+
+
+@contextmanager
+def create_temp_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle,  dir_path, mytb_df):
     """
     Context manager that creates multiple Excel files from an ExcelSheetBundle.
     
@@ -85,17 +105,30 @@ def create_temp_excel_files_based_on_all_sheets(all_sheets: ExcelSheetBundle, fi
 
     # ExitStack allows dynamic entering and clean exit of multiple context managers
     with ExitStack() as stack:
+
+        # add mytb excel as part of context.
+        stack.enter_context(
+            create_mytb_excel_file(mytb_df, dir_path)
+        )
+
+        # add creating a lock file to part of context
+        stack.enter_context(
+            create_lock_temp_excel_file(dir_path)
+        )
+
         for file_name in file_names:
             # Get all sheets belonging to the current file
             sheets = all_sheets.get_sheets_of_file(file_name)
 
             # Enter a context manager that creates the Excel file for this set of sheets
             stack.enter_context(
-                create_temp_excel_based_on_sheets(sheets, file_name, file_version_dir_tests)
+                create_temp_excel_based_on_sheets(sheets, file_name, dir_path)
             )
+
 
         # Yield control back to the caller (no value yielded, just managing the context)
         yield
+
 
 
 

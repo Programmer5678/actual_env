@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import time
 import pandas as pd
 from pandas import DataFrame
@@ -190,22 +191,35 @@ def old_update_database(dependencies : Dependencies):
     update_database_core(dependencies, read_only_files=[])
 
 
+#update database context. 
+@contextmanager
+def update_database_context(dependencies : Dependencies):
+
+    if not dependencies.sync_share_local: #if shouldnt sync, for example in tests, we yield immediately.
+        #read_only_files becomes obselete as we dont sync back to share 
+        yield []
+
+    else:
+        # Uses SyncFowardRequestContext to wrap changes in git commits (with rollback/debugging support).
+        with SyncFowardRequestContext(dependencies) :
+
+            read_only_files = sync_foward_to_local(dependencies)
+            # print("read_only_files: ", read_only_files)
+
+            # #this locks files we may modify(files that arent read only)
+            with LockFilesContext(dependencies, files_not_to_lock=read_only_files):
+                yield read_only_files
+
+                with DangerousContext(dependencies, files_not_to_sync_on_fail=read_only_files):
+                    sync_back_to_share(dependencies, files_not_to_sync=read_only_files)
+                
 
 def update_database(dependencies : Dependencies):
 
-    # Uses SyncFowardRequestContext to wrap changes in git commits (with rollback/debugging support).
-    with SyncFowardRequestContext(dependencies) :
+    with update_database_context( dependencies ) as read_only_files:
+        update_database_core( dependencies, read_only_files )
 
-        read_only_files = sync_foward_to_local(dependencies)
-        print("read_only_files: ", read_only_files)
-
-        # #this locks files we may modify(files that arent read only)
-        with LockFilesContext(dependencies, files_not_to_lock=read_only_files):
-
-            update_database_core( dependencies, read_only_files )
-
-            with DangerousContext(dependencies, files_not_to_sync_on_fail=read_only_files):
-                sync_back_to_share(dependencies, files_not_to_sync=read_only_files)
+    
 
         
 

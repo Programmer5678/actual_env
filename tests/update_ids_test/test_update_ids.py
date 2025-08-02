@@ -35,16 +35,16 @@ def make_inputs_to_calc_response_validation(
 # Sends PUT request to /change_ids
 # Verifies response matches expected changes (with duplicates error check)
 @pytest.mark.parametrize("ids_changes", change_ids_test_cases)
-def test_change_ids(context_for_tests: ContextForTests, ids_changes):
+def test_change_ids(context_for_tests_local: ContextForTests, ids_changes):
     request_input = ApiRequestInput.create_update_ids(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         api_method="put",
         api_url="/change_ids",
         ids_updates=ids_changes
     )
 
     run_update_ids_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_changes,
             compute_fn=lambda x, cursor: x,
@@ -58,16 +58,16 @@ def test_change_ids(context_for_tests: ContextForTests, ids_changes):
 # Sends POST request to /add_ids
 # Verifies response adds IDs correctly (with duplicates error check)
 @pytest.mark.parametrize("ids_additions", add_ids_test_cases)
-def test_add_ids(context_for_tests: ContextForTests, ids_additions):
+def test_add_ids(context_for_tests_local: ContextForTests, ids_additions):
     request_input = ApiRequestInput.create_update_ids(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         api_method="post",
         api_url="/add_ids",
         ids_updates=ids_additions
     )
 
     run_update_ids_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_additions,
             compute_fn=convert_what_to_add_to_what_to_change,
@@ -81,16 +81,16 @@ def test_add_ids(context_for_tests: ContextForTests, ids_additions):
 # Sends PUT request to /change_ids_allow_dups_in_input
 # Verifies response allows duplicates and handles them by removing
 @pytest.mark.parametrize("ids_changes_allow_dups", change_ids_test_cases)
-def test_change_ids_allow_dups_in_input(context_for_tests: ContextForTests, ids_changes_allow_dups):
+def test_change_ids_allow_dups_in_input(context_for_tests_local: ContextForTests, ids_changes_allow_dups):
     request_input = ApiRequestInput.create_update_ids(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         api_method="put",
         api_url="/change_ids_allow_dups_in_input",
         ids_updates=ids_changes_allow_dups
     )
 
     run_update_ids_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_changes_allow_dups,
             compute_fn=lambda x, cursor: remove_dups(x)
@@ -103,16 +103,16 @@ def test_change_ids_allow_dups_in_input(context_for_tests: ContextForTests, ids_
 # Sends PUT request to /add_ids_allow_dups_in_input
 # Verifies response allows duplicates and removes them using kwargs
 @pytest.mark.parametrize("ids_additions_allow_dups", add_ids_test_cases)
-def test_add_ids_allow_dups_in_input(context_for_tests: ContextForTests, ids_additions_allow_dups):
+def test_add_ids_allow_dups_in_input(context_for_tests_local: ContextForTests, ids_additions_allow_dups):
     request_input = ApiRequestInput.create_update_ids(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         api_method="put",
         api_url="/add_ids_allow_dups_in_input",
         ids_updates=ids_additions_allow_dups
     )
 
     run_update_ids_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_additions_allow_dups,
             compute_fn=convert_what_to_add_to_what_to_change,
@@ -126,16 +126,16 @@ def test_add_ids_allow_dups_in_input(context_for_tests: ContextForTests, ids_add
 # Sends PUT request to /remove_ids
 # Verifies response correctly removes specified IDs
 @pytest.mark.parametrize("ids_getting_removed", remove_ids_test_cases)
-def test_remove_ids(context_for_tests: ContextForTests, ids_getting_removed):
+def test_remove_ids(context_for_tests_local: ContextForTests, ids_getting_removed):
     request_input = ApiRequestInput.create_update_ids(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         api_method="put",
         api_url="/remove_ids",
         ids_updates=ids_getting_removed
     )
 
     run_update_ids_test(
-        context_for_tests=context_for_tests,
+        context_for_tests_local=context_for_tests_local,
         inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_getting_removed,
             compute_fn=convert_what_to_remove_to_what_to_change

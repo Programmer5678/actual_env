@@ -4,7 +4,6 @@ from fastapi import status
 
 
 from backend.files.legal_excel import does_dir_contain_files_as_expected
-from tests.create_temp_files_context_managers import create_temp_file
 from tests.assert_request_worked_as_expected.assert_request_worked_as_expected import assert_request_succeeded_as_expected
 from ..create_temp_files_context_managers import create_temp_excel_files_based_on_all_sheets
 from tests.conftest import ContextForTests
@@ -32,7 +31,7 @@ from contextlib import contextmanager
 # run tests abstractions
 
 def run_api_test(
-    context_for_tests: ContextForTests,
+    context_for_tests_local: ContextForTests,
     request_input: ApiRequestInput,
     response_validation: ApiResponseValidation
 ):
@@ -43,14 +42,15 @@ def run_api_test(
     """
     with create_temp_excel_files_based_on_all_sheets(
         request_input.sheets_for_request, 
-        context_for_tests.file_version_dir_tests
+        context_for_tests_local.file_version_dir_tests,
+        context_for_tests_local.mytb_df
     ):
         
         if request_input.api_method == "post":
-            response = context_for_tests.client.post(request_input.api_url, json=request_input.payload)
+            response = context_for_tests_local.client.post(request_input.api_url, json=request_input.payload)
         
         else:
-            response = context_for_tests.client.put(request_input.api_url, json=request_input.payload)
+            response = context_for_tests_local.client.put(request_input.api_url, json=request_input.payload)
 
         # If error is expected, assert error status code and stop
         if response_validation.expected_error_status_code:
@@ -58,7 +58,7 @@ def run_api_test(
             assert response.status_code == response_validation.expected_error_status_code
             return
 
-
+        print("response codes compare: ",response.status_code, response_validation.expected_success_status_code  )        
         # Assert success status code
         assert response.status_code == response_validation.expected_success_status_code
 
@@ -68,7 +68,7 @@ def run_api_test(
 
         # Final check: DB state matches expectations
         assert_request_succeeded_as_expected(
-            context_for_tests,
+            context_for_tests_local,
             response,
             response_validation
         )
