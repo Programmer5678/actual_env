@@ -83,7 +83,7 @@ def does_dir_contain_files_as_expected(file_names, file_version_dir):
 
     r = {"result" : True, "files_in_dir" : files_in_dir_without_locks, "expected_f_in_dir" : expected_f_in_dir}
 
-    print("\n\nfiles_in_dir: ", files_in_dir, "\nexpected_f_in_dir: ", expected_f_in_dir, "\n\n")
+    print("\n\nfiles_in_dir: ", files_in_dir_without_locks, "\nexpected_f_in_dir: ", expected_f_in_dir, "\n\n")
 
     # Raise error if the sets do not match exactly
     if set(files_in_dir_without_locks) | {".git"} != expected_f_in_dir | {".git"} :

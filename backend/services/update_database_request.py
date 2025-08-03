@@ -215,11 +215,14 @@ def update_database_context(dependencies : Dependencies):
                 
 
 def update_database(dependencies : Dependencies):
+    update_database_core( dependencies, [] )
 
-    with update_database_context( dependencies ) as read_only_files:
-        update_database_core( dependencies, read_only_files )
 
-    
+# def update_database(dependencies : Dependencies):
+
+#     with update_database_context( dependencies ) as read_only_files:
+#         update_database_core( dependencies, read_only_files )
+
 
         
 

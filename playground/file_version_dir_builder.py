@@ -5,25 +5,10 @@ parser = argparse.ArgumentParser(description="Lock a file using msvcrt.locking")
 parser.add_argument("filepath", help="Path to the file to lock")
 args = parser.parse_args()
 
-# sheets_data = {
-#     "view1": {
-#         'id': [3, 1],
-#         'col11': ['nein', 'modified here!'],
-#         'col12': ['col12 row 3', 'שינוי'],
-#         'col13': ['ליאורה', 'samuel'],
-#         'ערבוש': ['אללה הוא', 'mcmahone']
-#     },
-#     "viewtest": {
-#         'id': [1],
-#         'col11': ['modified here!'],
-#         'col12': ['שינוי']
-#     }
-# }
-
 sheets_data = {
     "view1": {
         'id': [3, 1],
-        'col11': ['nein', 'modified yet again!'],
+        'col11': ['nein', 'modified here!'],
         'col12': ['col12 row 3', 'שינוי'],
         'col13': ['ליאורה', 'samuel'],
         'ערבוש': ['אללה הוא', 'mcmahone']
@@ -34,6 +19,21 @@ sheets_data = {
         'col12': ['שינוי']
     }
 }
+
+# sheets_data = {
+#     "view1": {
+#         'id': [3, 1],
+#         'col11': ['nein', 'modified yet again!'],
+#         'col12': ['col12 row 3', 'שינוי'],
+#         'col13': ['ליאורה', 'samuel'],
+#         'ערבוש': ['אללה הוא', 'mcmahone']
+#     },
+#     "viewtest": {
+#         'id': [1],
+#         'col11': ['modified here!'],
+#         'col12': ['שינוי']
+#     }
+# }
 
 
 

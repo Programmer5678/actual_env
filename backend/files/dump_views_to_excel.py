@@ -17,6 +17,7 @@ from backend.db.utils import get_df_from_cursor
 import msvcrt
 
 from backend.view_info import ViewInfo
+from raw_to_sql_safe_str import decode_sql_safe
 
 
 #as name says, reorder the df columns so that id column is first
@@ -59,6 +60,23 @@ def get_view_from_db(cur, view_name):
 #     except:
 #         return True  # Likely locked (e.g., by Excel)
 
+
+
+def decode_and_dump_df_to_excel(df, writer, sheet_name=None, index=False):
+
+
+    decoded_df = df.copy() # decode_sql_safe(df)
+    print("Before: ", df.columns)
+    decoded_df.columns = [ decode_sql_safe(c) for c in decoded_df.columns ]
+    print("After: ", decoded_df.columns)
+
+    if sheet_name: 
+        decoded_df.to_excel(writer, sheet_name=sheet_name, index=False)
+    else:
+        decoded_df.to_excel(writer, index=False)
+
+
+
 # dump any view(including the entire table in itself into a file with name = view_name.xlsx)
 def dump_view_to_file(dependencies, view_name, file_name):
     excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
@@ -69,7 +87,8 @@ def dump_view_to_file(dependencies, view_name, file_name):
     #     raise Exception(f"excel file {excel_file_name} is locked")
     
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
-        df.to_excel(writer, index=False)
+
+        decode_and_dump_df_to_excel(df, writer, index=False)
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 
@@ -77,7 +96,7 @@ def dump_view_to_file(dependencies, view_name, file_name):
 def dump_views_with_pd_excel_writer(cur, view_names, writer):
     for view_name in view_names:
         df = get_view_from_db(cur, view_name)
-        df.to_excel(writer, sheet_name=view_name, index=False)
+        decode_and_dump_df_to_excel(df, writer, sheet_name=view_name, index=False)
 
 
 # dump a db into a file by looping through views of file and converting to excel using an excelwriter transaction

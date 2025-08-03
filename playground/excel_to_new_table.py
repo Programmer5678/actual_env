@@ -1,13 +1,12 @@
 import argparse
 from contextlib import contextmanager
 import os
-from dotenv import load_dotenv
 import pandas as pd
-import psycopg
 
 from api.dependencies import get_db
 from backend.db.db_lifecycle import finish_db, open_db
 from backend.db.db_view_metadata_changes import create_empty_view, create_view
+from backend.df.reformat_df import reformat_df
 from backend.files.legal_excel import validate_excel_legal
 from backend.view_info import ViewInfo  # psycopg3
 
