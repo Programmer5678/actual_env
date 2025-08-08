@@ -2,6 +2,48 @@ from contextlib import contextmanager
 import msvcrt
 import win32con
 import win32file
+import win32com.client as win32
+import argparse
+
+def add_modify_password_in_place(xlsx_path, modify_password):
+    excel = win32.gencache.EnsureDispatch('Excel.Application')
+    excel.DisplayAlerts = False
+
+    wb = excel.Workbooks.Open(xlsx_path, ReadOnly=False, IgnoreReadOnlyRecommended=True)
+    print("ReadOnly property after open:", wb.ReadOnly)
+    wb.SaveAs(xlsx_path,
+              Password='',
+              WriteResPassword=modify_password,
+              ReadOnlyRecommended=True)
+    wb.Close()
+    excel.Quit()
+
+def remove_modify_password_and_readonly(xlsx_path, modify_password):
+    
+    excel = win32.gencache.EnsureDispatch('Excel.Application')
+    excel.DisplayAlerts = False
+
+    wb = excel.Workbooks.Open(xlsx_path, ReadOnly=False, WriteResPassword=modify_password, IgnoreReadOnlyRecommended=True)
+    print("ReadOnly property after open:", wb.ReadOnly)
+    wb.SaveAs(xlsx_path,
+              Password='',          # No open password
+              WriteResPassword='',  # Remove modify/write-reservation password
+              ReadOnlyRecommended=False)  # Disable read-only recommended
+    wb.Close()
+    excel.Quit()
+
+
+@contextmanager
+def sim_lock_file(xlsx_path):
+
+    password =  "joebiden123"
+
+    add_modify_password_in_place(xlsx_path, password)
+
+    try:
+        yield
+    finally: 
+        remove_modify_password_and_readonly(xlsx_path, password)
 
 
 
@@ -19,42 +61,6 @@ def is_file_locked(filepath):
     except OSError:
         return True
     
-
-# this locks file by 
-@contextmanager
-def lock_file_legacy(filepath):
-
-    with open(filepath, "r+") as f:
-
-        try:
-            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1) #locks using mscvrt. It seems to lock for read as well as write so perfer not to use it
-            yield
-        finally:
-            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1) # unlock
-
-
-@contextmanager
-def lock_file(filepath):
-
-    try:
-    
-        handle = win32file.CreateFile(
-            filepath,
-            win32con.GENERIC_WRITE,           # We want write access
-            win32con.FILE_SHARE_READ,         # Allow others to read
-            None,
-            win32con.OPEN_EXISTING,
-            win32con.FILE_ATTRIBUTE_NORMAL,
-            None
-        )
-        yield
-
-    finally:
-        # Always close the handle to release the lock
-        try:
-            handle.Close()
-        except Exception as e:
-            print("Failed to close file handle:", e)
 
 
 

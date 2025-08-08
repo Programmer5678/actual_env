@@ -214,23 +214,14 @@ def update_database_context(dependencies : Dependencies):
                     sync_back_to_share(dependencies, files_not_to_sync=read_only_files)
                 
 
-def update_database(dependencies : Dependencies):
-    update_database_core( dependencies, [] )
-
-
 # def update_database(dependencies : Dependencies):
+#     update_database_core( dependencies, [] )
 
-#     with update_database_context( dependencies ) as read_only_files:
-#         update_database_core( dependencies, read_only_files )
+
+def update_database(dependencies : Dependencies):
+
+    with update_database_context( dependencies ) as read_only_files:
+        update_database_core( dependencies, read_only_files )
 
 
         
-
-
-
-
-# def update_database(dependencies : Dependencies):  
-#     execute_func_that_accesses_db( lambda cur: update_database_inner(cur, file_version_dir), dependencies.db_name)
-
-
-# update_database("file_version_dir")

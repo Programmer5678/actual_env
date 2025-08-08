@@ -1,21 +1,22 @@
 import win32com.client as win32
 import argparse
+from backend.files.sync.locks import add_modify_password_in_place, remove_modify_password_and_readonly, sim_lock_file
 
+def main():
+    parser = argparse.ArgumentParser(description="Test Excel file lock simulation")
+    parser.add_argument("xlsx_path", help="Path to the Excel file to lock")
+    args = parser.parse_args()
 
-def add_modify_password_in_place(xlsx_path, modify_password):
-    excel = win32.gencache.EnsureDispatch('Excel.Application')
-    excel.DisplayAlerts = False
+    # print(f"Locking file {args.xlsx_path} with modify password...")
 
-    wb = excel.Workbooks.Open(xlsx_path)
-    wb.SaveAs(xlsx_path,
-              Password='',
-              WriteResPassword=modify_password,
-              ReadOnlyRecommended=True)
-    wb.Close()
-    excel.Quit()
+    # password = "joebiden123"
+    # add_modify_password_in_place(args.xlsx_path, password)
+    # print("locked easy")
+    # remove_modify_password_and_readonly(args.xlsx_path, password)
 
-parser = argparse.ArgumentParser(description="Lock a file using msvcrt.locking")
-parser.add_argument("filepath", help="Path to the file to lock")
-args = parser.parse_args()
-xlsx_path = args.filepath
-add_modify_password_in_place(xlsx_path, "password")
+    with sim_lock_file(args.xlsx_path):
+        input("File is locked. Try editing it now. Press Enter to unlock...")
+
+    print("File unlocked. Done.")
+
+main()

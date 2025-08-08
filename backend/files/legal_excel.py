@@ -110,11 +110,11 @@ def validate_file_names_in_dir(file_names, file_version_dir):
             f"Found: {r["files_in_dir"]}\n"
             f"Expected: {r["expected_f_in_dir"]}")
 
-        raise FileMismatchError(
-            f"Mismatch between files in {file_version_dir} and expected files from backend db.\n"
-            f"Found: {r["files_in_dir"]}\n"
-            f"Expected: {r["expected_f_in_dir"]}"
-        )  
+        # raise FileMismatchError(
+        #     f"Mismatch between files in {file_version_dir} and expected files from backend db.\n"
+        #     f"Found: {r["files_in_dir"]}\n"
+        #     f"Expected: {r["expected_f_in_dir"]}"
+        # )  
 
 # def validate_file_names_in_dir(file_names, file_version_dir):
 #     """
@@ -168,7 +168,7 @@ def read_excel_with_errors(excel_file_name, dtype, *, decoded_sheet_name):
 
     try:
 
-        with pd.ExcelFile(excel_file_name) as reader:
+        with pd.ExcelFile(excel_file_name, engine='openpyxl') as reader:
             return pd.read_excel(reader, sheet_name=decoded_sheet_name, dtype=dtype)
     
     except FileNotFoundError:
@@ -178,7 +178,7 @@ def read_excel_with_errors(excel_file_name, dtype, *, decoded_sheet_name):
             raise SheetNotFoundError(f"Sheet '{decoded_sheet_name}' not found.")
         else:
             raise InvalidExcelFormatError(f"""Excel format invalid or corrupted when reading file {excel_file_name}
-             (sheet {decoded_sheet_name})""")
+             (sheet {decoded_sheet_name}). Original: {e}""") 
     except Exception as e:
         raise InvalidExcelFormatError(f"Could not read Excel file: {e}")
     
