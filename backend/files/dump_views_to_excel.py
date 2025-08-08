@@ -66,12 +66,11 @@ def decode_and_dump_df_to_excel(df, writer, sheet_name=None, index=False):
 
 
     decoded_df = df.copy() # decode_sql_safe(df)
-    print("Before: ", df.columns)
     decoded_df.columns = [ decode_sql_safe(c) for c in decoded_df.columns ]
-    print("After: ", decoded_df.columns)
 
     if sheet_name: 
-        decoded_df.to_excel(writer, sheet_name=sheet_name, index=False)
+        decoded_sheet_name = decode_sql_safe(sheet_name) # decode sheet name before dumping to excels
+        decoded_df.to_excel(writer, sheet_name=decoded_sheet_name, index=False)
     else:
         decoded_df.to_excel(writer, index=False)
 

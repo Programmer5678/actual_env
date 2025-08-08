@@ -1,6 +1,5 @@
 import win32com.client as win32
 import argparse
-from backend.files.sync.locks import is_file_locked, lock_file
 
 
 def add_modify_password_in_place(xlsx_path, modify_password):
