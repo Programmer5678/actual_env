@@ -110,11 +110,11 @@ def validate_file_names_in_dir(file_names, file_version_dir):
             f"Found: {r["files_in_dir"]}\n"
             f"Expected: {r["expected_f_in_dir"]}")
 
-        # raise FileMismatchError(
-        #     f"Mismatch between files in {file_version_dir} and expected files from backend db.\n"
-        #     f"Found: {r["files_in_dir"]}\n"
-        #     f"Expected: {r["expected_f_in_dir"]}"
-        # )  
+        raise FileMismatchError(
+            f"Mismatch between files in {file_version_dir} and expected files from backend db.\n"
+            f"Found: {r["files_in_dir"]}\n"
+            f"Expected: {r["expected_f_in_dir"]}"
+        )  
 
 # def validate_file_names_in_dir(file_names, file_version_dir):
 #     """
