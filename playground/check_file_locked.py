@@ -1,5 +1,5 @@
 import argparse
-from backend.files.sync.locks import is_file_locked, lock_file
+from backend.files.sync.locks import is_file_locked
 
 parser = argparse.ArgumentParser(description="Check if file is locked")
 parser.add_argument("filepath", help="Path to the file ")
