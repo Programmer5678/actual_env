@@ -520,12 +520,12 @@ import argparse
 @contextmanager
 def sim_lock_file(filepath):
 
-    with open(filepath, "r+") as f:
-        pass
-        # portalocker.lock(f, portalocker.LOCK_EX)
-        yield
-        pass
-        # portalocker.unlock(f)
+    yield
+
+    # with open(filepath, "r+") as f:
+    #     portalocker.lock(f, portalocker.LOCK_EX)
+    #     yield
+    #     portalocker.unlock(f)
 
 def is_file_locked(filepath):
 

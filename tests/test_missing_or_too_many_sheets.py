@@ -22,7 +22,7 @@ def test_missing_or_too_many_sheets(context_for_tests_local: ContextForTests, sh
         )
 
         # Modify the sheet name to indicate it's a copy
-        copied_sheet.view_info.name += "_copy"
+        copied_sheet.set_name_decoded( copied_sheet.get_name_decoded() +  "_copy" )
 
         # Add the copied sheet to the 'copy_all_sheets_fixture' under file1
         copy_all_sheets_fixture.add_sheet(sheet_to_copy.file_name, copied_sheet)
