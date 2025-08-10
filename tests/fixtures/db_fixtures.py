@@ -102,15 +102,15 @@ def cursor_with_all_views_session_scope(
 
     yield db_cursor
 
-# @pytest.fixture
-# def cursor_with_all_views(cursor_with_all_views_session_scope):
+@pytest.fixture
+def cursor_with_all_views(cursor_with_all_views_session_scope):
 
-#     try:
-#         cursor_with_all_views_session_scope.execute("savepoint sp")
-#         yield cursor_with_all_views_session_scope #this is a function scope fixture. 
-#         #rollback to savepoint sp --> so changes dont persist in
-#     finally:
-#         cursor_with_all_views_session_scope.execute("rollback to savepoint sp")
+    try:
+        cursor_with_all_views_session_scope.execute("savepoint sp")
+        yield cursor_with_all_views_session_scope #this is a function scope fixture. 
+        #rollback to savepoint sp --> so changes dont persist in
+    finally:
+        cursor_with_all_views_session_scope.execute("rollback to savepoint sp")
 
 
 

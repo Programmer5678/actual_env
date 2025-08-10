@@ -47,6 +47,7 @@ def compute_expected_mytb_df(mytb_df: pd.DataFrame, ids_changes: List[UpdateIdsS
 def replace_table_df_in_all_sheets(all_sheets: ExcelSheetBundle, expected_mytb_df: pd.DataFrame) -> ExcelSheetBundle:
     """
     Return a new ExcelSheetBundle where each Sheet has its table_df replaced with expected_mytb_df.
+    --> meaning the Sheet object now represents a different sheet(sheet = table + filters in view info = ids and cols)
 
     Args:
         all_sheets: The original ExcelSheetBundle containing the Sheets.

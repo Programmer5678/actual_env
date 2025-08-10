@@ -521,9 +521,11 @@ import argparse
 def sim_lock_file(filepath):
 
     with open(filepath, "r+") as f:
-        portalocker.lock(f, portalocker.LOCK_EX)
+        pass
+        # portalocker.lock(f, portalocker.LOCK_EX)
         yield
-        portalocker.unlock(f)
+        pass
+        # portalocker.unlock(f)
 
 def is_file_locked(filepath):
 

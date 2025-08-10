@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from api.dependencies import Dependencies, get_dependencies, open_db, finish_db
 from .fixtures.misc_fixtures import *
 from .fixtures.db_fixtures import *
-from .fixtures.file_related_fixtures.sheet_fixtures import all_sheets_fixture
+from .fixtures.file_related_fixtures.sheet_fixtures import *
 from dataclasses import dataclass
 
 
@@ -57,6 +57,7 @@ def client_sync(cursor_with_all_views, file_version_dir_tests):
     # open it and yield the created client 
     with ctx() as client:
         yield client
+
 
 # Fixture to provide a FastAPI test client with overridden dependencies
 # this client has no sync dependency - so we dont test sync from share folder to local rather test directly on local

@@ -1,3 +1,4 @@
+from raw_to_sql_safe_str import decode_sql_safe
 from tests.changes_in_cell_content_excels import ExpectedChangesInCellContentAfterUpdateDB, AllChangeInCellContentExcels
 from collections import defaultdict
 from typing import List
@@ -35,6 +36,10 @@ class Sheet:
     def reverse_col_order_except_first(self):
         self.view_info.col_names = self.view_info.col_names[:1] + self.view_info.col_names[:0:-1]
         self.extract_sheet_df_from_table_df()
+
+
+    def get_name_decoded(self):
+        return decode_sql_safe ( self.view_info.name )
 
     def get_file_sheet_belongs_to(self):
         res = self.view_info.file_name
@@ -152,7 +157,9 @@ class ExcelSheetBundle:
         if len(filtered_sheets) != 1:
             file_part = f" in file '{file_name}'" if file_name else ""
             raise Exception(
-                f"There should be exactly one sheet named '{sheet_name}'{file_part}, but found {len(filtered_sheets)}"
+                f"""There should be exactly one sheet named '{sheet_name}'{file_part}, but found {len(filtered_sheets)}. 
+                These are all sheets:
+                { [s.view_info.name for s in self.get_all_sheets()] }"""
             )
 
         return filtered_sheets[0]
