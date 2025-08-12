@@ -95,6 +95,7 @@ def dump_view_to_file(dependencies, view_name, file_name):
 def dump_views_with_pd_excel_writer(cur, view_names, writer):
     for view_name in view_names:
         df = get_view_from_db(cur, view_name)
+        # print(df)
         decode_and_dump_df_to_excel(df, writer, sheet_name=view_name, index=False)
 
 
@@ -106,8 +107,42 @@ def dump_db_to_file(dependencies, file_name):
     # if is_file_locked(excel_file_name):
     #     raise Exception(f"excel file {excel_file_name} is locked")
 
+
+    dependencies.cur.execute("select * from views" )
+    # dependencies.cur.execute("select * from " + encode_to_sql_safe("view1"))
+    print( "HERE\n", dependencies.cur.fetchall() )
+
+
+
+
+
+    dependencies.cur.execute("""
+    SELECT table_schema, table_name
+    FROM information_schema.views
+    WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+    ORDER BY table_schema, table_name;
+""")
+
+    print( dependencies.cur.fetchall() )
+
+
+
+
+    print( "view1_xxx_dmlldzE"  == encode_to_sql_safe("view1") )
+
+    dependencies.cur.execute(f"select * from view1_xxx_dmlldzE" )
+    print( dependencies.cur.fetchall() )
+
+
+    exit(-1)
+
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
+        dummy_df = pd.DataFrame()
+        dummy_df.to_excel(writer, sheet_name="Dummy", index=False)
         dump_views_with_pd_excel_writer(dependencies.cur, view_names, writer)
+        print(excel_file_name)
+
+    
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 

@@ -111,6 +111,9 @@ def cursor_with_all_views_and_file_sync_table(cursor_with_all_views, share_folde
 
     return cursor_with_all_views
 
+
+
+
 #this is a context WITH sync. we pass the share_folder - the directory of the share 
 # as dir to create files for tests in, and the client_sync 
 #cursor with file sync table in addition to views.
