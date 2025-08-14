@@ -64,7 +64,6 @@ def get_view_from_db(cur, view_name):
 
 def decode_and_dump_df_to_excel(df, writer, sheet_name=None, index=False):
 
-
     decoded_df = df.copy() # decode_sql_safe(df)
     decoded_df.columns = [ decode_sql_safe(c) for c in decoded_df.columns ]
 
@@ -108,31 +107,11 @@ def dump_db_to_file(dependencies, file_name):
     #     raise Exception(f"excel file {excel_file_name} is locked")
 
 
-    dependencies.cur.execute("select * from views" )
-    # dependencies.cur.execute("select * from " + encode_to_sql_safe("view1"))
-    print( "HERE\n", dependencies.cur.fetchall() )
+    dependencies.cur.execute("select * from views")
+    print(dependencies.cur.fetchall())
 
-
-
-
-
-    dependencies.cur.execute("""
-    SELECT table_schema, table_name
-    FROM information_schema.views
-    WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
-    ORDER BY table_schema, table_name;
-""")
-
-    print( dependencies.cur.fetchall() )
-
-
-
-
-    print( "view1_xxx_dmlldzE"  == encode_to_sql_safe("view1") )
-
-    dependencies.cur.execute(f"select * from view1_xxx_dmlldzE" )
-    print( dependencies.cur.fetchall() )
-
+    dependencies.cur.execute('select * from "view1_xxx_dmlldzE"')
+    print(dependencies.cur.fetchall())
 
     exit(-1)
 
@@ -140,6 +119,7 @@ def dump_db_to_file(dependencies, file_name):
         dummy_df = pd.DataFrame()
         dummy_df.to_excel(writer, sheet_name="Dummy", index=False)
         dump_views_with_pd_excel_writer(dependencies.cur, view_names, writer)
+        exit(-1)
         print(excel_file_name)
 
     

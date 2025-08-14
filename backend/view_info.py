@@ -47,7 +47,7 @@ class ViewInfo:
     def create_with_decoded_name(
         cls,
         decoded_name: str,
-        col_names: Optional[List[str]] = None,
+        decoded_col_names: Optional[List[str]] = None,
         ids: Optional[List[int]] = None,
         file_name: Optional[str] = None,
         file_version_dir: Optional[str] = None,
@@ -59,7 +59,7 @@ class ViewInfo:
         encoded_name = encode_to_sql_safe(decoded_name)
         return cls.create(
             name=encoded_name,
-            col_names=col_names,
+            col_names=[ encode_to_sql_safe(col) for col in decoded_col_names ],
             ids=ids,
             file_name=file_name,
             file_version_dir=file_version_dir,

@@ -71,6 +71,12 @@ def client_no_sync(cursor_with_all_views, file_version_dir_tests):
         yield client
 
 
+
+
+
+
+
+
 @dataclass
 class ContextForTests:
     client: any

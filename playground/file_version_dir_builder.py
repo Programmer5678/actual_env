@@ -11,7 +11,8 @@ sheets_data = {
         'col11': ['nein', 'modified here!'],
         'col12': ['col12 row 3', 'שינוי'],
         'col13': ['ליאורה', 'samuel'],
-        'ערבוש': ['אללה הוא', 'mcmahone']
+        'ערבוש': ['אללה הוא', 'mcmahone'],
+        'jude' : ['jewish', 'jewish']
     },
     "viewtest": {
         'id': [1],
