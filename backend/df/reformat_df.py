@@ -2,7 +2,6 @@
 import pandas as pd
 from backend.domain_errors import *
 from backend.reformat_whitespaces_string import reformat_whitespaces_string
-from raw_to_sql_safe_str import encode_to_sql_safe
 
 def replace_nan_with_empty(dataframe):
     return dataframe.map(lambda x : '' if pd.isna(x) else x)  # update df ---> now '' as empty not NaN
@@ -69,18 +68,17 @@ def remove_trailing_whitespace_columns(df):
 
 
 
-def encode_column_names(df):
-    res = df.copy()  # avoid modifying original df
-    res.columns = [ encode_to_sql_safe(el) for el in df.columns ]
-    print("before: \n", df, "\nAfter:\n", res)
-    return res
+# def encode_column_names(df):
+#     res = df.copy()  # avoid modifying original df
+#     res.columns = [ encode_to_sql_safe(el) for el in df.columns ]
+#     print("before: \n", df, "\nAfter:\n", res)
+#     return res
 
 
 def reformat_df(dataframe):
     
-    return encode_column_names(
-    convert_id_column_to_int ( remove_trailing_whitespace_columns (remove_trailing_empty_rows ( reformat_whitespaces_df(replace_nan_with_empty(
-        convert_column_names_to_str(dataframe)))))))
+    return convert_id_column_to_int ( remove_trailing_whitespace_columns (remove_trailing_empty_rows ( reformat_whitespaces_df(replace_nan_with_empty(
+        convert_column_names_to_str(dataframe))))))
 
 
      

@@ -12,14 +12,13 @@ from typing import List
 from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
 from backend.db.change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
-from raw_to_sql_safe_str import encode_to_sql_safe
 from api.models.schemas import UpdateIdsSheet
 
 class UpdateIdsSheetEncoded():
 
     def __init__(self, c : UpdateIdsSheet):
         self.ids = c.ids
-        self.view_name = encode_to_sql_safe(c.view_name)
+        self.view_name = c.view_name
 
 
 def remove_dups(what_to: List[UpdateIdsSheet]) -> List[UpdateIdsSheet]:

@@ -12,7 +12,6 @@ from backend.view_info import ViewInfo  # psycopg3
 
 from psycopg import sql
 
-from raw_to_sql_safe_str import encode_to_sql_safe
 
 
 
@@ -88,8 +87,7 @@ with get_cur() as cur:
             columns = df.columns.tolist()
             file_name = os.path.basename(excel_path).split('.')[0]
 
-            encoded_sheet_name = encode_to_sql_safe( sheet_name ) # encode sheet name before storing inside db 
-            view_info = ViewInfo.create(name = encoded_sheet_name , col_names=columns, ids=[], file_name=file_name )
+            view_info = ViewInfo.create(name = sheet_name , col_names=columns, ids=[], file_name=file_name )
 
             # === Step 2: Connect to PostgreSQL and fetch existing columns ===
             add_missing_columns(cur, TABLE_NAME, columns)
