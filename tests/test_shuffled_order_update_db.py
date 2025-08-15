@@ -20,7 +20,7 @@ def test_shuffled_order_update_db(context_for_tests_local: ContextForTests):
     request_input = ApiRequestInput(
         sheets_for_request=shuffled,
         api_method="put",
-        api_url="/update_db_core",
+        api_url="/update_db",
         payload=None
     )
 

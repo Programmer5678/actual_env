@@ -22,4 +22,4 @@ app.include_router(sql_queries.router)
 app.include_router(get_all_views.router)
 
 # Register custom error handlers
-register_exception_handlers(app)
+# register_exception_handlers(app)

@@ -7,11 +7,10 @@ from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
 import pandas as pd
 
-from backend.db.get_view_names_of_file_from_views_table import get_expected_sheets_of_file, get_view_names_of_file_from_views_table
+from backend.db.get_view_names_of_file_from_views_table import  get_view_names_of_file_from_views_table
 
 import subprocess
 
-from raw_to_sql_safe_str import decode_sql_safe
 
 def reformat_whitespaces_string(s): 
 #convert whitespaces to single space for consistent formatting, and of course remove from start and end
@@ -50,7 +49,7 @@ def validate_sheets_of_file(dependencies, file_name):
         return  # or 'continue' if inside a loop
 
     # Get view names that are expected to exist in the Excel file, based on the DB
-    view_names = get_expected_sheets_of_file(dependencies.cur, file_name)
+    view_names = get_view_names_of_file_from_views_table(dependencies.cur, file_name)
 
     # Compare sheet names from the file with view names from the DB
     if sorted(sheet_names) != sorted(view_names):
@@ -183,12 +182,12 @@ def read_excel_with_errors(excel_file_name, dtype, *, decoded_sheet_name):
         raise InvalidExcelFormatError(f"Could not read Excel file: {e}")
     
 
-# Decodes the sheet name from transliterate + base64 before passing to read_excel_with_errors
-def read_excel_with_errors_with_decode(excel_file_name, dtype, *, encoded_sheet_name ):
+# # Decodes the sheet name from transliterate + base64 before passing to read_excel_with_errors
+# def read_excel_with_errors_with_decode(excel_file_name, dtype, *, encoded_sheet_name ):
 
-    decoded_sheet_name = decode_sql_safe(encoded_sheet_name)
+#     decoded_sheet_name = decode_sql_safe(encoded_sheet_name)
 
-    return read_excel_with_errors(excel_file_name, dtype, decoded_sheet_name=decoded_sheet_name)
+#     return read_excel_with_errors(excel_file_name, dtype, decoded_sheet_name=decoded_sheet_name)
 
 
 # file names match expected file names, views in db match sheets

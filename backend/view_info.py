@@ -4,8 +4,7 @@ from psycopg import sql                          # used in `fill()` for SQL form
 from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 from backend.df.reformat_df import reformat_df                  # used in extract_df_from_excel_then_validate
 
-from backend.files.legal_excel import read_excel_with_errors, read_excel_with_errors_with_decode, validate_excel_legal, validate_view_metadata_matches_sheet_perfectly
-from raw_to_sql_safe_str import decode_sql_safe
+from backend.files.legal_excel import read_excel_with_errors, validate_excel_legal, validate_view_metadata_matches_sheet_perfectly
 
 #This class represents which columns to fill in ViewInfo
 # for example ids=True means on ViewInfo() --> will set view info objects ids = views.ids 
@@ -127,7 +126,7 @@ class ViewInfo:
         """
         
         self.excel_df = reformat_df(
-            read_excel_with_errors_with_decode(self.excel_file_name, dtype=str, encoded_sheet_name=self.name)
+            read_excel_with_errors(self.excel_file_name, dtype=str, decoded_sheet_name=self.name)
         )
         validate_excel_legal(self.excel_df)
         validate_view_metadata_matches_sheet_perfectly(self)

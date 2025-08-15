@@ -50,6 +50,7 @@ def run_api_test(
             response = context_for_tests_local.client.post(request_input.api_url, json=request_input.payload)
         
         else:
+            print(request_input.api_url, request_input.payload)
             response = context_for_tests_local.client.put(request_input.api_url, json=request_input.payload)
 
         # If error is expected, assert error status code and stop
