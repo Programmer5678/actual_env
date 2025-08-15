@@ -29,8 +29,7 @@ def create_temp_file(file_name, file_version_dir_tests):
 
         # Remove the file after the test
         if os.path.exists(file_path):
-            pass
-            # os.remove(file_path)
+            os.remove(file_path)
 
         
 
