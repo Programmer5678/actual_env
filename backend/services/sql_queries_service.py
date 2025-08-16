@@ -11,6 +11,7 @@ from copy_schema import copy_schema, drop_schema, exists_schema, new_schema, run
 
 import pickle
 
+from sql_safe_strings.sql_safe_strings_db_queries import execute_with_encoding
 from tests.assert_request_worked_as_expected.db_consistent import assert_db_consistent
 from tests.fixtures.file_related_fixtures.sheet_classes import extract_view_df_from_table_df
 
@@ -163,9 +164,14 @@ def get_views_and_df_from_schema(dependencies: Dependencies):
     """
     view_infos = get_all_views_from_views_table(dependencies)
 
-    dependencies.cur.execute("SELECT * FROM mytb") 
-    rows = dependencies.cur.fetchall()
-    col_names = [desc[0] for desc in dependencies.cur.description] #BOOKMARK
+    # dependencies.cur.execute("SELECT * FROM mytb") 
+    # rows = dependencies.cur.fetchall()
+    # col_names = [desc[0] for desc in dependencies.cur.description] #BOOKMARK
+
+    decoded_cur = execute_with_encoding( dependencies.cur, "SELECT * FROM mytb") 
+    rows = decoded_cur.fetchall()
+    col_names = [desc[0] for desc in decoded_cur.description] 
+
     table_df = pd.DataFrame(rows, columns=col_names)
 
     result = [

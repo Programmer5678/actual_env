@@ -4,6 +4,8 @@ import string
 import pytest
 from psycopg import sql
 from backend.db.db_view_metadata_changes import create_view
+from sql_safe_strings.sql_safe_strings_db_queries import execute_with_encoding, mark_sql_needs_encoding
+from sql_safe_strings.sql_safe_strings_encode_decode import encode_to_sql_safe
 
 from .misc_fixtures import mytb_df
 from .view_fixtures import view1, view2, view3, view4
@@ -16,11 +18,25 @@ def create_mytb_table(cursor, col_names):
 
     # Create SQL fragment: "col_name" VARCHAR(100) for each non-primary-key column
     varchar_columns_sql = sql.SQL(", ").join(
-        sql.Identifier(col_name) + sql.SQL(" VARCHAR(100) DEFAULT '' ")
+        sql.Identifier(  mark_sql_needs_encoding(col_name)  ) + sql.SQL(" VARCHAR(100) DEFAULT '' ")
         for col_name in col_names[1:]  # Skip the primary key
     )
 
-    # Build full CREATE TABLE query with dynamic columns
+    # # Build full CREATE TABLE query with dynamic columns #BOOKMARK
+    # create_table_sql = sql.SQL("""
+    #     CREATE TABLE mytb (
+    #         {primary_key} INT PRIMARY KEY,
+    #         {other_columns}
+    #     )
+    # """).format(
+    #     primary_key=sql.Identifier(col_names[0]),
+    #     other_columns=varchar_columns_sql
+    # )
+
+    # cursor.execute(create_table_sql)
+
+
+    # Build full CREATE TABLE query with dynamic columns 
     create_table_sql = sql.SQL("""
         CREATE TABLE mytb (
             {primary_key} INT PRIMARY KEY,
@@ -31,7 +47,7 @@ def create_mytb_table(cursor, col_names):
         other_columns=varchar_columns_sql
     )
 
-    cursor.execute(create_table_sql)
+    execute_with_encoding(cursor, create_table_sql)
 
 # Function to insert sample data into mytb
 def insert_sample_data_into_mytb(cursor, mytb_df):

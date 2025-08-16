@@ -1,15 +1,24 @@
 from psycopg import sql
 from backend.db.utils import get_df_from_cursor
+from sql_safe_strings.sql_safe_strings_db_queries import execute_with_encoding, mark_sql_needs_encoding
 
 # get the coloumn names of a table or view
 def get_col_names_from_table_or_view(cur, name):
 
-    cur.execute("""SELECT column_name
+    # cur.execute("""SELECT column_name
+    #             FROM information_schema.columns
+    #             WHERE table_name = %s
+    #             """, (name ,)) #BOOKMARK
+    
+    decoded_cur = execute_with_encoding(cur, """SELECT column_name
                 FROM information_schema.columns
                 WHERE table_name = %s
-                """, (name ,)) #BOOKMARK
+                """, ( mark_sql_needs_encoding(name) ,)) 
+    
+    print("debug: ", cur.fetchall())
+    exit(-1)
 
-    return set(r.column_name for r in cur.fetchall())
+    return set(r.column_name for r in decoded_cur.fetchall())
     
 # get number of views from information_schema. table_type=view --> only views. 
 # table_schema = public --> only the views with our current schema
@@ -44,13 +53,20 @@ def are_db_listings_in_views_table_consistent(cur):
     views_df = get_df_from_cursor(cur)
     for row in views_df.itertuples(index=False):
 
-        if get_col_names_from_table_or_view(cur, row.name) != set(row.col_names):
+        col_names_from_db = get_col_names_from_table_or_view(cur, row.name)
+        if col_names_from_db != set(row.col_names):
+            print("col names inconsistency between: ", col_names_from_db, " and ", set(row.col_names) )
             return False
 
-        cur.execute( sql.SQL("select id from {view_name}").format(view_name=sql.Identifier(row.name))) #BOOKMARK
-        ids = set(r.id for r in cur.fetchall())
+        # cur.execute( sql.SQL("select id from {view_name}").format(view_name=sql.Identifier(row.name))) #BOOKMARK
+        # ids = set(r.id for r in cur.fetchall())
+
+        decoded_cur = execute_with_encoding( cur,
+                         sql.SQL("select id from {view_name}").format(view_name=sql.Identifier( mark_sql_needs_encoding(row.name)  ))) 
+        ids = set(r.id for r in decoded_cur.fetchall())
 
         if ids != set(row.ids):
+            print("row.name inconsistency between: ", ids, " and ", set(row.ids) )
             return False
 
     return True

@@ -17,7 +17,8 @@ from backend.db.utils import get_df_from_cursor
 import msvcrt
 
 from backend.view_info import ViewInfo
-from raw_to_sql_safe_str import decode_sql_safe
+from sql_safe_strings.sql_safe_strings_db_queries import execute_with_encoding, mark_sql_needs_encoding
+from sql_safe_strings.sql_safe_strings_encode_decode import decode_sql_safe
 
 
 #as name says, reorder the df columns so that id column is first
@@ -36,13 +37,24 @@ def change_excel_file_from_ltr_to_rtl(excel_file_name):
     wb.save(excel_file_name)
 
 #get a dataframe representing a view by querying "select * from view" :)
-def get_view_from_db(cur, view_name):
-    cur.execute( sql.SQL("select * from {view}").format(view=sql.Identifier(view_name)) ) 
+def get_view_from_db(cur, view_name, encode=True):
+
+    decoded_cur = execute_with_encoding(cur, 
+                                        sql.SQL("select * from {view}")
+                                        .format(view=sql.Identifier(  mark_sql_needs_encoding(view_name) if encode else view_name ))
+                                        )
+    
+
+    # cur.execute( sql.SQL("select * from {view}").format(view=sql.Identifier(view_name)) ) 
     #BOOKMARK
-    return reorder_df_so_id_is_first( get_df_from_cursor(cur) )
+
+    # print("DEBUG\n", get_df_from_cursor(decoded_cur).columns ) 
+    
+    return reorder_df_so_id_is_first( get_df_from_cursor(decoded_cur) )
 
 
-
+def get_mytb_from_db(cur):
+    return get_view_from_db(cur, "mytb", encode=False)
 
 
 # def is_file_locked(filepath):
@@ -84,10 +96,11 @@ def decode_and_dump_df_to_excel(df, writer, sheet_name=None, index=False):
 
 
 # dump any view(including the entire table in itself into a file with name = view_name.xlsx)
-def dump_view_to_file(dependencies, view_name, file_name):
+def dump_view_to_file(dependencies, view_name, file_name, encode=True):
     excel_file_name = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
 
-    df = get_view_from_db(dependencies.cur, view_name)
+
+    df = get_view_from_db(dependencies.cur, view_name, encode=encode)
 
     # if is_file_locked(excel_file_name):
     #     raise Exception(f"excel file {excel_file_name} is locked")
@@ -126,7 +139,7 @@ def dump_views_and_table(dependencies, file_names):
     for file_name in file_names:
         dump_db_to_file(dependencies, file_name) #these are the user excels. these are the excels users can see change etc.
 
-    dump_view_to_file(dependencies, "mytb",  "mytb" )
+    dump_view_to_file(dependencies, "mytb",  "mytb", encode=False )
 
     # git_commit_based_on_dependencies("whats up! commit message!", dependencies)
 
