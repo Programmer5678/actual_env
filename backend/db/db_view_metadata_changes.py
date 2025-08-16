@@ -11,6 +11,9 @@ from backend.view_info import ViewInfo, WhatToFill
 
 def recreate_view(cur, view_info):
 
+
+
+    #BOOKMARK
     cur.execute(sql.SQL("drop view {view}").format(
         view=sql.Identifier(view_info.name)
     ))
@@ -21,6 +24,7 @@ def recreate_view(cur, view_info):
         ids=sql.SQL(",").join(sql.Literal(id) for id in view_info.ids)
     )
 
+    #BOOKMARK
     cur.execute(query) #change the view itself
 
 # this function updates the views and the table storing the filters(columns, ids-->where id = ...) in the views
@@ -49,20 +53,18 @@ def change_col_names_of_view(cur, col_names, view_name):
 
     recreate_view(cur, view_info )
 
-    cur.execute(
-        sql.SQL("select * from {view}").format(
-            view=sql.Identifier(view_name), 
-        )
-    )
 
 #no rows - just file_name and view name
 def create_empty_view(cur, view_info):
     # Create an empty view: no rows, just structure
+
+    #BOOKMARK
     cur.execute(
         sql.SQL("CREATE VIEW {view} AS SELECT FROM mytb WHERE false").format(
             view=sql.Identifier(view_info.name), 
         )
     )
+
 
     # Update the 'views' table with empty arrays and a file name
     cur.execute(

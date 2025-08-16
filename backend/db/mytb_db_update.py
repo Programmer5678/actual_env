@@ -5,7 +5,7 @@ def run_query_update_row_db(cur, changed_cols, relevant_values, cur_id):
     q = sql.SQL("UPDATE mytb SET {} where id = %s").format(
         sql.SQL(', ').join([
             sql.SQL("{} = {}").format(sql.Identifier(col), sql.Placeholder())
-            for col in changed_cols
+            for col in changed_cols  #BOOKMARK
         ] + [sql.SQL("id = id")])
     )  # dynamically generate SET COL_NAME = %s, COL_NAME = %s,... etc.
 

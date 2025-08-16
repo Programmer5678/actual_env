@@ -43,7 +43,7 @@ def add_missing_columns(cur, table_name: str, columns: list[str]) -> None:
         SELECT column_name
         FROM information_schema.columns
         WHERE table_name = %s AND table_schema = 'public';
-    """, (table_name,))
+    """, (table_name,)) #BOOKMARK
     
     existing_columns = {row[0] for row in cur.fetchall()}
 
@@ -51,7 +51,7 @@ def add_missing_columns(cur, table_name: str, columns: list[str]) -> None:
     new_columns = [col for col in columns if col not in existing_columns]
 
     for col in new_columns:
-        alter_sql = sql.SQL("ALTER TABLE {table} ADD COLUMN {column} VARCHAR(100);").format(
+        alter_sql = sql.SQL("ALTER TABLE {table} ADD COLUMN {column} VARCHAR(100);").format( #BOOKMARK
             table=sql.Identifier(table_name),
             column=sql.Identifier(col)
         )
@@ -74,6 +74,7 @@ excel_path = args.excel_path
 TABLE_NAME = "mytb"
 
 with get_cur() as cur:
+    
     # === Step 1: Open Excel file and inspect ===
     with pd.ExcelFile(excel_path) as excel_file:
         sheet_names = excel_file.sheet_names

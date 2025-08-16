@@ -38,6 +38,7 @@ def change_excel_file_from_ltr_to_rtl(excel_file_name):
 #get a dataframe representing a view by querying "select * from view" :)
 def get_view_from_db(cur, view_name):
     cur.execute( sql.SQL("select * from {view}").format(view=sql.Identifier(view_name)) ) 
+    #BOOKMARK
     return reorder_df_so_id_is_first( get_df_from_cursor(cur) )
 
 

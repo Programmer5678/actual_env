@@ -7,7 +7,7 @@ def get_col_names_from_table_or_view(cur, name):
     cur.execute("""SELECT column_name
                 FROM information_schema.columns
                 WHERE table_name = %s
-                """, (name ,))
+                """, (name ,)) #BOOKMARK
 
     return set(r.column_name for r in cur.fetchall())
     
@@ -21,7 +21,6 @@ def get_number_of_views_in_db(cur):
     """)
 
     f= cur.fetchall()
-    print(f)
  
 
     return len(f)
@@ -48,7 +47,7 @@ def are_db_listings_in_views_table_consistent(cur):
         if get_col_names_from_table_or_view(cur, row.name) != set(row.col_names):
             return False
 
-        cur.execute( sql.SQL("select id from {view_name}").format(view_name=sql.Identifier(row.name)))
+        cur.execute( sql.SQL("select id from {view_name}").format(view_name=sql.Identifier(row.name))) #BOOKMARK
         ids = set(r.id for r in cur.fetchall())
 
         if ids != set(row.ids):

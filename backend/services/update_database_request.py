@@ -64,7 +64,7 @@ def validate_no_double_changes(original_row, changed_cols, relevant_values, cur,
     """
     for col, new_val in zip(changed_cols, relevant_values):
         cur.execute(
-            sql.SQL("SELECT {col_name} FROM mytb WHERE id = %s")
+            sql.SQL("SELECT {col_name} FROM mytb WHERE id = %s") #BOOKMARK
                 .format(col_name=sql.Identifier(col)),
             (cur_id,)
         )
@@ -178,7 +178,7 @@ def update_database_core(dependencies : Dependencies, read_only_files):
     # we need EVERYTHING from the views table anyways because we gotta validate...
     
 
-    dependencies.cur.execute("select * from mytb") 
+    dependencies.cur.execute("select * from mytb")  #BOOKMARK
     original_db_df = get_view_from_db(dependencies.cur, "mytb")
     update_database_based_on_all_excels(original_db_df, dependencies.cur, view_infos)
 

@@ -5,6 +5,9 @@ from typing import List
 
 
 def get_ids_from_view(cur, view_name):
+
+
+    
     cur.execute("select ids from views where name = %s", (view_name,))
     return cur.fetchone()[0]
 
