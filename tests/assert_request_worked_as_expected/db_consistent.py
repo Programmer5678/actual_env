@@ -1,22 +1,16 @@
 from psycopg import sql
 from backend.db.utils import get_df_from_cursor
 from sql_safe_strings.sql_safe_strings_db_queries import execute_with_encoding, mark_sql_needs_encoding
+from sql_safe_strings.sql_safe_strings_encode_decode import encode_to_sql_safe
 
 # get the coloumn names of a table or view
 def get_col_names_from_table_or_view(cur, name):
 
-    # cur.execute("""SELECT column_name
-    #             FROM information_schema.columns
-    #             WHERE table_name = %s
-    #             """, (name ,)) #BOOKMARK
-    
     decoded_cur = execute_with_encoding(cur, """SELECT column_name
                 FROM information_schema.columns
                 WHERE table_name = %s
                 """, ( mark_sql_needs_encoding(name) ,)) 
     
-    print("debug: ", cur.fetchall())
-    exit(-1)
 
     return set(r.column_name for r in decoded_cur.fetchall())
     
@@ -57,9 +51,6 @@ def are_db_listings_in_views_table_consistent(cur):
         if col_names_from_db != set(row.col_names):
             print("col names inconsistency between: ", col_names_from_db, " and ", set(row.col_names) )
             return False
-
-        # cur.execute( sql.SQL("select id from {view_name}").format(view_name=sql.Identifier(row.name))) #BOOKMARK
-        # ids = set(r.id for r in cur.fetchall())
 
         decoded_cur = execute_with_encoding( cur,
                          sql.SQL("select id from {view_name}").format(view_name=sql.Identifier( mark_sql_needs_encoding(row.name)  ))) 

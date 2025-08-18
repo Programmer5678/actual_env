@@ -45,10 +45,6 @@ def get_view_from_db(cur, view_name, encode=True):
                                         )
     
 
-    # cur.execute( sql.SQL("select * from {view}").format(view=sql.Identifier(view_name)) ) 
-    #BOOKMARK
-
-    # print("DEBUG\n", get_df_from_cursor(decoded_cur).columns ) 
     
     return reorder_df_so_id_is_first( get_df_from_cursor(decoded_cur) )
 

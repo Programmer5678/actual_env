@@ -48,7 +48,7 @@ def encode_to_sql_safe(s):
 # 5. Decode: SQL-safe string → original UTF-8
 def decode_sql_safe(s):
 
-    print("decoding ", s)
+    # print("decoding ", s)
 
     if s == "id":
         return s

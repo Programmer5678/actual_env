@@ -1,6 +1,7 @@
 from psycopg import sql
 from backend.db.utils import get_df_from_cursor
 from backend.df.df_helpers import compare_dataframes_sorted
+from sql_safe_strings.sql_safe_strings_db_queries import execute_with_encoding, mark_sql_needs_encoding
 
 #make sure that view name , file_name in the fixture is the same as it is the db - views table
 def assert_match_sheet_fixture_file_name_and_db_file_name(cursor, view_info_fixture):
@@ -11,11 +12,11 @@ def assert_match_sheet_fixture_file_name_and_db_file_name(cursor, view_info_fixt
 # get the views dataframe from the db
 def get_view_df_from_db(cursor, view_name):
 
-    cursor.execute( sql.SQL("select * from {view_name} ").format(
-        view_name = sql.Identifier(view_name)
-    ) )
+    decoded_cur = execute_with_encoding( cursor, sql.SQL("select * from {view_name} ").format(
+        view_name = sql.Identifier(mark_sql_needs_encoding(view_name))
+    ) ) 
 
-    return get_df_from_cursor(cursor)
+    return get_df_from_cursor(decoded_cur)
 
 # compare the df in the fixture with df in view with same naem from backend.db
 def assert_match_df_sheet_fixture_db(cursor, sheet_fixture):

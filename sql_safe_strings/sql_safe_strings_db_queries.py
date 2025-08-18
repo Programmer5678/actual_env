@@ -73,8 +73,9 @@ def execute_with_encoding(cur, query, params=None):
 
     # Replace marked regions with encoded content
     safe_query = replace_marked_sql_with_encoded(query_str)
+    safe_params = [ replace_marked_sql_with_encoded(p) if isinstance(p, str) else p for p in params] if params else None
 
-    cur.execute(safe_query, params) # the core - execute
+    cur.execute(safe_query, safe_params) # the core - execute
 
     return DecodedCursorResult(cur)
 

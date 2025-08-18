@@ -42,13 +42,6 @@ def add_missing_columns(cur, table_name: str, columns: list[str]) -> None:
     """
 
 
-    # # Fetch existing columns from PostgreSQL
-    # cur.execute("""
-    #     SELECT column_name
-    #     FROM information_schema.columns
-    #     WHERE table_name = %s AND table_schema = 'public';
-    # """, (table_name,)) #BOOKMARK
-
     decoded_cur = execute_with_encoding ("""
         SELECT column_name
         FROM information_schema.columns
@@ -60,13 +53,7 @@ def add_missing_columns(cur, table_name: str, columns: list[str]) -> None:
     # Find and add new columns
     new_columns = [col for col in columns if col not in existing_columns]
 
-    # for col in new_columns:
-    #     alter_sql = sql.SQL("ALTER TABLE {table} ADD COLUMN {column} VARCHAR(100);").format( #BOOKMARK
-    #         table=sql.Identifier(table_name),
-    #         column=sql.Identifier(col)
-    #     )
-    #     cur.execute(alter_sql)
-    #     print(f"Added column: {col}")
+
 
     for col in new_columns:
         alter_sql = sql.SQL("ALTER TABLE {table} ADD COLUMN {column} VARCHAR(100);").format( 

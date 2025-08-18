@@ -17,18 +17,12 @@ def recreate_view(cur, view_info):
         view=sql.Identifier( mark_sql_needs_encoding(view_info.name)  )
     ))
 
-    # #BOOKMARK
-    # cur.execute(sql.SQL("drop view {view}").format(
-    #     view=sql.Identifier(view_info.name)
-    # ))
-
     query = sql.SQL("CREATE VIEW {view} AS SELECT {cols} FROM mytb WHERE id = ANY(ARRAY[{ids}]::integer[])").format(
         view=sql.Identifier(  mark_sql_needs_encoding(view_info.name)  ),
         cols=sql.SQL(', ').join(map(sql.Identifier,     [ mark_sql_needs_encoding(col) for col in view_info.col_names]   )),
         ids=sql.SQL(",").join(sql.Literal(id) for id in view_info.ids)
     )
 
-    #BOOKMARK
     execute_with_encoding(cur, query) #change the view itself
 
 # this function updates the views and the table storing the filters(columns, ids-->where id = ...) in the views
@@ -61,13 +55,6 @@ def change_col_names_of_view(cur, col_names, view_name):
 #no rows - just file_name and view name
 def create_empty_view(cur, view_info):
     # Create an empty view: no rows, just structure
-
-    # #BOOKMARK
-    # cur.execute(
-    #     sql.SQL("CREATE VIEW {view} AS SELECT FROM mytb WHERE false").format(
-    #         view=sql.Identifier(view_info.name), 
-    #     )
-    # )
 
     execute_with_encoding( cur, 
         sql.SQL("CREATE VIEW {view} AS SELECT FROM mytb WHERE false").format(

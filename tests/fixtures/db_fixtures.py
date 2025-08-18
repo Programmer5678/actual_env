@@ -22,19 +22,6 @@ def create_mytb_table(cursor, col_names):
         for col_name in col_names[1:]  # Skip the primary key
     )
 
-    # # Build full CREATE TABLE query with dynamic columns #BOOKMARK
-    # create_table_sql = sql.SQL("""
-    #     CREATE TABLE mytb (
-    #         {primary_key} INT PRIMARY KEY,
-    #         {other_columns}
-    #     )
-    # """).format(
-    #     primary_key=sql.Identifier(col_names[0]),
-    #     other_columns=varchar_columns_sql
-    # )
-
-    # cursor.execute(create_table_sql)
-
 
     # Build full CREATE TABLE query with dynamic columns 
     create_table_sql = sql.SQL("""

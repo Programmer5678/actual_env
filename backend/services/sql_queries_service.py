@@ -164,10 +164,6 @@ def get_views_and_df_from_schema(dependencies: Dependencies):
     """
     view_infos = get_all_views_from_views_table(dependencies)
 
-    # dependencies.cur.execute("SELECT * FROM mytb") 
-    # rows = dependencies.cur.fetchall()
-    # col_names = [desc[0] for desc in dependencies.cur.description] #BOOKMARK
-
     decoded_cur = execute_with_encoding( dependencies.cur, "SELECT * FROM mytb") 
     rows = decoded_cur.fetchall()
     col_names = [desc[0] for desc in decoded_cur.description] 
