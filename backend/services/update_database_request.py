@@ -207,11 +207,11 @@ def update_database_context(dependencies : Dependencies):
             # print("read_only_files: ", read_only_files)
 
             # #this locks files we may modify(files that arent read only)
-            with LockFilesContext(dependencies, files_not_to_lock=read_only_files):
+            with LockFilesContext(dependencies, files_not_to_lock=read_only_files) as locked_files:
                 yield read_only_files
 
-                with DangerousContext(dependencies, files_not_to_sync_on_fail=read_only_files):
-                    sync_back_to_share(dependencies, files_not_to_sync=read_only_files)
+                with DangerousContext(dependencies, files_not_to_sync_on_fail=read_only_files, locked_files=locked_files):
+                    sync_back_to_share(dependencies, files_not_to_sync=read_only_files, locked_files=locked_files)
                 
 
 # def update_database(dependencies : Dependencies):

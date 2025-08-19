@@ -1,11 +1,9 @@
 from contextlib import contextmanager
 import msvcrt
-import os
 import portalocker
-import win32con
-import win32file
-import win32com.client as win32
-import argparse
+from typing import NamedTuple, IO
+
+
 
 # def add_modify_password_in_place(xlsx_path, modify_password):
 #     excel = win32.gencache.EnsureDispatch('Excel.Application')
@@ -517,13 +515,17 @@ import argparse
 #     yield 
 
 
+class LockedFile(NamedTuple):
+    path: str
+    handle: IO
+
 @contextmanager
 def sim_lock_file(filepath):
 
-    with open(filepath, "r") as f:
-        # portalocker.lock(f, portalocker.LOCK_EX)
-        yield
-        # portalocker.unlock(f)
+    with open(filepath, "rb+") as f:
+        portalocker.lock(f, portalocker.LOCK_EX)
+        yield LockedFile(path=filepath, handle=f)
+        portalocker.unlock(f)
 
 def is_file_locked(filepath):
 

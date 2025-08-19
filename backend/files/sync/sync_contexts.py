@@ -3,7 +3,7 @@ import os
 from typing import List
 from api.dependencies import Dependencies
 from backend.files.excel_git import create_debug_tag, find_commit_by_message, get_short_commit_hash, git_commit, is_on_master_branch, run_git
-from backend.files.sync.locks import sim_lock_file
+from backend.files.sync.locks import LockedFile, sim_lock_file
 from backend.files.sync.sync_funcs import SAFE_COMMIT_MSG, sync_back_to_share, sync_foward_to_local
 import pythoncom
 
@@ -64,6 +64,8 @@ def SyncFowardRequestContext(dependencies: Dependencies):
 @contextmanager
 def LockFilesContext(dependencies: Dependencies, files_not_to_lock : List[str] ):
 
+    locked_files : List[LockedFile] = []
+
     with ExitStack() as stack:
 
         dependencies.cur.execute("select file_name, link from file_sync")
@@ -71,9 +73,10 @@ def LockFilesContext(dependencies: Dependencies, files_not_to_lock : List[str] )
 
             if file_name not in files_not_to_lock:
                 print("LOCKING ", link)
-                stack.enter_context( sim_lock_file(link) ) #lock all files that arent read-only, so wont get corrupted while program run
+                locked_files.append( stack.enter_context( sim_lock_file(link) ) ) 
+                #lock all files that arent read-only, so wont get corrupted while program run
 
-        yield
+        yield locked_files # yield list of locked files - so we can access them in sync.
 
 
 
@@ -89,7 +92,8 @@ def LockFilesContext(dependencies: Dependencies, files_not_to_lock : List[str] )
 
 
 #compensating action --> sync back safe_commit - excluding read_only_files - to shares
-def compensating_action(dependencies : Dependencies, safe_commit, files_not_to_sync):
+#locked_files for handles for sync back in compensating action
+def compensating_action(dependencies : Dependencies, safe_commit, files_not_to_sync, locked_files=None):
     try:
         print("early:", is_on_master_branch(dependencies.file_version_dir))
 
@@ -97,7 +101,7 @@ def compensating_action(dependencies : Dependencies, safe_commit, files_not_to_s
         run_git(["checkout", safe_commit], cwd=dependencies.file_version_dir)
 
         # Attempt compensating action to sync back (the file_version_dir which stores original share state) to share.
-        sync_back_to_share(dependencies, files_not_to_sync)
+        sync_back_to_share(dependencies, files_not_to_sync, locked_files=locked_files)
 
     except Exception as compensating_exc:
         raise RuntimeError(
@@ -110,10 +114,12 @@ def compensating_action(dependencies : Dependencies, safe_commit, files_not_to_s
         run_git(["checkout", "master"], cwd=dependencies.file_version_dir)
 
 
+
 @contextmanager
-def DangerousContext( dependencies : Dependencies, files_not_to_sync_on_fail : List[str]):
+def DangerousContext( dependencies : Dependencies, files_not_to_sync_on_fail : List[str] , locked_files=None):
 # this is a context manager for dangerous operations that may corrupt our shares.
 #since we dont have version control in share itself , in case of exception we go to safe commit(after latest sync foward)
+#locked_files for handles for sync back in compensating action
 
     if not is_on_master_branch(dependencies.file_version_dir):
         raise Exception("git pointer not set to master branch at start of DangerousContext")
@@ -131,7 +137,7 @@ def DangerousContext( dependencies : Dependencies, files_not_to_sync_on_fail : L
         yield  # Execute potentially dangerous operation
     except Exception as original_exc:
 
-        compensating_action(dependencies, safe_commit, files_not_to_sync_on_fail)
+        compensating_action(dependencies, safe_commit, files_not_to_sync_on_fail, locked_files=locked_files )
         # Re-raise original exception to propagate failure
         raise original_exc
 
