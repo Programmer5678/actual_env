@@ -12,14 +12,6 @@ from typing import List
 from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
 from backend.db.change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
-from api.models.schemas import UpdateIdsSheet
-
-class UpdateIdsSheetEncoded():
-
-    def __init__(self, c : UpdateIdsSheet):
-        self.ids = c.ids
-        self.view_name = c.view_name
-
 
 def remove_dups(what_to: List[UpdateIdsSheet]) -> List[UpdateIdsSheet]:
     """
@@ -44,14 +36,14 @@ def remove_dups(what_to: List[UpdateIdsSheet]) -> List[UpdateIdsSheet]:
 
 
 
-def change_ids_excel_table(cur, w: UpdateIdsSheetEncoded) -> ChangeIdsExcelTableResult:
+def change_ids_excel_table(cur, w: UpdateIdsSheet) -> ChangeIdsExcelTableResult:
     """
     Update the database to reflect new IDs for a given view and create any missing rows in the main table.
     change_and_validate_ids_view raises domain error if any duplicates
 
     Args:
         cur: Database cursor.
-        w (UpdateIdsSheetEncoded): Contains:
+        w (UpdateIdsSheet): Contains:
             - ids: list of IDs to set for the view (duplicates should be removed already).
             - view_name: the name of the view to update.
 
@@ -65,22 +57,20 @@ def change_ids_excel_table(cur, w: UpdateIdsSheetEncoded) -> ChangeIdsExcelTable
 
     return ChangeIdsExcelTableResult(w.ids, w.view_name, file_name)
 
-
-def change_ids_in_excel_encoded(dependencies, what_to_change: List[UpdateIdsSheetEncoded]):
+def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
     """
     For each view in the list, update the IDs in the database and then dump the updated data to
     corresponding Excel files, finally committing the changes to Git.
 
     Args:
         dependencies: dependencies.cur includes Database cursor.
-        what_to_change (List[UpdateIdsSheetEncoded]): Each item contains:
+        what_to_change (List[UpdateIdsSheet]): Each item contains:
             - ids: list of IDs for the view.
             - view_name: name of the view to update.
 
     Returns:
         str: aggregated detail message summarizing all changes.
     """
-
     results = [change_ids_excel_table(dependencies.cur, w) for w in what_to_change]
     r = ChangeIdsResponse.constructor(results)
 
@@ -90,16 +80,6 @@ def change_ids_in_excel_encoded(dependencies, what_to_change: List[UpdateIdsShee
     git_commit_based_on_dependencies(r.detail, dependencies)
 
     return r
-
-
-def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
-    what_to_change_encoded = [UpdateIdsSheetEncoded(e) for e in what_to_change]
-    return change_ids_in_excel_encoded(dependencies, what_to_change_encoded)
-
-
-    
-
-
 
 
 #for each UpdateIdsSheet get all the ids NOT in what_to_remove --> so new ids = ids in sheet - ids_to_remove

@@ -42,11 +42,11 @@ def add_missing_columns(cur, table_name: str, columns: list[str]) -> None:
     """
 
 
-    decoded_cur = execute_with_encoding ("""
+    decoded_cur = execute_with_encoding (cur, """
         SELECT column_name
         FROM information_schema.columns
         WHERE table_name = %s AND table_schema = 'public';
-    """, ( mark_sql_needs_encoding(table_name)  ,)) 
+    """, (table_name  ,)) 
     
     existing_columns = {row[0] for row in decoded_cur.fetchall()}
 
