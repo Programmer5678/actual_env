@@ -1,5 +1,6 @@
 import os
 import pytest
+from backend.db.utils import get_file_names_from_db
 from main import app
 from fastapi.testclient import TestClient
 from api.dependencies import Dependencies, get_dependencies, open_db, finish_db
@@ -96,10 +97,12 @@ def context_for_tests_local(client_no_sync, cursor_with_all_views, all_sheets_fi
 
 @pytest.fixture
 def cursor_with_all_views_and_file_sync_table(cursor_with_all_views, share_folder):
-    cursor_with_all_views.execute( "select file_name from views" )
-    file_names = set( el[0] for el in cursor_with_all_views.fetchall() )
+    
 
     cursor_with_all_views.execute("create table file_sync ( file_name varchar(100) primary key, link varchar(100) )")
+
+    file_names = get_file_names_from_db(cursor_with_all_views)
+
     for fn in file_names:
         cursor_with_all_views.execute("insert into file_sync values(%s , %s ) ", (fn, os.path.join(share_folder, fn+".xlsx")) )
 

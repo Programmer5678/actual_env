@@ -5,6 +5,9 @@
 from backend.db.mytb_db_update import create_new_rows_table_if_id_doesnt_exist
 from backend.db.db_lifecycle import *
 from backend.db.db_view_metadata_changes import change_and_validate_ids_view
+from backend.db.utils import get_file_names_matching_views
+from backend.domain_errors import ModifiedReadOnlyFile
+from backend.request_context import request_context
 from backend.view_helpers import get_ids_from_view
 from backend.files.dump_views_to_excel import dump_db_to_file
 from backend.files.excel_git import git_commit_based_on_dependencies
@@ -57,7 +60,7 @@ def change_ids_excel_table(cur, w: UpdateIdsSheet) -> ChangeIdsExcelTableResult:
 
     return ChangeIdsExcelTableResult(w.ids, w.view_name, file_name)
 
-def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
+def change_ids_in_excel_core(dependencies, what_to_change: List[UpdateIdsSheet]):
     """
     For each view in the list, update the IDs in the database and then dump the updated data to
     corresponding Excel files, finally committing the changes to Git.
@@ -80,6 +83,22 @@ def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
     git_commit_based_on_dependencies(r.detail, dependencies)
 
     return r
+
+
+def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
+
+    with request_context( dependencies ) as read_only_files:
+
+        views_to_change = [ c.view_name for c in what_to_change ]
+        files_to_change = get_file_names_matching_views(dependencies.cur, views_to_change ) 
+    
+        error_files = set(read_only_files) & set(files_to_change) #trying to change files that are read only
+        if error_files:
+            raise ModifiedReadOnlyFile(f"Trying to modify files that are read-only {error_files}")
+        
+
+        return change_ids_in_excel_core(dependencies, what_to_change)
+
 
 
 #for each UpdateIdsSheet get all the ids NOT in what_to_remove --> so new ids = ids in sheet - ids_to_remove
@@ -130,6 +149,8 @@ def add_ids_in_excel(dependencies, what_to_add: List[UpdateIdsSheet], *, allow_d
     remove_duplicates = allow_dups_in_input)  )
 
 
+
+
 def add_ids_in_excel_allow_dups_in_input(dependencies, what_to_add: List[UpdateIdsSheet]):
     """
     Convenience wrapper around add_ids_in_excel to allow duplicates in the input.
@@ -137,11 +158,25 @@ def add_ids_in_excel_allow_dups_in_input(dependencies, what_to_add: List[UpdateI
     return add_ids_in_excel(dependencies, what_to_add, allow_dups_in_input=True)
 
 
+
+
+
+
+
+
+
 def change_ids_in_excel_allow_dups_in_input(dependencies, what_to_change: List[UpdateIdsSheet]):
     """
     Wrapper to clean duplicates from input before calling change_ids_in_excel.
     """
     return change_ids_in_excel(dependencies, remove_dups(what_to_change))
+
+
+
+
+
+
+
 
 
 # Remove IDs from views (by subtracting given IDs from current ones)

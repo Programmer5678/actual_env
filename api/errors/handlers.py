@@ -177,3 +177,12 @@ def register_exception_handlers(app: FastAPI):
         )
     
     
+    @app.exception_handler(ModifiedReadOnlyFile)
+    def modified_read_only_file_handler(request: Request, exc: ModifiedReadOnlyFile):
+        return JSONResponse(
+            status_code=424,
+            content={
+                "error": exc.__class__.__name__,
+                "detail": f"Attempted to modify read-only Excel file. {str(exc)}"
+            }
+        )
