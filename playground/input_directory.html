@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Directory Picker Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        li {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Select a Directory</h1>
+
+    <form id="dirForm" action="/upload" method="post" enctype="multipart/form-data">
+        <label for="dir_input">Select a directory:</label>
+        <input type="file" id="dir_input" name="my_directory" webkitdirectory directory multiple>
+        <button type="submit">Upload</button>
+    </form>
+
+    <h2>Selected Files:</h2>
+    <ul id="fileList"></ul>
+
+    <script>
+        const dirInput = document.getElementById('dir_input');
+        const fileList = document.getElementById('fileList');
+
+        dirInput.addEventListener('change', () => {
+            fileList.innerHTML = ''; // Clear previous list
+            const files = dirInput.files;
+
+            if (files.length === 0) {
+                fileList.innerHTML = '<li>No files selected</li>';
+                return;
+            }
+
+            for (const file of files) {
+                const li = document.createElement('li');
+                li.textContent = file.webkitRelativePath || file.name;
+                fileList.appendChild(li);
+            }
+        });
+    </script>
+</body>
+</html>

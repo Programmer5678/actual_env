@@ -68,7 +68,7 @@ class ChangeColsResponse(BaseModel):
 
 
 
-# class SchemaResponse(BaseModel):
-#     up 
+class NewTable(BaseModel):
 
-
+    name : str
+    source_file_full_path : str
