@@ -10,9 +10,8 @@ from backend.domain_errors import ModifiedReadOnlyFile
 from backend.request_context import request_context
 from backend.view_helpers import get_ids_from_view
 from backend.files.dump_views_to_excel import dump_db_to_file
-from backend.files.excel_git import git_commit_based_on_dependencies
 from typing import List
-from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
+from api.models.schemas import UpdateColsSheet, UpdateIdsSheet, ChangeIdsResponse
 from backend.db.change_ids_excel_table_result_class import ChangeIdsExcelTableResult
 
 
@@ -80,23 +79,47 @@ def change_ids_in_excel_core(dependencies, what_to_change: List[UpdateIdsSheet])
     for file_name in r.get_file_names():
         dump_db_to_file(dependencies, file_name)
 
-    git_commit_based_on_dependencies(r.detail, dependencies)
-
     return r
+
+
+def check_no_readonly_files_modified_ids(dependencies, updates: List[UpdateIdsSheet], read_only_files):
+    """
+    Ensure we are not modifying any read-only files.
+    
+    Args:
+        dependencies: Object containing database cursor and other context.
+        updates: List of updates we plan to apply (each has a view_name).
+        read_only_files: Iterable of file names that must not be modified.
+    
+    Raises:
+        ModifiedReadOnlyFile: If any file that is about to be changed is read-only.
+    """
+
+    # Extract the names of all views we plan to update
+    views_to_update = [c.view_name for c in updates]
+
+    # Get all file names corresponding to these views
+    files_to_update = get_file_names_matching_views(dependencies.cur, views_to_update)
+
+    # Find intersection with read-only files
+    error_files = set(read_only_files) & set(files_to_update)
+
+    # Raise an error if we are about to modify any read-only file
+    if error_files:
+        raise ModifiedReadOnlyFile(f"Trying to modify read-only files: {error_files}")
+    
+
+
+
+
+
 
 
 def change_ids_in_excel(dependencies, what_to_change: List[UpdateIdsSheet]):
 
     with request_context( dependencies ) as read_only_files:
 
-        views_to_change = [ c.view_name for c in what_to_change ]
-        files_to_change = get_file_names_matching_views(dependencies.cur, views_to_change ) 
-    
-        error_files = set(read_only_files) & set(files_to_change) #trying to change files that are read only
-        if error_files:
-            raise ModifiedReadOnlyFile(f"Trying to modify files that are read-only {error_files}")
-        
-
+        check_no_readonly_files_modified_ids(dependencies, what_to_change, read_only_files )  
         return change_ids_in_excel_core(dependencies, what_to_change)
 
 

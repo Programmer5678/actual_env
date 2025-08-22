@@ -1,7 +1,7 @@
 
 from pydantic import BaseModel
 from typing import Any, List, Optional
-from backend.db.change_ids_excel_table_result_class import ChangeIdsExcelTableResult
+from backend.db.change_ids_excel_table_result_class import ChangeColsExcelTableResult, ChangeIdsExcelTableResult
 
 
 class RunSQLQueryRequest(BaseModel):
@@ -48,6 +48,23 @@ class ChangeIdsResponse(BaseModel):
 
     def get_file_names(self):
         return set( u.file_name for u in self.updated_ids_info )
+
+
+
+
+class UpdateColsSheet(BaseModel):
+    cols: List[str]
+    view_name: str
+
+class ChangeColsResponse(BaseModel):
+
+    updated_cols_info: ChangeColsExcelTableResult
+    detail : str
+
+    @classmethod
+    def constructor(cls, updated_cols_info: ChangeColsExcelTableResult):
+        return cls(updated_cols_info=updated_cols_info, detail=updated_cols_info.make_detail_string() )
+        
 
 
 

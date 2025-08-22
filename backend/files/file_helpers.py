@@ -136,13 +136,18 @@ def _copy_file_core(src: str, dest: str, locked_files: Optional[List['LockedFile
         None
     )
 
+    print("Locked files: ", locked_files)
+    print(dest)
+
     # Open source in binary mode
     with open(src, "rb") as src_handle:
-        
+
         if handle_for_locked_file:
             overwrite_file(src_handle, handle_for_locked_file)
 
         else:
+
+            print("trying to write to file that is not locked ", dest )
             # No locked handle; copy file + metadata normally
             shutil.copy2(src, dest)
 

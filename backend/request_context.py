@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from api.dependencies import Dependencies
 from backend.files.sync.sync_contexts import DangerousContext, LockFilesContext, SyncFowardRequestContext
-from backend.files.sync.sync_funcs import sync_back_to_share, sync_foward_to_local
+from backend.files.sync.sync_funcs import sync_back_to_share, sync_forward_to_local
 
 
 
@@ -21,10 +21,11 @@ def request_context(dependencies : Dependencies):
         # Uses SyncFowardRequestContext to wrap changes in git commits (with rollback/debugging support).
         with SyncFowardRequestContext(dependencies) :
 
-            read_only_files = sync_foward_to_local(dependencies)
+            read_only_files = sync_forward_to_local(dependencies)
 
             # #this locks files we may modify(files that arent read only)
             with LockFilesContext(dependencies, files_not_to_lock=read_only_files) as locked_files:
+                print("Locked: ", locked_files)
                 yield read_only_files
 
                 with DangerousContext(dependencies, files_not_to_sync_on_fail=read_only_files, locked_files=locked_files):

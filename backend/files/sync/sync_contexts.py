@@ -4,7 +4,7 @@ from typing import List
 from api.dependencies import Dependencies
 from backend.files.excel_git import create_debug_tag, find_commit_by_message, get_short_commit_hash, git_commit, is_on_master_branch, run_git
 from backend.files.sync.locks import LockedFile, sim_lock_file
-from backend.files.sync.sync_funcs import SAFE_COMMIT_MSG, sync_back_to_share, sync_foward_to_local
+from backend.files.sync.sync_funcs import SAFE_COMMIT_MSG, sync_back_to_share, sync_forward_to_local
 import pythoncom
 
 

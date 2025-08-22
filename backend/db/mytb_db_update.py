@@ -36,3 +36,44 @@ def create_new_rows_table_if_id_doesnt_exist(cur, ids):
 
     # can get all the ids and then check which ids arent there then insert.
     # but again performance isnt important so fuck it
+
+        
+def create_new_cols_table_if_they_dont_exist(cur, table_name: str, columns: list[str]) -> None:
+    """
+    Adds missing columns to the given PostgreSQL table.
+    Assumes all columns are VARCHAR(100).
+
+    Args:
+        cur: A DB cursor.
+        table_name: The name of the target table.
+        columns: A list of column names to ensure exist in the table.
+    """
+
+
+    decoded_cur = execute_with_encoding (cur, """
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_name = %s AND table_schema = 'public';
+    """, (table_name  ,))
+
+
+    existing_columns = {row[0] for row in decoded_cur.fetchall()}
+
+    # Find and add new columns
+    new_columns = [col for col in columns if col not in existing_columns]
+
+    # print(existing_columns, columns, new_columns)
+
+    for col in new_columns:
+        alter_sql = sql.SQL("ALTER TABLE {table} ADD COLUMN {column} VARCHAR(100);").format( 
+            table=sql.Identifier(  table_name  ),
+            column=sql.Identifier(  mark_sql_needs_encoding(col)  )
+        )
+        execute_with_encoding(cur, alter_sql)
+        # print(f"Added column: {col}")
+
+    # if not new_columns:
+    #     print("No new columns to add.")
+
+    return new_columns
+

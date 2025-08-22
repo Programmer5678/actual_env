@@ -8,7 +8,6 @@ from backend.db.db_view_metadata_changes import change_and_validate_ids_view
 from backend.df.reformat_df import *
 from openpyxl import load_workbook
 import backend.files.excel_git as excel_git
-from backend.files.excel_git import git_commit_based_on_dependencies
 from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
 from backend.db.get_view_names_of_file_from_views_table import get_view_names_of_file_from_views_table
@@ -136,8 +135,6 @@ def dump_views_and_table(dependencies, file_names):
         dump_db_to_file(dependencies, file_name) #these are the user excels. these are the excels users can see change etc.
 
     dump_view_to_file(dependencies, "mytb",  "mytb", encode=False )
-
-    # git_commit_based_on_dependencies("whats up! commit message!", dependencies)
 
 
 

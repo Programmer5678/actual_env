@@ -1,7 +1,8 @@
 # api/routes/ids.py
 from fastapi import APIRouter, status, Depends
 from typing import List
-from api.models.schemas import UpdateIdsSheet, ChangeIdsResponse
+from api import dependencies
+from api.models.schemas import ChangeColsResponse, UpdateColsSheet, UpdateIdsSheet, ChangeIdsResponse
 from backend.db.db_lifecycle import execute_func_that_accesses_db
 from backend.services.handle_update_ids_requests import (
     change_ids_in_excel,
@@ -46,3 +47,9 @@ change_ids_allow_dups_route = create_id_route_handler(
 add_ids_allow_dups_route = create_id_route_handler(
     add_ids_in_excel_allow_dups_in_input, "PUT", "/add_ids_allow_dups_in_input"
 )
+
+
+
+
+
+

@@ -18,7 +18,7 @@ from backend.files.fn_to_excel_fn import file_name_to_excel_file_name
 
 from api.dependencies import Dependencies
 from backend.files.sync.sync_contexts import LockFilesContext, DangerousContext, SyncFowardRequestContext
-from backend.files.sync.sync_funcs import sync_back_to_share, sync_foward_to_local
+from backend.files.sync.sync_funcs import sync_back_to_share, sync_forward_to_local
 from backend.view_helpers import get_all_views_from_views_table
 from tests.fixtures.file_related_fixtures.sheet_classes import Sheet
 

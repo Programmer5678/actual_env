@@ -64,8 +64,12 @@ def is_encoded_string(s):
     return isinstance(s, str) and "_xxx_" in s
 
 def decode_sql_safe_if_encoded(s):
-    
-    return decode_sql_safe(s) if is_encoded_string(s) else s
+
+    try:
+        return decode_sql_safe(s) if is_encoded_string(s) else s
+    except:
+        raise Exception(f"failed decode {s}")
+
 
 # 6. Debug helper
 def debug_translation(s):

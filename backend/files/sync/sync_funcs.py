@@ -9,7 +9,7 @@ from backend.files.sync.locks import is_file_locked
 
 SAFE_COMMIT_MSG = "finished sync foward to local based on file_sync table from files in share to file_version_dir directory"
 
-def sync_foward_to_local(dependencies: Dependencies):
+def sync_forward_to_local(dependencies: Dependencies):
     # Syncs files from the shared location to `file_version_dir` based on entries in `file_sync` SQL table.
     
     remove_non_git_files(dependencies.file_version_dir)
@@ -31,6 +31,7 @@ def sync_foward_to_local(dependencies: Dependencies):
         if is_file_locked(link):
             read_only_files.append( file_name ) # track read-only files and make sure they are not modified....
 
+
         dest = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
         safe_copy_file(link, dest)
 
@@ -48,6 +49,8 @@ def sync_foward_to_local(dependencies: Dependencies):
 # and sync in other direction
 # Ignore files in files_not_to_sync. they arent synced back, likely because they are read-only
 def sync_back_to_share(dependencies: Dependencies, files_not_to_sync : List[str], locked_files=None):
+
+    print("In sync back: ", locked_files)
 
     dependencies.cur.execute("select file_name, link from file_sync")
 

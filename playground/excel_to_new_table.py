@@ -6,6 +6,7 @@ import pandas as pd
 from api.dependencies import get_db
 from backend.db.db_lifecycle import finish_db, open_db
 from backend.db.db_view_metadata_changes import create_empty_view, create_view
+from backend.db.mytb_db_update import create_new_cols_table_if_they_dont_exist
 from backend.df.reformat_df import reformat_df
 from backend.files.legal_excel import validate_excel_legal
 from backend.view_info import ViewInfo  # psycopg3
@@ -30,41 +31,6 @@ def get_cur():
     finally:
         finish_db(conn, cur)
 
-def add_missing_columns(cur, table_name: str, columns: list[str]) -> None:
-    """
-    Adds missing columns to the given PostgreSQL table.
-    Assumes all columns are VARCHAR(100).
-
-    Args:
-        cur: A DB cursor.
-        table_name: The name of the target table.
-        columns: A list of column names to ensure exist in the table.
-    """
-
-
-    decoded_cur = execute_with_encoding (cur, """
-        SELECT column_name
-        FROM information_schema.columns
-        WHERE table_name = %s AND table_schema = 'public';
-    """, (table_name  ,)) 
-    
-    existing_columns = {row[0] for row in decoded_cur.fetchall()}
-
-    # Find and add new columns
-    new_columns = [col for col in columns if col not in existing_columns]
-
-
-
-    for col in new_columns:
-        alter_sql = sql.SQL("ALTER TABLE {table} ADD COLUMN {column} VARCHAR(100);").format( 
-            table=sql.Identifier(  mark_sql_needs_encoding(table_name)  ),
-            column=sql.Identifier(  mark_sql_needs_encoding(col)  )
-        )
-        execute_with_encoding(cur, alter_sql)
-        print(f"Added column: {col}")
-
-    if not new_columns:
-        print("No new columns to add.")
 
         
 
@@ -96,6 +62,5 @@ with get_cur() as cur:
             view_info = ViewInfo.create(name = sheet_name , col_names=columns, ids=[], file_name=file_name )
 
             # === Step 2: Connect to PostgreSQL and fetch existing columns ===
-            add_missing_columns(cur, TABLE_NAME, columns)
+            create_new_cols_table_if_they_dont_exist(cur, TABLE_NAME, columns)
             create_view(cur, view_info)
-
