@@ -1,7 +1,9 @@
 
 
 import errno
+import os
 import shutil
+from urllib.request import FileHandler
 
 from backend.domain_errors import FileCopyError, FileLockedError, FileMissingError, FilePermissionError
 from backend.files.sync.locks import LockedFile
@@ -104,15 +106,23 @@ from typing import List, Optional
 
 
 
-import shutil
-import os
-from typing import List
 
-# --- Custom Exceptions ---
-class FileMissingError(Exception): pass
-class FileLockedError(Exception): pass
-class FilePermissionError(Exception): pass
-class FileCopyError(Exception): pass
+
+
+
+
+def overwrite_file(src_handle: FileHandler, dest_handle: FileHandler):
+
+    src_handle.seek(0)
+    dest_handle.seek(0)
+
+    dest_handle.write(src_handle.read()) # Copy all content from source to destination
+    dest_handle.truncate() # Remove any leftover bytes in destination
+    dest_handle.flush() # Flush Python buffers to OS
+    os.fsync( dest_handle.fileno() ) # Flush OS buffers to physical disk
+
+    shutil.copystat(src_handle.name, dest_handle.name)
+
 
 def _copy_file_core(src: str, dest: str, locked_files: Optional[List['LockedFile']] = None):
     """
@@ -128,14 +138,18 @@ def _copy_file_core(src: str, dest: str, locked_files: Optional[List['LockedFile
 
     # Open source in binary mode
     with open(src, "rb") as src_handle:
+        
         if handle_for_locked_file:
-            # Copy contents into the locked handle
-            shutil.copyfileobj(src_handle, handle_for_locked_file)
-            # Copy metadata manually
-            shutil.copystat(src, dest)
+            overwrite_file(src_handle, handle_for_locked_file)
+
         else:
             # No locked handle; copy file + metadata normally
             shutil.copy2(src, dest)
+
+
+
+
+
 
 
 def safe_copy_file(src: str, dest: str, locked_files: Optional[List['LockedFile']] = None):
