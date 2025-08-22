@@ -58,16 +58,18 @@ def test_change_ids(context_for_tests_local: ContextForTests, ids_changes):
 # Sends POST request to /add_ids
 # Verifies response adds IDs correctly (with duplicates error check)
 @pytest.mark.parametrize("ids_additions", add_ids_test_cases)
-def test_add_ids(context_for_tests_local: ContextForTests, ids_additions):
+def test_add_ids(context_for_tests_share_with_sync: ContextForTests, ids_additions):
+
+
     request_input = ApiRequestInput.create_update_ids(
-        context_for_tests_local=context_for_tests_local,
+        context_for_tests_local=context_for_tests_share_with_sync,
         api_method="post",
         api_url="/add_ids",
         ids_updates=ids_additions
     )
 
     run_update_ids_test(
-        context_for_tests_local=context_for_tests_local,
+        context_for_tests_local=context_for_tests_share_with_sync,
         inputs_to_calc_response_validation=make_inputs_to_calc_response_validation(
             ids_additions,
             compute_fn=convert_what_to_add_to_what_to_change,
