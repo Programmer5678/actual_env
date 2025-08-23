@@ -16,7 +16,7 @@ from backend.request_context import request_context
 def check_no_readonly_files_is_modified_cols(dependencies, update: UpdateColsSheet, read_only_files):
 
     # Extract the names of all views we plan to update
-    file_to_update = list(get_file_names_matching_views(dependencies.cur, [update.view_name] ))[0]
+    file_to_update = list(get_file_names_matching_views(dependencies.cur, [update.view_name] )) [0]
 
     if file_to_update in read_only_files:
         raise ModifiedReadOnlyFile(f"Trying to modify read-only file: {file_to_update}")
@@ -40,7 +40,7 @@ def change_cols_in_excel_core ( what_to_change: UpdateColsSheet, dependencies: D
 # change to cols in excel
 def change_cols_in_excel(what_to_change: UpdateColsSheet, dependencies: Dependencies):
     
-    with request_context( dependencies ) as read_only_files: # open request context - sync foward, lock, sync backe tc.
+    with request_context( dependencies ) as read_only_files: # open request context - sync foward, lock, sync back etc.
         check_no_readonly_files_is_modified_cols(dependencies, what_to_change, read_only_files )   
         # make sure we arent trying to modify read-only files
         return change_cols_in_excel_core(what_to_change, dependencies ) 

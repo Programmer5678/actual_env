@@ -79,3 +79,39 @@ class FileLockedError(FileCopyError):
 class ModifiedReadOnlyFile(Exception):
     "attempting to modify(as result of api request) a read-only file"
     pass
+
+
+
+
+
+
+
+# Domain errors for new_views module
+
+class MissingFilePathError(Exception):
+    """Raised when creating_new_file=True but no file path is provided."""
+    pass
+
+class InvalidExcelFileSuffixError(Exception):
+    """Raised when the file suffix is not .xlsx."""
+    pass
+
+class InvalidAbsolutePathError(Exception):
+    """Raised when the provided path is not absolute."""
+    pass
+
+class FileAlreadyExistsError(Exception):
+    """Raised when trying to create a file that already exists."""
+    pass
+
+class DuplicateLocalFileError(Exception):
+    """Raised when the local file name already exists in file_sync."""
+    pass
+
+class DuplicateSheetError(Exception):
+    """Raised when a sheet name already exists in another file."""
+    pass
+
+class FileValidationError(Exception):
+    """Generic error when path validation fails unexpectedly."""
+    pass
