@@ -1,5 +1,4 @@
 import os
-from fastapi import APIRouter, Depends, status
 from api.dependencies import Dependencies, get_dependencies
 from api.models.schemas import NewViews
 from backend.db.db_view_metadata_changes import create_view

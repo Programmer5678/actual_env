@@ -76,3 +76,8 @@ class NewViews(BaseModel):
     creating_new_file: bool #creating new file - in this case - new_source_file_full_path is passed in
     new_source_file_full_path : Optional[str] = None # if creating new file -  the actual source file path
     
+
+class DeleteViews(BaseModel):
+    
+    names : List[str]
+    local_file_name : str # the name inside file_version_dir - stored locally in our computer
