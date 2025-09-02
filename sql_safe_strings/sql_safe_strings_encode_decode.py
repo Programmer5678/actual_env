@@ -83,15 +83,11 @@ def debug_translation(s):
     }
 
 
+a = "רמת מומחיות עיסוק"
+b = encode_to_sql_safe(a)
+c = decode_sql_safe(b)
 
-
-
-
-
-
-
-
-
+print(f"a : {a}, b: {b}, c: {c}")
 
 
 
