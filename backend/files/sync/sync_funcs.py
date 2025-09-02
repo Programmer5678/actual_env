@@ -21,7 +21,9 @@ def sync_forward_to_local(dependencies: Dependencies):
 
     print("file sync pairings ",  file_sync_pairings)
 
-    for (file_name, link) in file_sync_pairings:
+    for el in file_sync_pairings:
+
+        [file_name, link] = list(el.values())
 
         try: 
             open(link, "r")
@@ -56,7 +58,10 @@ def sync_back_to_share(dependencies: Dependencies, files_not_to_sync : List[str]
 
     # print( "before sync back - ", os.listdir(dependencies.file_version_dir) )
 
-    for (file_name, link) in list(dependencies.cur.fetchall()):
+    for row in list(dependencies.cur.fetchall()):
+
+        (file_name, link) = (row['file_name'], row['link'])
+
         if file_name not in files_not_to_sync:
             src = file_name_to_excel_file_name(file_name, dependencies.file_version_dir)
 

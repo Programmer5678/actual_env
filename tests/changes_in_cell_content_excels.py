@@ -34,7 +34,7 @@ class AllChangeInCellContentExcels:
         # --> for example we may have ChangeValue sheet_name = view1, cell_value=val1
         # and ChangeValue sheet_name = view2, cell_value=val2 (these are inconsistent changes
         # and will be handled by ExpectedChangesInCellContentAfterUpdateDB._check_consistent)
-        # so both stored in val[ TargetCell(id=1, col_name="col1" for exampe) ] = 
+        # so both stored in val[ TargetCell(id=1, col_name="עמודה 1" for exampe) ] = 
         # { ChangeValue(sheet_name='view1', cell_value = 'val1'), ChangeValue(sheet_name='view2', cell_value = 'val2') }
         self.val: DefaultDict[TargetCell, Set[ChangeValue]] = defaultdict(set)
         

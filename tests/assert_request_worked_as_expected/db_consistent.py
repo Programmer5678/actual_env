@@ -12,7 +12,7 @@ def get_col_names_from_table_or_view(cur, name):
                 """, ( mark_sql_needs_encoding(name) ,)) 
     
 
-    return set(r.column_name for r in decoded_cur.fetchall())
+    return set(r["column_name"] for r in decoded_cur.fetchall())
     
 # get number of views from information_schema. table_type=view --> only views. 
 # table_schema = public --> only the views with our current schema
@@ -54,7 +54,7 @@ def are_db_listings_in_views_table_consistent(cur):
 
         decoded_cur = execute_with_encoding( cur,
                          sql.SQL("select id from {view_name}").format(view_name=sql.Identifier( mark_sql_needs_encoding(row.name)  ))) 
-        ids = set(r.id for r in decoded_cur.fetchall())
+        ids = set(r["id"] for r in decoded_cur.fetchall())
 
         if ids != set(row.ids):
             print("row.name inconsistency between: ", ids, " and ", set(row.ids) )
@@ -63,7 +63,7 @@ def are_db_listings_in_views_table_consistent(cur):
     return True
 
 
-#assert consistency in in of itself. not in relation to fixtures, files. 
+#assert consistency in of itself. not in relation to fixtures, files. 
 #Just that views table matches the actual views
 def assert_db_consistent(cur):
     assert is_num_views_consistent_db(cur) #this test is crucial because otherwise it may think view exists

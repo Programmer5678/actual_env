@@ -84,7 +84,7 @@ def ensure_view_names_unique(new_views: NewViews, dependencies: Dependencies):
         )
         query_res = dependencies.cur.fetchone()
         if query_res:
-            file_name = query_res.file_name
+            file_name = query_res["file_name"]
             raise DuplicateSheetError(
                 f"Trying to create sheet {view_name} that already exists in {file_name}. "
                 "Please use a different name"

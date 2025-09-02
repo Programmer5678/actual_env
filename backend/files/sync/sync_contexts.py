@@ -69,7 +69,9 @@ def LockFilesContext(dependencies: Dependencies, files_not_to_lock : List[str] )
     with ExitStack() as stack:
 
         dependencies.cur.execute("select file_name, link from file_sync")
-        for (file_name, link) in list(dependencies.cur.fetchall()):
+        for row in dependencies.cur.fetchall():
+
+            (file_name, link) = (row['file_name'], row['link'])
 
             if file_name not in files_not_to_lock:
                 print("LOCKING ", link)

@@ -7,7 +7,7 @@ from sql_safe_strings.sql_safe_strings_db_queries import execute_with_encoding, 
 def assert_match_sheet_fixture_file_name_and_db_file_name(cursor, view_info_fixture):
     cursor.execute("select file_name from views where name = %s", (view_info_fixture.name, ))
     r = cursor.fetchone()
-    assert r and view_info_fixture.file_name == r[0]
+    assert r and view_info_fixture.file_name == list(r.values())[0]
 
 # get the views dataframe from the db
 def get_view_df_from_db(cursor, view_name):

@@ -2,7 +2,7 @@ from typing import List, Set, Tuple
 import pandas as pd
 import psycopg
 from api.dependencies import Dependencies
-from backend.df.df_helpers import compare_dataframes_sorted
+from backend.df.df_helpers import compare_dataframes_sorted, create_df_from_list_dicts
 from backend.domain_errors import SchemaAlreadyCreatedError, SchemaDoesNotExistError
 from backend.files.dump_views_to_excel import dump_views, dump_views_and_table, get_view_from_db
 from backend.view_helpers import get_all_views_from_views_table
@@ -168,7 +168,7 @@ def get_views_and_df_from_schema(dependencies: Dependencies):
     rows = decoded_cur.fetchall()
     col_names = [desc[0] for desc in decoded_cur.description] 
 
-    table_df = pd.DataFrame(rows, columns=col_names)
+    table_df = create_df_from_list_dicts(rows, col_names)
 
     result = [
         (v, extract_view_df_from_table_df(view=v, table_df=table_df))

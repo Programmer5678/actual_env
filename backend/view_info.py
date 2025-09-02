@@ -104,7 +104,7 @@ class ViewInfo:
         )
 
         cur.execute(query, (self.name,))
-        row = cur.fetchone()._asdict()
+        row = cur.fetchone()
 
         for key, value in row.items():
             setattr(self, key, value)

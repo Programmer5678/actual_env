@@ -55,7 +55,7 @@ def change_ids_excel_table(cur, w: UpdateIdsSheet) -> ChangeIdsExcelTableResult:
     create_new_rows_table_if_id_doesnt_exist(cur, w.ids)
     change_and_validate_ids_view(cur, w.ids, w.view_name) 
     cur.execute("select file_name from views where name = %s", (w.view_name,))
-    file_name = cur.fetchone()[0]
+    file_name = list(cur.fetchone().values())[0]
 
     return ChangeIdsExcelTableResult(w.ids, w.view_name, file_name)
 

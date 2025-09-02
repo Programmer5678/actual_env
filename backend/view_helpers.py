@@ -9,7 +9,7 @@ def get_ids_from_view(cur, view_name):
 
     
     cur.execute("select ids from views where name = %s", (view_name,))
-    return cur.fetchone()[0]
+    return list(cur.fetchone().values())[0]
 
 # Raise if a list contains duplicates, with a specific label for the item type
 def validate_no_duplicates(items, item_label, view_name):   
@@ -46,10 +46,10 @@ def convert_db_row_to_view_info(row, file_version_dir) -> ViewInfo:
     - Copies all attributes from the row into the ViewInfo instance.
     - Sets the file version directory on the ViewInfo.
     """
-    res = ViewInfo(row.name, WhatToFill(col_names=False, ids=False, file_name=False))
+    res = ViewInfo(row["name"], WhatToFill(col_names=False, ids=False, file_name=False))
 
     # Copy all columns from the row dict to the ViewInfo instance
-    for k, v in row._asdict().items():
+    for k, v in row.items():
         setattr(res, k, v)
 
     # Set the directory where Excel files versions are stored

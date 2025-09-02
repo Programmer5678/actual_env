@@ -71,7 +71,7 @@ def validate_no_double_changes(original_row, changed_cols, relevant_values, cur,
             (cur_id,)
         )
 
-        current_val_in_db = decoded_cur.fetchone()[0]
+        current_val_in_db = list(decoded_cur.fetchone().values())[0]
         original_val = original_row[col].values[0]
 
         if (

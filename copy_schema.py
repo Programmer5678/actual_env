@@ -58,7 +58,7 @@ def get_tables_in_schema(conn, schema_name):
             "SELECT tablename FROM pg_tables WHERE schemaname = %s",
             (schema_name,),
         )
-        tables = [row[0] for row in cur.fetchall()]
+        tables = [list( row.values() )[0] for row in cur.fetchall()]
     return tables
 
 

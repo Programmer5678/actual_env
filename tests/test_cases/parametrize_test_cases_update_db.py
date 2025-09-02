@@ -20,39 +20,39 @@ simple_single_cell_change = AllChangeInCellContentExcels({
 
 # Changing same cell multiple sheets of same file — view1 and view2 of file1
 multi_sheet_same_file_change = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 
 # Duplicate case of multi sheet same file (kept for exact 14 test cases)
 multi_sheet_same_file_change_duplicate = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 
 # Changing same cell everywhere
 change_everywhere = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
 })
 
 # Changing multiple cells at same time
 multi_cell_change = AllChangeInCellContentExcels({
     ChangeInCellContentExcel(id=1, col_name="col5", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW3_NAME, cell_value="CHANGE"),
 })
 
 # Changing to Hebrew
 hebrew_change = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Changing to blank (deleting a cell)
 blank_change = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW3_NAME, cell_value=""),
 })
 
 # Changing from blank to "CHANGE"
@@ -62,28 +62,28 @@ from_blank_to_value = AllChangeInCellContentExcels({
 
 # Extra spaces in cell — should be consistent and return success
 extra_spaces_in_cell = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="        CHANGE          "),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW1_NAME, cell_value="        CHANGE          "),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
 })
 
 # Inconsistent changes — 409 conflict
 inconsistent_conflict_1 = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Inconsistent changes — 409 conflict + change everywhere
 inconsistent_conflict_everywhere = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW3_NAME, cell_value="שינוי"),
 })
 
 # Inconsistent changes — 409 conflict + change everywhere + change to blank
 inconsistent_conflict_blank = AllChangeInCellContentExcels({
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
-    ChangeInCellContentExcel(id=1, col_name="col1", sheet_name=VIEW3_NAME, cell_value=""),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW1_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW2_NAME, cell_value="CHANGE"),
+    ChangeInCellContentExcel(id=1, col_name="עמודה 1", sheet_name=VIEW3_NAME, cell_value=""),
 })
 
 # Inconsistent changes — 409 conflict + different cells
@@ -144,13 +144,13 @@ update_and_remove_sheets_test_cases = [
 modify_sheet_cols_test_cases = [
     [],  # no cols :()
     ["supposed", "to", "fuck", "this", "up", "id"],  # id should be first
-    ["col5", "col1", "col2", "id"],  # id should be first
+    ["col5", "עמודה 1", "col2", "id"],  # id should be first
     ["id", "wrong col", "another wrong col"],  # wrong column
-    ["id", "col5", "col1", "col2", "extra col"],  # extra column
-    ["   ", "col5", "col1", "col2"],  # blank column at start
-    ["id", "", "col5", "col1", "col2"],  # blank column
+    ["id", "col5", "עמודה 1", "col2", "extra col"],  # extra column
+    ["   ", "col5", "עמודה 1", "col2"],  # blank column at start
+    ["id", "", "col5", "עמודה 1", "col2"],  # blank column
     pytest.param(
-        ["id", "col5", "col1", "col2", "", "", "   "], # empty string in end (should be no problem) vs empty string in middle (should fuck everythin up :O )
+        ["id", "col5", "עמודה 1", "col2", "", "", "   "], # empty string in end (should be no problem) vs empty string in middle (should fuck everythin up :O )
         marks=pytest.mark.xfail(reason="Trailing blank columns"),
     ),
 ]

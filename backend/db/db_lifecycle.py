@@ -2,7 +2,7 @@ import psycopg
 from psycopg import sql
 import os
 from dotenv import load_dotenv
-from psycopg.rows import namedtuple_row
+from psycopg.rows import dict_row
 
 
 load_dotenv()
@@ -22,7 +22,7 @@ def open_db(db_name):
     )
 
     # Create a cursor to execute SQL
-    cur = conn.cursor(row_factory=namedtuple_row)
+    cur = conn.cursor(row_factory=dict_row)
 
     # cur.execute("SELECT column_name, data_type, is_nullable from information_schema.columns where table_name='mytb'")
 

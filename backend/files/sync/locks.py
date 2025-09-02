@@ -522,6 +522,7 @@ class LockedFile(NamedTuple):
 @contextmanager
 def sim_lock_file(filepath):
 
+
     with open(filepath, "rb+") as f:
         portalocker.lock(f, portalocker.LOCK_EX)
         yield LockedFile(path=filepath, handle=f)

@@ -1,9 +1,13 @@
+from ast import Dict
 import pandas as pd
 from typing import List, Set
 
 #compares the df's substantially
 #we dont care about index, dont care about order of rows, order of columns!
 def compare_dataframes_sorted(df1, df2):
+
+
+    print(df1, "\n", df2)
 
     df1_sorted_cols = df1[sorted(df1.columns)]
     df2_sorted_cols = df2[sorted(df2.columns)]
@@ -72,7 +76,7 @@ def build_rows_with_only_ids_filled(new_ids: List[int], column_names: List[str])
         row = template.copy()
         row["id"] = id_
         rows.append(row)
-    return pd.DataFrame(rows)   
+    return create_df_from_list_dicts(rows, column_names )
 
 
 
@@ -109,6 +113,11 @@ def add_empty_rows_for_new_ids(df: pd.DataFrame, updated_ids: List[int]) -> pd.D
     df_with_new_rows_appended = pd.concat([df, new_rows], ignore_index=True)
 
     return df_with_new_rows_appended.set_index('id').loc[all_ids].reset_index() # preserve order of updated_ids
+
+
+
+def create_df_from_list_dicts(rows : List[Dict], cols):
+    return pd.DataFrame(rows) if rows else pd.DataFrame(columns=cols) # handle case with 0 rows so that even df with no rows has correct columns
 
 
 

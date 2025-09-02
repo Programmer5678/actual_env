@@ -9,7 +9,7 @@ def view1(file1_name):
         name=VIEW1_NAME,
         file_name=file1_name,
         ids=[6, 1, 4],
-        col_names=["id", "col5", "col1", "col2"]
+        col_names=["id", "col5", "עמודה 1", "col2"]
     )
 
 @pytest.fixture(scope="session")
@@ -19,7 +19,7 @@ def view2(file1_name):
         name=VIEW2_NAME,
         file_name=file1_name,
         ids=[1, 6, 7],
-        col_names=["id", "col1", "col2", "col3"]
+        col_names=["id", "עמודה 1", "col2", "col3"]
     )
 
 @pytest.fixture(scope="session")
@@ -29,7 +29,7 @@ def view3(file2_name):
         name=VIEW3_NAME,
         file_name=file2_name,
         ids=[1, 4, 8],
-        col_names=["id", "col1", "col2", "col5", "col8"]
+        col_names=["id", "עמודה 1", "col2", "col5", "col8"]
     )
 
 @pytest.fixture(scope="session")
@@ -39,5 +39,5 @@ def view4(file3_name):
         name="view4",
         file_name=file3_name,
         ids=[],
-        col_names=["id", "col1"]
+        col_names=["id", "עמודה 1"]
     )

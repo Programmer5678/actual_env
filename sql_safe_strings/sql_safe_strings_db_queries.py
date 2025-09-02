@@ -19,23 +19,30 @@ class DecodedCursorResult:
         )
         self.rowcount = cursor.rowcount
 
-    def get_namedtuple_class(self):
-        decoded_col_names = [ desc[0] for desc in self.description ]
-        return namedtuple('ROW', decoded_col_names )
+    # def get_namedtuple_class(self):
+    #     decoded_col_names = [ desc[0] for desc in self.description ]
+    #     return namedtuple('ROW', decoded_col_names )
 
 
     def fetchall(self):
+
+        # return self._cur.fetchall()
+
         rows = self._cur.fetchall()
-        return [
-            self.get_namedtuple_class() ( *(decode_sql_safe_if_encoded(cell) for cell in row) )
-            for row in rows
-        ]
+        return [ { decode_sql_safe_if_encoded(c) : decode_sql_safe_if_encoded(v) for c,v in row.items() }  for row in rows ]
+        # return [
+        #     self.get_namedtuple_class() ( *(decode_sql_safe_if_encoded(cell) for cell in row) )
+        #     for row in rows
+        # ]
 
     def fetchone(self):
         row = self._cur.fetchone()
         if row is None:
             return None
-        return self.get_namedtuple_class() ( *(decode_sql_safe_if_encoded(cell) for cell in row) )
+        
+        return { decode_sql_safe_if_encoded(c) : decode_sql_safe_if_encoded(v) for c,v in row.items() } 
+        # return self.get_namedtuple_class() ( *(decode_sql_safe_if_encoded(cell) for cell in row) )
+    
 
 
 # this is how we mark that string need sql encoding inside execute_with_encoding. 
