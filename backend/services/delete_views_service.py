@@ -16,7 +16,7 @@ def validate_views_exist(
         (delete_views.names,)  # a list or tuple works here
     )
 
-    count = dependencies.cur.fetchone()[0]
+    count = list(dependencies.cur.fetchone().values())[0]
     if count != len(delete_views.names):
         raise Exception("passed in views that dont even exist")
 

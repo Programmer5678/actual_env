@@ -57,7 +57,7 @@ def create_new_cols_table_if_they_dont_exist(cur, table_name: str, columns: list
     """, (table_name  ,))
 
 
-    existing_columns = {row[0] for row in decoded_cur.fetchall()}
+    existing_columns = {list(row.values())[0] for row in decoded_cur.fetchall()}
 
     # Find and add new columns
     new_columns = [col for col in columns if col not in existing_columns]
