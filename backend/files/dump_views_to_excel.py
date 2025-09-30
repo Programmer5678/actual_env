@@ -72,6 +72,7 @@ def get_mytb_from_db(cur):
 
 def decode_and_dump_df_to_excel(df, writer, sheet_name=None, index=False):
 
+<<<<<<< HEAD
 
     # decoded_df = df.copy() # decode_sql_safe(df)
     # decoded_df.columns = [ decode_sql_safe(c) for c in decoded_df.columns ]
@@ -82,6 +83,10 @@ def decode_and_dump_df_to_excel(df, writer, sheet_name=None, index=False):
     # else:
     #     decoded_df.to_excel(writer, index=False)
 
+=======
+    decoded_df = df.copy() # decode_sql_safe(df)
+    decoded_df.columns = [ decode_sql_safe(c) for c in decoded_df.columns ]
+>>>>>>> master
 
     if sheet_name: 
         df.to_excel(writer, sheet_name=sheet_name, index=False)
@@ -110,6 +115,7 @@ def dump_view_to_file(dependencies, view_name, file_name, encode=True):
 def dump_views_with_pd_excel_writer(cur, view_names, writer):
     for view_name in view_names:
         df = get_view_from_db(cur, view_name)
+        # print(df)
         decode_and_dump_df_to_excel(df, writer, sheet_name=view_name, index=False)
 
 
@@ -121,8 +127,23 @@ def dump_db_to_file(dependencies, file_name):
     # if is_file_locked(excel_file_name):
     #     raise Exception(f"excel file {excel_file_name} is locked")
 
+
+    dependencies.cur.execute("select * from views")
+    print(dependencies.cur.fetchall())
+
+    dependencies.cur.execute('select * from "view1_xxx_dmlldzE"')
+    print(dependencies.cur.fetchall())
+
+    exit(-1)
+
     with pd.ExcelWriter(excel_file_name, engine='openpyxl', mode='w') as writer:
+        dummy_df = pd.DataFrame()
+        dummy_df.to_excel(writer, sheet_name="Dummy", index=False)
         dump_views_with_pd_excel_writer(dependencies.cur, view_names, writer)
+        exit(-1)
+        print(excel_file_name)
+
+    
 
     change_excel_file_from_ltr_to_rtl(excel_file_name)
 

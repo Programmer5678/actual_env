@@ -59,6 +59,7 @@ def client_sync(cursor_with_all_views, file_version_dir_tests):
     with ctx() as client:
         yield client
 
+
 # Fixture to provide a FastAPI test client with overridden dependencies
 # this client has no sync dependency - so we dont test sync from share folder to local rather test directly on local
 @pytest.fixture
@@ -69,6 +70,12 @@ def client_no_sync(cursor_with_all_views, file_version_dir_tests):
     # open it and yield the created client 
     with ctx() as client:
         yield client
+
+
+
+
+
+
 
 
 @dataclass
@@ -112,6 +119,9 @@ def cursor_with_all_views_and_file_sync_table(cursor_with_all_views, share_folde
     # print( "This is the result: ", cursor_with_all_views.fetchall() )
 
     return cursor_with_all_views
+
+
+
 
 #this is a context WITH sync. we pass the share_folder - the directory of the share 
 # as dir to create files for tests in, and the client_sync 

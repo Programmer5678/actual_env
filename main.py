@@ -26,4 +26,4 @@ app.include_router(delete_views.router)
 
 
 # Register custom error handlers
-register_exception_handlers(app)
+# register_exception_handlers(app)

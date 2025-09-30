@@ -1,7 +1,7 @@
 
 from collections import namedtuple
 import re
-
+import base64
 from sql_safe_strings.sql_safe_strings_encode_decode import  decode_sql_safe_if_encoded, encode_to_sql_safe
 
 #This is result of a cursor execute on view. the column names must be decoded on any call to fetchall/fetchone / description.
@@ -47,7 +47,7 @@ class DecodedCursorResult:
 
 # this is how we mark that string need sql encoding inside execute_with_encoding. 
 def mark_sql_needs_encoding(s):
-    return "NEED_ENCODING_START" + s + "NEED_ENCODING_END"
+    return "NEED_ENCODING_START" + base64.b64encode( s.encode("utf-8") ).decode("utf-8") + "NEED_ENCODING_END"
 
 
 # NEED_ENCODING_START
@@ -55,9 +55,15 @@ def mark_sql_needs_encoding(s):
 # NEED_ENCODING_END
 def replace_marked_sql_with_encoded(sql_str):
     pattern = re.compile(r"NEED_ENCODING_START((?:(?!NEED_ENCODING_END).)*)NEED_ENCODING_END")
-    return pattern.sub(lambda m: encode_to_sql_safe(m.group(1)) , sql_str) 
+    return pattern.sub(lambda m: encode_to_sql_safe(  base64.b64decode(m.group(1)).decode("utf-8")   ) , sql_str) 
 #m.group(1) means not entire string rather result of first capturing group - in this case the only capturing group is the text following
 # NEED_ENCODING_START and before NEED_ENCODING_END
+
+
+
+
+
+
 
 
 # execute with strings marked using mark_sql_needs_encoding replaced by sql sfe encoded.

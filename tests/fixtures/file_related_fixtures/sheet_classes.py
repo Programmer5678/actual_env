@@ -1,3 +1,4 @@
+from raw_to_sql_safe_str import decode_sql_safe, encode_to_sql_safe
 from tests.changes_in_cell_content_excels import ExpectedChangesInCellContentAfterUpdateDB, AllChangeInCellContentExcels
 from collections import defaultdict
 from typing import List
@@ -35,6 +36,12 @@ class Sheet:
     def reverse_col_order_except_first(self):
         self.view_info.col_names = self.view_info.col_names[:1] + self.view_info.col_names[:0:-1]
         self.extract_sheet_df_from_table_df()
+
+    def set_name_decoded(self, decoded_name ):
+        self.view_info.name = encode_to_sql_safe ( decoded_name )
+
+    def get_name_decoded(self):
+        return decode_sql_safe ( self.view_info.name )
 
     def get_file_sheet_belongs_to(self):
         res = self.view_info.file_name
@@ -146,13 +153,15 @@ class ExcelSheetBundle:
         """
         filtered_sheets = [
             sheet for sheet in sheets
-            if sheet.view_info.name == sheet_name and (file_name is None or sheet.get_file_sheet_belongs_to() == file_name)
+            if sheet.get_name_decoded() == sheet_name and (file_name is None or sheet.get_file_sheet_belongs_to() == file_name)
         ]
 
         if len(filtered_sheets) != 1:
             file_part = f" in file '{file_name}'" if file_name else ""
             raise Exception(
-                f"There should be exactly one sheet named '{sheet_name}'{file_part}, but found {len(filtered_sheets)}"
+                f"""There should be exactly one sheet named '{sheet_name}'{file_part}, but found {len(filtered_sheets)}. 
+                These are all sheets:
+                { [s.get_name_decoded() for s in self.get_all_sheets()] }"""
             )
 
         return filtered_sheets[0]
@@ -205,12 +214,12 @@ class ExcelSheetBundle:
         sheet_to_remove = self.get_sheet(file_name, sheet_name)
         
         # Get the name of the sheet to remove (from its view_info)
-        sheet_to_remove_name = sheet_to_remove.view_info.name 
+        sheet_to_remove_name = sheet_to_remove.get_name_decoded()
         
         # Update the file's sheet list to exclude the one with the matching name
         self.files_dict[file_name] = [
             sheet for sheet in self.files_dict[file_name]
-            if sheet.view_info.name != sheet_to_remove_name
+            if sheet.get_name_decoded() != sheet_to_remove_name
         ]
 
     def add_sheet(self, file_name, sheet: Sheet):
